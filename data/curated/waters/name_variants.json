@@ -1087,6 +1087,14 @@
   },
   "names": [
    {
+    "name": "George's Lake",
+    "source": "override",
+    "display": true,
+    "note": "T2208: the official name since 2004-04-27 (BC Geographical Names 56177); the Freshwater Atlas lacks it.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   },
+   {
     "name": "UNNAMED LAKE A - MAP A",
     "source": "regulation",
     "note": "Unnamed lake in MU 1-10. Location found from map in regulations.; REGION 1 - Vancouver Island; MU 1-10"
@@ -1100,6 +1108,14 @@
    ]
   },
   "names": [
+   {
+    "name": "Notch Lake",
+    "source": "lake_survey",
+    "display": true,
+    "note": "T2208: survey of 1997 (EcoCat 13874); its only source.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   },
    {
     "name": "UNNAMED LAKE B - MAP A",
     "source": "regulation",
@@ -1115,9 +1131,24 @@
   },
   "names": [
    {
+    "name": "Goose Lake",
+    "source": "lake_survey",
+    "display": true,
+    "note": "T2208: surveys of 1991 and 1997 (EcoCat 55043, 13923).",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   },
+   {
     "name": "UNNAMED LAKE C - MAP B",
     "source": "regulation",
     "note": "Unnamed lake in MU 1-10. Location found from map in regulations.; REGION 1 - Vancouver Island; MU 1-10"
+   },
+   {
+    "name": "Andrew Lake",
+    "source": "lake_survey",
+    "note": "T2208: EcoCat 13923: \"also known as Andrew Lake\".",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
    }
   ]
  },
@@ -1128,6 +1159,14 @@
    ]
   },
   "names": [
+   {
+    "name": "Loon Lake",
+    "source": "lake_survey",
+    "display": true,
+    "note": "T2208: survey of 1996 (EcoCat 13889) and the recreation site REC6208.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   },
    {
     "name": "UNNAMED LAKE D - MAP B",
     "source": "regulation",
@@ -1143,6 +1182,14 @@
   },
   "names": [
    {
+    "name": "Merland Lake",
+    "source": "lake_survey",
+    "display": true,
+    "note": "T2208: survey of 1997 (EcoCat 13879); its only source.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   },
+   {
     "name": "UNNAMED LAKE E - MAP B",
     "source": "regulation",
     "note": "Unnamed lake in MU 1-10. Location found from map in regulations.; REGION 1 - Vancouver Island; MU 1-10"
@@ -1157,6 +1204,14 @@
   },
   "names": [
    {
+    "name": "Snake Lake",
+    "source": "lake_survey",
+    "display": true,
+    "note": "T2208: survey of 1996 (EcoCat 13861) and the trail REC3228.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   },
+   {
     "name": "UNNAMED LAKE F - MAP B",
     "source": "regulation",
     "note": "Unnamed lake in MU 1-10. Location found from map in regulations.; REGION 1 - Vancouver Island; MU 1-10"
@@ -1170,6 +1225,14 @@
    ]
   },
   "names": [
+   {
+    "name": "Lil Lake",
+    "source": "lake_survey",
+    "display": true,
+    "note": "T2208: survey of 1996 (EcoCat 13896); its only source.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   },
    {
     "name": "UNNAMED LAKE G - MAP B",
     "source": "regulation",
@@ -1188,6 +1251,13 @@
     "name": "UNNAMED LAKE H - MAP B",
     "source": "regulation",
     "note": "Unnamed lake in MU 1-10. Location found from map in regulations.; REGION 1 - Vancouver Island; MU 1-10"
+   },
+   {
+    "name": "Frog Lake",
+    "source": "lake_survey",
+    "note": "T2208: survey of 1997 (EcoCat 13926). Search only: an official Frog Lake lies about 20 km away.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
    }
   ]
  },
@@ -1198,6 +1268,14 @@
    ]
   },
   "names": [
+   {
+    "name": "Elmer Lake",
+    "source": "lake_survey",
+    "display": true,
+    "note": "T2208: survey of 1997 (EcoCat 13932).",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   },
    {
     "name": "UNNAMED LAKE I - MAP B",
     "source": "regulation",
@@ -1217,12 +1295,6 @@
     "source": "regulation",
     "note": "Lake in MU 1-15. Also labelled as 'Main Lake' in gazette (https://www.canoevancouverisland.com/canoe-kayak-vancouver-island-directory/main-lake-canoe-chain-quadra-island/). Location found from map.; REGION 1 - Vancouver Island; MU 1-15 Local name; set as display over gazette 'Main Lake' (same waterbody, Main Lake group). 2026-08-17",
     "display": true
-   },
-   {
-    "name": "MAIN LAKE  VILLAGEBAY L.",
-    "source": "bathymetry",
-    "note": "",
-    "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00182001.pdf"
    }
   ]
  },
@@ -2067,11 +2139,6 @@
     "name": "JACKPINE LAKE",
     "source": "stocking",
     "note": ""
-   },
-   {
-    "name": "LAKE #1013",
-    "source": "stocking",
-    "note": ""
    }
   ]
  },
@@ -2252,6 +2319,13 @@
   },
   "names": [
    {
+    "name": "LAKE #2178",
+    "source": "stocking",
+    "note": "T2208: was written together with another lake's name.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   },
+   {
     "name": "LOWER KANE LAKE",
     "source": "regulation",
     "note": "Lake in MU 3-13. BC Lakes Database: WBID 01088LNIC. ACAT ObjectID 31446. FWA Watershed Code: 120-246600-33700-41300-7100-0000-000-000-000-000-000-000. Same regulations as Upper Kane Lake. Location found from map.; REGION 3 - Thompson-Nicola; MU 3-13"
@@ -2283,18 +2357,7 @@
     "note": ""
    },
    {
-    "name": "UPPER KANE LAKE #2178",
-    "source": "stocking",
-    "note": ""
-   },
-   {
     "name": "KANE LAKES",
-    "source": "bathymetry",
-    "note": "",
-    "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00276001.pdf"
-   },
-   {
-    "name": "NO.1 KANE LAKES  KANE VALLEY CHAIN",
     "source": "bathymetry",
     "note": "",
     "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00276001.pdf"
@@ -2309,6 +2372,13 @@
   },
   "names": [
    {
+    "name": "Kane Lake No. 2",
+    "source": "bathymetry",
+    "note": "T2208: in place of the title of a chart of two lakes.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   },
+   {
     "name": "UPPER KANE LAKE",
     "source": "regulation",
     "note": "Lake in MU 3-13. BC Lakes Database: WBID 01083LNIC. ACAT ObjectID 4123. FWA Watershed Code: 120-246600-33700-41300-7100-0000-000-000-000-000-000-000. Same regulations as Lower Kane Lake. Location found from map.; REGION 3 - Thompson-Nicola; MU 3-13"
@@ -2318,11 +2388,6 @@
     "source": "marker",
     "note": "",
     "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00276001.pdf"
-   },
-   {
-    "name": "#2;LOWER KANE",
-    "source": "stocking",
-    "note": ""
    },
    {
     "name": "KANE #2 RIGHT",
@@ -2340,23 +2405,12 @@
     "note": ""
    },
    {
-    "name": "LOWER KANE LAKE",
-    "source": "stocking",
-    "note": ""
-   },
-   {
     "name": "UPPER KANE LAKE",
     "source": "stocking",
     "note": ""
    },
    {
     "name": "KANE LAKES",
-    "source": "bathymetry",
-    "note": "",
-    "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00276001.pdf"
-   },
-   {
-    "name": "NO.2 KANE LAKES  KANE VALLEY CHAIN",
     "source": "bathymetry",
     "note": "",
     "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00276001.pdf"
@@ -3340,7 +3394,6 @@
  {
   "target": {
    "wbks": [
-    "329524023",
     "329524047"
    ]
   },
@@ -4173,6 +4226,13 @@
    ]
   },
   "names": [
+   {
+    "name": "Little Brown Lake",
+    "source": "lake_survey",
+    "note": "T2208: the official name since 2002 (BC Geographical Names 55053) and the survey of 1997 (EcoCat 7538). The book says Little Bishop.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   },
    {
     "name": "LITTLE BISHOP LAKE",
     "source": "regulation",
@@ -5068,6 +5128,14 @@
    ]
   },
   "names": [
+   {
+    "name": "Hart Lake",
+    "source": "lake_survey",
+    "display": true,
+    "note": "T2208: survey of 1996 (EcoCat 7474). \"(Fort St. James)\" is the book's place note.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   },
    {
     "name": "HART LAKE (Fort St. James)",
     "source": "regulation",
@@ -7091,11 +7159,6 @@
     "name": "SUMALLO RIVER",
     "source": "regulation",
     "note": "Matched via base name: SUMALLO RIVER; REGION 2 - Lower Mainland; MU 2-2"
-   },
-   {
-    "name": "CEDAR RIVER",
-    "source": "regulation",
-    "note": "Matched via base name: SUMALLO RIVER; REGION 2 - Lower Mainland; MU 2-2"
    }
   ]
  },
@@ -7455,6 +7518,20 @@
   },
   "names": [
    {
+    "name": "LAKE #207",
+    "source": "stocking",
+    "note": "T2208: in place of a broken copy of two lake numbers (EcoCat 4124).",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   },
+   {
+    "name": "LAKE #5496",
+    "source": "stocking",
+    "note": "T2208: in place of a broken copy of two lake numbers (EcoCat 4124).",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   },
+   {
     "name": "MACHETE LAKE",
     "source": "regulation",
     "note": "Matched via base name: MACHETE LAKE; REGION 3 - Thompson-Nicola; MU 3-30"
@@ -7481,16 +7558,6 @@
     "source": "marker",
     "note": "",
     "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00180201.pdf"
-   },
-   {
-    "name": "#549 AND #207",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "LAKE #5496&amp;207",
-    "source": "stocking",
-    "note": ""
    },
    {
     "name": "MACHETE LAKE",
@@ -9422,17 +9489,7 @@
     "note": ""
    },
    {
-    "name": "CAROL LAKE",
-    "source": "stocking",
-    "note": ""
-   },
-   {
     "name": "POISON",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "POISON POND",
     "source": "stocking",
     "note": ""
    }
@@ -9770,11 +9827,6 @@
    ]
   },
   "names": [
-   {
-    "name": "LAKE #628",
-    "source": "stocking",
-    "note": ""
-   },
    {
     "name": "SPUD LAKE",
     "source": "stocking",
@@ -10503,11 +10555,6 @@
     "name": "LOOKOUT",
     "source": "stocking",
     "note": ""
-   },
-   {
-    "name": "TRIANGLE MOUNTAIN",
-    "source": "stocking",
-    "note": ""
    }
   ]
  },
@@ -10691,6 +10738,14 @@
    ]
   },
   "names": [
+   {
+    "name": "Bartok Lake",
+    "source": "lake_survey",
+    "display": true,
+    "note": "T2208: the Province's report of 1991-92 (EcoCat 38068) says \"Unnamed Kispiox Lake (Bartok Lake)\".",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   },
    {
     "name": "UNNAMED KISPIOX #1",
     "source": "stocking",
@@ -11297,17 +11352,7 @@
   },
   "names": [
    {
-    "name": "LONG LAKE",
-    "source": "stocking",
-    "note": ""
-   },
-   {
     "name": "SILVER LAKE",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "SUMMIT LAKE",
     "source": "stocking",
     "note": ""
    }
@@ -11672,22 +11717,7 @@
   },
   "names": [
    {
-    "name": "LAKE #905",
-    "source": "stocking",
-    "note": ""
-   },
-   {
     "name": "LILYPAD",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "SCOT #2",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "SCOTT #2",
     "source": "stocking",
     "note": ""
    }
@@ -12720,11 +12750,6 @@
   },
   "names": [
    {
-    "name": "LOST",
-    "source": "stocking",
-    "note": ""
-   },
-   {
     "name": "SECRET",
     "source": "stocking",
     "note": ""
@@ -13138,11 +13163,6 @@
    {
     "name": "Sedge",
     "source": "marker",
-    "note": ""
-   },
-   {
-    "name": "LAKE #907",
-    "source": "stocking",
     "note": ""
    },
    {
@@ -15754,11 +15774,6 @@
     "name": "MEADOW LAKE",
     "source": "stocking",
     "note": ""
-   },
-   {
-    "name": "PIGEON LAKE",
-    "source": "stocking",
-    "note": ""
    }
   ]
  },
@@ -15879,11 +15894,6 @@
   },
   "names": [
    {
-    "name": "MIDDLE",
-    "source": "stocking",
-    "note": ""
-   },
-   {
     "name": "RIDGE LAKE",
     "source": "stocking",
     "note": ""
@@ -15968,11 +15978,6 @@
     "name": "GROUSE",
     "source": "stocking",
     "note": ""
-   },
-   {
-    "name": "LAKE #822",
-    "source": "stocking",
-    "note": ""
    }
   ]
  },
@@ -15998,9 +16003,12 @@
   },
   "names": [
    {
-    "name": "BLUE JAY",
-    "source": "stocking",
-    "note": ""
+    "name": "Grey Jay Lake",
+    "source": "override",
+    "display": true,
+    "note": "T2208: the Bella Coola trail guide's map and OpenStreetMap name this lake, the northern one, Grey Jay Lake.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
    }
   ]
  },
@@ -16948,21 +16956,6 @@
     "source": "bathymetry",
     "note": "",
     "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00273701.pdf"
-   }
-  ]
- },
- {
-  "target": {
-   "wbks": [
-    "329058706"
-   ]
-  },
-  "names": [
-   {
-    "name": "SPECTACLE - SWAN LAKES",
-    "source": "bathymetry",
-    "note": "",
-    "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00215301.pdf"
    }
   ]
  },
@@ -18075,11 +18068,6 @@
    },
    {
     "name": "BURN",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "LAKE #5445",
     "source": "stocking",
     "note": ""
    }
@@ -19659,7 +19647,10 @@
    {
     "name": "Fisher Lake",
     "source": "vessel_restriction",
-    "note": "Vessel Operation Restriction Regulations (SOR-2008-120), Schedule — Waters on Which Power-driven Vessels and Vessels Driven by Electrical Propulsion Are Prohibited; https://laws-lois.justice.gc.ca/eng/regulations/SOR-2008-120/section-sched743254-20220221.html"
+    "note": "Vessel Operation Restriction Regulations (SOR-2008-120), Schedule — Waters on Which Power-driven Vessels and Vessels Driven by Electrical Propulsion Are Prohibited; https://laws-lois.justice.gc.ca/eng/regulations/SOR-2008-120/section-sched743254-20220221.html T2208: shown in place of the chart's title for four lakes.",
+    "display": true,
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
    }
   ]
  },
@@ -20243,11 +20234,6 @@
    },
    {
     "name": "ECHO",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "QUATSE UNNAMED",
     "source": "stocking",
     "note": ""
    }
@@ -22896,11 +22882,6 @@
     "name": "GRIZZLY",
     "source": "stocking",
     "note": ""
-   },
-   {
-    "name": "LAKE #821",
-    "source": "stocking",
-    "note": ""
    }
   ]
  },
@@ -23862,17 +23843,7 @@
     "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00070901.pdf"
    },
    {
-    "name": "HALL #1 LAKE",
-    "source": "stocking",
-    "note": ""
-   },
-   {
     "name": "HALL LAKES",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "LOWER HALL LAKE",
     "source": "stocking",
     "note": ""
    }
@@ -27799,20 +27770,6 @@
  {
   "target": {
    "wbks": [
-    "329123714"
-   ]
-  },
-  "names": [
-   {
-    "name": "RIVERSIDE LAKE",
-    "source": "stocking",
-    "note": ""
-   }
-  ]
- },
- {
-  "target": {
-   "wbks": [
     "329123771"
    ]
   },
@@ -28678,10 +28635,11 @@
   },
   "names": [
    {
-    "name": "PARROTT LAKES #1 and #2",
+    "name": "PARROTT LAKE #3",
     "source": "bathymetry",
-    "note": "",
-    "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00194902.pdf"
+    "note": "T2208: in place of \"#1 and #2\": 908 acres (EcoCat 22955).",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
    }
   ]
  },
@@ -30452,16 +30410,6 @@
   },
   "names": [
    {
-    "name": "DONUT LAKE",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "LAKE #88",
-    "source": "stocking",
-    "note": ""
-   },
-   {
     "name": "ROUND LAKE",
     "source": "stocking",
     "note": ""
@@ -30964,16 +30912,6 @@
     "name": "ANDREW LAKE",
     "source": "stocking",
     "note": ""
-   },
-   {
-    "name": "JUDD",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "LAKE#1060",
-    "source": "stocking",
-    "note": ""
    }
   ]
  },
@@ -31120,22 +31058,12 @@
   },
   "names": [
    {
-    "name": "LAKE #613",
-    "source": "stocking",
-    "note": ""
-   },
-   {
     "name": "LITTLE RIDGE",
     "source": "stocking",
     "note": ""
    },
    {
     "name": "RIDGE LAKES",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "WEST",
     "source": "stocking",
     "note": ""
    }
@@ -31915,11 +31843,6 @@
     "name": "GHOST",
     "source": "stocking",
     "note": ""
-   },
-   {
-    "name": "UNGAZETTED",
-    "source": "stocking",
-    "note": ""
    }
   ]
  },
@@ -32104,6 +32027,13 @@
   },
   "names": [
    {
+    "name": "MOFFAT LAKE EAST",
+    "source": "stocking",
+    "note": "T2208: in place of \"East/West\"; the western one is 329184489.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   },
+   {
     "name": "MOFFAT LAKES",
     "source": "bathymetry",
     "note": "",
@@ -32114,11 +32044,6 @@
     "source": "bathymetry",
     "note": "",
     "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00041901.pdf"
-   },
-   {
-    "name": "MOFFAT LAKE EAST/WEST",
-    "source": "stocking",
-    "note": ""
    },
    {
     "name": "MOFFAT LAKES",
@@ -32552,11 +32477,6 @@
    },
    {
     "name": "GAMMARUS",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "LAKE #815",
     "source": "stocking",
     "note": ""
    }
@@ -33819,11 +33739,6 @@
     "name": "BUCK LAKE",
     "source": "stocking",
     "note": ""
-   },
-   {
-    "name": "LEONARD LAKE",
-    "source": "stocking",
-    "note": ""
    }
   ]
  },
@@ -33920,11 +33835,6 @@
     "name": "RUSSELL",
     "source": "stocking",
     "note": ""
-   },
-   {
-    "name": "CAT'S EYE LAKE",
-    "source": "stocking",
-    "note": ""
    }
   ]
  },
@@ -34015,17 +33925,7 @@
     "note": ""
    },
    {
-    "name": "LITTLE WHITEHEAD LAKE",
-    "source": "stocking",
-    "note": ""
-   },
-   {
     "name": "PEAR LAKE",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "PEARL LAKE",
     "source": "stocking",
     "note": ""
    }
@@ -34440,6 +34340,15 @@
    ]
   },
   "names": [
+   {
+    "name": "Nonie Lake",
+    "source": "bathymetry",
+    "display": true,
+    "note": "T2208: the chart's lake 1; the place in the survey of 1970 and its shoreline are this lake's.",
+    "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00042101.pdf",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   },
    {
     "name": "1-NONIE LAKE 2-NORTH CARIBOO L. 3-SOUTH CARIBOO L.",
     "source": "bathymetry",
@@ -35208,11 +35117,6 @@
     "note": ""
    },
    {
-    "name": "S.W. OF PARSON",
-    "source": "stocking",
-    "note": ""
-   },
-   {
     "name": "SUMMIT",
     "source": "stocking",
     "note": ""
@@ -35262,11 +35166,6 @@
   "names": [
    {
     "name": "HIDDEN",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "PARADISE LAKE",
     "source": "stocking",
     "note": ""
    }
@@ -35350,11 +35249,6 @@
     "note": ""
    },
    {
-    "name": "NISGA'A UPPER",
-    "source": "stocking",
-    "note": ""
-   },
-   {
     "name": "NISGA'A WEST",
     "source": "stocking",
     "note": ""
@@ -35385,11 +35279,6 @@
    },
    {
     "name": "NISGA'A LAKES",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "NISGA'A LOWER",
     "source": "stocking",
     "note": ""
    },
@@ -36299,6 +36188,14 @@
   },
   "names": [
    {
+    "name": "Wooden Shoe Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2208: the recreation site REC2286, a local guide and GoFishBC (\"Woodenshoe\") use it.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   },
+   {
     "name": "Woodenshoe",
     "source": "marker",
     "note": ""
@@ -36523,11 +36420,6 @@
    },
    {
     "name": "FISH LAKE REST AREA",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "NEW DENVER AREA",
     "source": "stocking",
     "note": ""
    }
@@ -37423,11 +37315,6 @@
     "name": "DAINARD LAKE",
     "source": "stocking",
     "note": ""
-   },
-   {
-    "name": "HIGH",
-    "source": "stocking",
-    "note": ""
    }
   ]
  },
@@ -37586,11 +37473,6 @@
    },
    {
     "name": "CHAMPION 1ST",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "CHAMPION LAKE #1 (LOWER)",
     "source": "stocking",
     "note": ""
    },
@@ -40121,17 +40003,16 @@
   },
   "names": [
    {
-    "name": "FOWL CREEK LAKE NO. 2",
+    "name": "Fowl Creek Lake No. 1",
     "source": "bathymetry",
-    "note": ""
+    "display": true,
+    "note": "T2208: stood on 329303985, a 1 ha pond. This lake is the depth chart's No. 1 (15.6 ha, 28 m).",
+    "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00028201.pdf",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
    },
    {
     "name": "FOWL 1",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "FOWL CREEK LAKE NO.2",
     "source": "stocking",
     "note": ""
    }
@@ -40417,20 +40298,6 @@
     "source": "bathymetry",
     "note": "",
     "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00162301.pdf"
-   }
-  ]
- },
- {
-  "target": {
-   "wbks": [
-    "329303985"
-   ]
-  },
-  "names": [
-   {
-    "name": "FOWL CREEK LAKE NO. 1",
-    "source": "bathymetry",
-    "note": ""
    }
   ]
  },
@@ -42546,11 +42413,6 @@
     "note": ""
    },
    {
-    "name": "LAKE #917",
-    "source": "stocking",
-    "note": ""
-   },
-   {
     "name": "SMITH LAKE",
     "source": "stocking",
     "note": ""
@@ -42691,17 +42553,7 @@
     "note": ""
    },
    {
-    "name": "FLOAT LAKE",
-    "source": "stocking",
-    "note": ""
-   },
-   {
     "name": "LAKE #806",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "FLOAT;EMAR LAKE (D);LAKE #809",
     "source": "stocking",
     "note": ""
    }
@@ -42969,11 +42821,6 @@
     "note": ""
    },
    {
-    "name": "UL22",
-    "source": "stocking",
-    "note": ""
-   },
-   {
     "name": "LAKE #819",
     "source": "stocking",
     "note": ""
@@ -43208,6 +43055,14 @@
   },
   "names": [
    {
+    "name": "Spooney Lakes",
+    "source": "override",
+    "display": true,
+    "note": "T2208: the official name since 1961 (BC Geographical Names 31602); the Freshwater Atlas lacks it.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   },
+   {
     "name": "West Badger",
     "source": "marker",
     "note": ""
@@ -43292,11 +43147,6 @@
   "names": [
    {
     "name": "BROWN LAKE",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "GOAT",
     "source": "stocking",
     "note": ""
    },
@@ -44827,11 +44677,6 @@
     "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00218301.pdf"
    },
    {
-    "name": "LAKE #944",
-    "source": "stocking",
-    "note": ""
-   },
-   {
     "name": "TWO MILE LAKE",
     "source": "stocking",
     "note": ""
@@ -45200,22 +45045,26 @@
   },
   "names": [
    {
+    "name": "LAKE #6131",
+    "source": "stocking",
+    "note": "T2208: in place of a broken copy of two names.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   },
+   {
+    "name": "WEST TAHOOLA LAKE",
+    "source": "stocking",
+    "note": "T2208: in place of a broken copy of two names; East Tahoola is lake 328980220.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   },
+   {
     "name": "FRIENDLY LAKE",
     "source": "bathymetry",
     "note": ""
    },
    {
-    "name": "EAST &amp",
-    "source": "stocking",
-    "note": ""
-   },
-   {
     "name": "FRIENDLY LAKE",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "WEST TAHOOLA;LAKE #6131",
     "source": "stocking",
     "note": ""
    }
@@ -45429,11 +45278,6 @@
    },
    {
     "name": "COUGAR LAKE",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "LAKE #2032",
     "source": "stocking",
     "note": ""
    }
@@ -45776,11 +45620,6 @@
     "name": "HOT LAKE",
     "source": "stocking",
     "note": ""
-   },
-   {
-    "name": "QUARRIE LAKE",
-    "source": "stocking",
-    "note": ""
    }
   ]
  },
@@ -45901,16 +45740,6 @@
    },
    {
     "name": "CHIMNEY LAKE",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "LAKE #5438",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "NORTH FORK LAKE",
     "source": "stocking",
     "note": ""
    },
@@ -46052,11 +45881,6 @@
    ]
   },
   "names": [
-   {
-    "name": "AKOKLI LAKE",
-    "source": "stocking",
-    "note": ""
-   },
    {
     "name": "ALKALI LAKE",
     "source": "stocking",
@@ -46228,11 +46052,6 @@
    {
     "name": "West",
     "source": "marker",
-    "note": ""
-   },
-   {
-    "name": "LAKE #938",
-    "source": "stocking",
     "note": ""
    },
    {
@@ -47432,11 +47251,6 @@
    ]
   },
   "names": [
-   {
-    "name": "QUINTETTE LKS.",
-    "source": "bathymetry",
-    "note": ""
-   },
    {
     "name": "UPPER QUINTETTE LAKE",
     "source": "bathymetry",
@@ -49906,11 +49720,6 @@
   },
   "names": [
    {
-    "name": "LITTLE ROCK",
-    "source": "stocking",
-    "note": ""
-   },
-   {
     "name": "LAKE #4516",
     "source": "stocking",
     "note": ""
@@ -49981,11 +49790,6 @@
    },
    {
     "name": "BARTON LK.",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "HEART LAKE",
     "source": "stocking",
     "note": ""
    }
@@ -50190,11 +49994,6 @@
    },
    {
     "name": "CAMERON LAKE",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "LAKE #764",
     "source": "stocking",
     "note": ""
    }
@@ -50597,11 +50396,6 @@
   },
   "names": [
    {
-    "name": "LAKE #4540",
-    "source": "stocking",
-    "note": ""
-   },
-   {
     "name": "STUART LAKE",
     "source": "stocking",
     "note": ""
@@ -50621,22 +50415,7 @@
     "note": ""
    },
    {
-    "name": "HOWLONG",
-    "source": "stocking",
-    "note": ""
-   },
-   {
     "name": "LAKE #2203",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "#1038",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "HOWLONG LAKE",
     "source": "stocking",
     "note": ""
    }
@@ -50727,11 +50506,6 @@
   "names": [
    {
     "name": "DORIS",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "LAKE #790",
     "source": "stocking",
     "note": ""
    }
@@ -51714,17 +51488,6 @@
     "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00040901.pdf"
    },
    {
-    "name": "ISLAND LAKE  DEE LAKE",
-    "source": "bathymetry",
-    "note": "",
-    "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00040901.pdf"
-   },
-   {
-    "name": "DEE",
-    "source": "stocking",
-    "note": ""
-   },
-   {
     "name": "ISLAND LAKE",
     "source": "stocking",
     "note": ""
@@ -52285,11 +52048,6 @@
     "name": "LOST LAKE",
     "source": "stocking",
     "note": ""
-   },
-   {
-    "name": "NONIE LAKE",
-    "source": "stocking",
-    "note": ""
    }
   ]
  },
@@ -52474,11 +52232,6 @@
     "name": "BARDOLPH LAKE",
     "source": "stocking",
     "note": ""
-   },
-   {
-    "name": "VERNON",
-    "source": "stocking",
-    "note": ""
    }
   ]
  },
@@ -52587,17 +52340,6 @@
     "name": "ENEAS LAKES",
     "source": "stocking",
     "note": ""
-   },
-   {
-    "name": "ISLAND LAKE",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "ENEAS GROUP",
-    "source": "bathymetry",
-    "note": "",
-    "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00060501.pdf"
    }
   ]
  },
@@ -52740,11 +52482,6 @@
     "name": "HUDSON BAY",
     "source": "stocking",
     "note": ""
-   },
-   {
-    "name": "LAKE #5022",
-    "source": "stocking",
-    "note": ""
    }
   ]
  },
@@ -52788,12 +52525,6 @@
     "name": "ISLAND LAKE",
     "source": "stocking",
     "note": ""
-   },
-   {
-    "name": "ENEAS GROUP",
-    "source": "bathymetry",
-    "note": "",
-    "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00060501.pdf"
    }
   ]
  },
@@ -52884,26 +52615,6 @@
   "names": [
    {
     "name": "HIGH LAKE",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "BIG BASTION LAKE",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "JEREMY LAKE",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "LAKE #1020",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "LITTLE MACHETE",
     "source": "stocking",
     "note": ""
    }
@@ -53129,11 +52840,6 @@
     "name": "DEEP",
     "source": "stocking",
     "note": ""
-   },
-   {
-    "name": "LAKE #1120",
-    "source": "stocking",
-    "note": ""
    }
   ]
  },
@@ -53283,11 +52989,6 @@
    },
    {
     "name": "LONG LAKE",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "WEST LAKE",
     "source": "stocking",
     "note": ""
    }
@@ -53684,14 +53385,16 @@
  {
   "target": {
    "wbks": [
-    "329461300"
+    "329459288"
    ]
   },
   "names": [
    {
     "name": "INKANEEP",
     "source": "stocking",
-    "note": ""
+    "note": "T2204: this name stood on lake 329461300, a 0.3 ha pond on Inkaneep Creek at 1,302 m, 14 km to the east. The 1957 survey and depth map of Inkaneep Lake (EcoCat 35734) say 49 08, 119 31, 1,200 to 1,300 ft and 38 ft deep, and draw the outline of Water Dog Lake (414 m). Proof: stocking/matches.json, 01691OKAN. A search name only: the lake keeps its official name.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
    }
   ]
  },
@@ -53728,20 +53431,6 @@
   "names": [
    {
     "name": "ELLIS RESERVOIR",
-    "source": "stocking",
-    "note": ""
-   }
-  ]
- },
- {
-  "target": {
-   "wbks": [
-    "329461579"
-   ]
-  },
-  "names": [
-   {
-    "name": "GELLATELY LAKE",
     "source": "stocking",
     "note": ""
    }
@@ -56415,11 +56104,6 @@
   },
   "names": [
    {
-    "name": "DRIFTWOOD LAKE",
-    "source": "stocking",
-    "note": ""
-   },
-   {
     "name": "PETER LAKE",
     "source": "stocking",
     "note": ""
@@ -56436,16 +56120,6 @@
    {
     "name": "SUMMIT LAKE",
     "source": "bathymetry",
-    "note": ""
-   },
-   {
-    "name": "BOOT LAKE",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "LAKE #1015",
-    "source": "stocking",
     "note": ""
    },
    {
@@ -57179,11 +56853,6 @@
     "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00082601.pdf"
    },
    {
-    "name": "#5442",
-    "source": "stocking",
-    "note": ""
-   },
-   {
     "name": "ISLAND LAKE",
     "source": "stocking",
     "note": ""
@@ -57452,11 +57121,6 @@
    },
    {
     "name": "CLUB",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "LAKE #770",
     "source": "stocking",
     "note": ""
    }
@@ -62599,11 +62263,6 @@
     "name": "HEATHER LAKE",
     "source": "stocking",
     "note": ""
-   },
-   {
-    "name": "#826",
-    "source": "stocking",
-    "note": ""
    }
   ]
  },
@@ -63193,11 +62852,6 @@
     "name": "PECKHAMS LAKE",
     "source": "stocking",
     "note": ""
-   },
-   {
-    "name": "GARBUTT LAKE",
-    "source": "regulation",
-    "note": "GNIS name: Norbury Lake. Official name is Norbury (Garbutt) Lake."
    },
    {
     "name": "NORBURY LAKES",
@@ -63853,16 +63507,6 @@
   "names": [
    {
     "name": "MCNAIR LAKES",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "MCNAIR NORTH",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "NORTH MCNAIR",
     "source": "stocking",
     "note": ""
    },
@@ -64929,16 +64573,6 @@
   },
   "names": [
    {
-    "name": "LAKE #906",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "SCOT #1",
-    "source": "stocking",
-    "note": ""
-   },
-   {
     "name": "SCOTT LAKE",
     "source": "stocking",
     "note": ""
@@ -65055,12 +64689,14 @@
   },
   "names": [
    {
-    "name": "BRENNAN LAKES",
+    "name": "FOULGER LAKE",
     "source": "stocking",
-    "note": ""
+    "note": "T2208: in place of \"Foulger Lake (lk.seq 1 only)\".",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
    },
    {
-    "name": "FOULGER LAKE (LK.SEQ 1 ONLY)",
+    "name": "BRENNAN LAKES",
     "source": "stocking",
     "note": ""
    }
@@ -65445,25 +65081,6 @@
  {
   "target": {
    "wbks": [
-    "329533009"
-   ]
-  },
-  "names": [
-   {
-    "name": "ANNIVERSARY",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "MADELEY LAKE",
-    "source": "stocking",
-    "note": ""
-   }
-  ]
- },
- {
-  "target": {
-   "wbks": [
     "329533249"
    ]
   },
@@ -65662,11 +65279,6 @@
     "note": ""
    },
    {
-    "name": "CAMPBELL MEYER LAKE",
-    "source": "stocking",
-    "note": ""
-   },
-   {
     "name": "LAKE #54",
     "source": "stocking",
     "note": ""
@@ -65829,26 +65441,6 @@
    },
    {
     "name": "LAKE #30",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "TOM CAMPBELL LAKE",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "BLEEKER (1)",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "MIDGE",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "TOM CAMPBELL",
     "source": "stocking",
     "note": ""
    }
@@ -66581,11 +66173,6 @@
     "name": "DENNIS LAKE",
     "source": "stocking",
     "note": ""
-   },
-   {
-    "name": "UNNAMED 1/20",
-    "source": "stocking",
-    "note": ""
    }
   ]
  },
@@ -66721,6 +66308,14 @@
    ]
   },
   "names": [
+   {
+    "name": "Tom Campbell Lake",
+    "source": "lake_survey",
+    "display": true,
+    "note": "T2208: named and mapped in EcoCat 49399; 0.6 km east of Bleeker Lake, 15 acres.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   },
    {
     "name": "BLEEKER L.  NO.3 L.    ROCHE LAKE GROUP",
     "source": "bathymetry",
@@ -68035,16 +67630,6 @@
    ]
   },
   "names": [
-   {
-    "name": "LAKE #2055",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "LITTLE DARDANELLES",
-    "source": "stocking",
-    "note": ""
-   },
    {
     "name": "RANGE LAKE",
     "source": "stocking",
@@ -71582,11 +71167,6 @@
     "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00190801.pdf"
    },
    {
-    "name": "LITTLE MONROE",
-    "source": "stocking",
-    "note": ""
-   },
-   {
     "name": "MUD LAKE",
     "source": "stocking",
     "note": ""
@@ -72262,11 +71842,6 @@
     "name": "HIDDEN LAKE",
     "source": "stocking",
     "note": ""
-   },
-   {
-    "name": "PARADISE",
-    "source": "stocking",
-    "note": ""
    }
   ]
  },
@@ -72704,35 +72279,6 @@
   "names": [
    {
     "name": "CURTIS LAKE",
-    "source": "stocking",
-    "note": ""
-   }
-  ]
- },
- {
-  "target": {
-   "wbks": [
-    "329664015"
-   ]
-  },
-  "names": [
-   {
-    "name": "WOLLASTON SOUTHWEST",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "WOLLASTON LAKE (SW)",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "WOLLASTON (SOUTH)",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "WOLLASTON SOUTH",
     "source": "stocking",
     "note": ""
    }
@@ -73408,11 +72954,6 @@
    },
    {
     "name": "ELK",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "UNGAZETTED",
     "source": "stocking",
     "note": ""
    }
@@ -74124,26 +73665,6 @@
  {
   "target": {
    "wbks": [
-    "329676412"
-   ]
-  },
-  "names": [
-   {
-    "name": "HEAL LAKE",
-    "source": "bathymetry",
-    "note": "",
-    "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00073401.pdf"
-   },
-   {
-    "name": "HEAL LAKE",
-    "source": "stocking",
-    "note": ""
-   }
-  ]
- },
- {
-  "target": {
-   "wbks": [
     "329676480"
    ]
   },
@@ -74736,11 +74257,6 @@
     "source": "bathymetry",
     "note": "",
     "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00193801.pdf"
-   },
-   {
-    "name": "SOUTH BURNIE L.",
-    "source": "bathymetry",
-    "note": ""
    }
   ]
  },
@@ -75118,8 +74634,7 @@
  {
   "target": {
    "wbks": [
-    "329071807",
-    "329071811"
+    "329071807"
    ]
   },
   "names": [
@@ -75287,11 +74802,6 @@
   },
   "names": [
    {
-    "name": "DACE LAKE",
-    "source": "bathymetry",
-    "note": ""
-   },
-   {
     "name": "LHO LAKES, MIDDLE",
     "source": "bathymetry",
     "note": "",
@@ -75330,6 +74840,13 @@
    ]
   },
   "names": [
+   {
+    "name": "MOFFAT LAKE WEST",
+    "source": "stocking",
+    "note": "T2208: the western one of the two.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   },
    {
     "name": "MOFFAT LAKES",
     "source": "bathymetry",
@@ -75388,10 +74905,11 @@
   },
   "names": [
    {
-    "name": "PARROTT LAKES #3",
+    "name": "PARROTT LAKES #1 and #2",
     "source": "bathymetry",
-    "note": "",
-    "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00194901.pdf"
+    "note": "T2208: in place of \"#3\", which is 329148318.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
    }
   ]
  },
@@ -76028,24 +75546,6 @@
  },
  {
   "target": {
-   "wscs": [
-    "100-025956-070515-998174"
-   ],
-   "kinds": [
-    "stream"
-   ]
-  },
-  "names": [
-   {
-    "name": "Cedar Creek",
-    "source": "dfo",
-    "display": false,
-    "note": "DFO r2 De Boville Slough: 'downstream of the confluence of Cedar Creek and Hyde Creek.' FWA gazettes this line 'Partington Creek' (blk 356229226, wsc 100-025956-070515-998174, Port Coquitlam). A name lookup for 'Cedar Creek' returns gnis:11727 in the Okanagan (MU 8-2, 49.311/-119.867) — a collision 400 km away. Curator-supplied blk. Cedar and Hyde meet the slough 3 m apart at its head (2,638 m and 2,635 m along its 2,643 m length), so the rule is effectively the whole slough and the existing de_boville_slough__hyde_creek_into_de_boville_slough cut expresses it. display:false so the gazetted name stands."
-   }
-  ]
- },
- {
-  "target": {
    "wbks": [
     "329520014"
    ]
@@ -76385,13 +75885,6 @@
     "display": true,
     "reviewed_by": "owner",
     "reviewed_at": "2026-12-24"
-   },
-   {
-    "name": "Two Middle Lake",
-    "source": "lake_survey",
-    "note": "Name from the annual BC manual lake survey; read off the survey and matched to this FWA polygon by hand, not by the importer. The FWA polygon is ungazetted (no GNIS_NAME_1/2/3), so this is the only name it has. wbk 329355004, 5.17 ha.",
-    "reviewed_by": "hand",
-    "reviewed_at": "2026-09-03"
    }
   ]
  },
@@ -77951,6 +77444,114 @@
     "name": "SCOTT #1",
     "source": "stocking",
     "note": ""
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329459368"
+   ]
+  },
+  "names": [
+   {
+    "name": "Gellatly Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2208: stood on 329461579, a 0.2 ha pond to the east. 800 m west of Jackpine Lake, 5 ha (EcoCat 51219); the stocking list writes \"Gellately\". Proof: stocking/matches.json, 00856OKAN.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329042018"
+   ]
+  },
+  "names": [
+   {
+    "name": "Blue Jay Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2208: stood on 329042086, which is Grey Jay Lake. The Bella Coola trail guide's map names both. Proof: stocking/matches.json, 00560BELA.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329123712"
+   ]
+  },
+  "names": [
+   {
+    "name": "Riverside Lake",
+    "source": "stocking",
+    "display": true,
+    "note": "T2208: stood on 329123714, 0.5 km to the north-east. The sketch of 1983, drawn south-up, has this lake's hooked tail. Proof: stocking/matches.json, 00019ELKR.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329532466"
+   ]
+  },
+  "names": [
+   {
+    "name": "MADELEY LAKE",
+    "source": "stocking",
+    "note": "T2208: stood on 329533009, a 0.6 ha pond 2.3 km away. Madely Lake recreation site (REC3185) lies on this lake, officially Powell Lake. Proof: stocking/matches.json, 00119SQAM.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   },
+   {
+    "name": "ANNIVERSARY",
+    "source": "stocking",
+    "note": "T2208: the other name of the same stocking record (00119SQAM); no other source has it. Search only.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329303472"
+   ]
+  },
+  "names": [
+   {
+    "name": "Fowl Creek Lake No. 2",
+    "source": "bathymetry",
+    "display": true,
+    "note": "T2208: stood on 329303489, which is No. 1. This lake is the depth chart's No. 2 (25.3 ha, 30 m).",
+    "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00270001.pdf",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329682391"
+   ]
+  },
+  "names": [
+   {
+    "name": "SOUTH BURNIE LAKE",
+    "source": "bathymetry",
+    "note": "T2208: stood on 329682392, which is North Burnie Lake.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
    }
   ]
  }

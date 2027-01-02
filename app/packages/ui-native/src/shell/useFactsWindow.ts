@@ -26,6 +26,8 @@ export interface FactsWindowState {
   /** (T1742) where the window's water is, for its line (`MapProps.waterLine`) */
   box: FactsWindowSpec["box"] | null;
   lockTo: MapProps["lockTo"];
+  /** (T2211) who asks about land of "No entry or no fishing", and the slot's part of the map's height */
+  closedLand: { on: NonNullable<MapProps["onClosedLand"]>; band: NonNullable<MapProps["closedLandBand"]> } | null;
   /** (T1629) the browse map's `onDrawn` while the window is open: the fit is drawn, the slot's cover lifts */
   drawn: (() => void) | null;
   /** (T1629) an open window: the reader's camera to put back and the opening's number, so the close can be derived in the commit the slot goes */
@@ -34,7 +36,7 @@ export interface FactsWindowState {
 
 /** (T1629) the state of a window whose slot has gone: the restore, at once, with no marks, look or lock */
 function closedWindow(camera: { lon: number; lat: number; zoom: number }, opens: number): FactsWindowState {
-  return { open: false, creditsBottom: 0, fit: { key: `facts-back:${opens}`, bbox: null, camera, instant: true }, info: null, look: null, box: null, lockTo: null, drawn: null };
+  return { open: false, creditsBottom: 0, fit: { key: `facts-back:${opens}`, bbox: null, camera, instant: true }, info: null, look: null, box: null, lockTo: null, closedLand: null, drawn: null };
 }
 
 export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObject<Camera>; browseRef: RefObject<ComponentRef<typeof View> | null>;
@@ -109,7 +111,7 @@ export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObjec
       // test bed only: the open probe's marks (`facts-open`): the fit is sent now; the browse map's next rest is `window idle` (`mapbox/View.tsx`)
       if (openProbe.on()) { openProbe.stamp("window fit"); (globalThis as { __t1506Fit?: boolean }).__t1506Fit = true; }
       setWin({ open: true, creditsBottom: Math.max(0, Math.round(h - (spec.windowY - y) - spec.height)), fit: { key: `facts:${spec.key}:${open}:${Math.round(spec.windowY - y)}:${Math.round(h)}`, bbox: null, camera: cam, instant: true },
-               info: spec.info, look: spec.look ?? null, box: spec.box, lockTo: lock, drawn: () => store.reveal(spec.key),
+               info: spec.info, look: spec.look ?? null, box: spec.box, lockTo: lock, closedLand: spec.onClosedLand ? { on: spec.onClosedLand, band: { top: spec.windowY - y, height: spec.height } } : null, drawn: () => store.reveal(spec.key),
                back: saved.current ? { camera: saved.current, opens: open } : undefined });
     });
     return () => { alive = false; };

@@ -147,6 +147,19 @@ describe("(T269) a water page's address", () => {
 });
 
 describe("(T221) the address follows the route: routeSearch", () => {
+  // MUTATION PIN (T2211): a reload on the Stocked map, or on a river's hatch page, came back to Runs and to the cards
+  it("(T2211) the chosen Facts map and the open Facts page are in it and read back; a wrong word is refused", () => {
+    const keep = (facts: object) => ({ day: null, horizon: 0 as const, facts: facts as never });
+    const runs = reduce(HOME, { type: "tab", tab: "runs" }), info = reduce(HOME, { type: "openWater", item: "gnis:4688" as never, view: "info" });
+    const map = routeSearch(runs, "", null, keep({ map: "stocked", topic: null })), page = routeSearch(info, "", null, keep({ map: "runs", topic: { item: "gnis:4688", key: "hatch" } }));
+    expect([map, page]).toEqual(["?browse=runs&facts=stocked", "?regs=gnis:4688&view=info&facts=hatch"]);
+    expect(parseStartLink(map)!.facts).toEqual({ map: "stocked", topic: null });
+    expect(parseStartLink(page)!.facts).toEqual({ map: "runs", topic: { item: "gnis:4688", key: "hatch" } });
+    // another water's page, and another tab, say nothing of it
+    expect(routeSearch(info, "", null, keep({ map: "stocked", topic: { item: "gnis:1", key: "hatch" } }))).toBe("?regs=gnis:4688&view=info");
+    expect(() => parseStartLink("?browse=runs&facts=hatch")).toThrow(/facts/);
+    expect(() => parseStartLink("?browse=conditions&facts=depth")).toThrow(/facts/);
+  });
   it("the water in front as a start link; its other keys kept; browse and an unnamed reach say no water", () => {
     const r = reduce(HOME, { type: "openWater", item: "gnis:4688" as never, part: 2, view: "map" });
     // (T369) the part is a PLACE (made from the release: place.ts), never its index

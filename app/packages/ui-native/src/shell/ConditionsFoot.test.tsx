@@ -24,10 +24,10 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 const days: GroupForecastDay[] = Array.from({ length: 8 }, (_, d) => ({ day: d, percentile: 0.8, cover: 1, unweighed: false, move: null }));
 const LINE = { dir: "up", text: "3 rivers rise a lot, most Fri", short: "3 rivers rise a lot", up: new Set([2]), down: new Set([5]) };
-const col = (o: { line?: typeof LINE | null; only?: boolean; setOnly?: (on: boolean) => void; clarity?: unknown; day?: number; pick?: (d: unknown) => void; from?: string | null; layers?: object; row?: unknown } = {}) => ({
+const col = (o: { line?: typeof LINE | null; room?: typeof LINE | null; only?: boolean; setOnly?: (on: boolean) => void; clarity?: unknown; day?: number; pick?: (d: unknown) => void; from?: string | null; layers?: object; row?: unknown; choice?: unknown; basin?: unknown } = {}) => ({
   dayAhead: o.day ?? 0, pickDay: o.pick ?? (() => {}), mm: { onConditions: true }, regsLayer: "standard",
-  over: { line: o.line ?? null, only: o.only ?? false, setOnly: o.setOnly ?? (() => {}), clarity: o.clarity ?? "none" },
-  forecastFrom: o.from === undefined ? null : { use: o.from, models: ["RIFFLE", "CLEVER"], pick: () => {}, place: { basin: "C" }, source: {}, feed: { choices: () => new Promise(() => {}), index: () => new Promise(() => {}) } },
+  over: { line: o.line ?? null, room: o.room ?? o.line ?? null, only: o.only ?? false, setOnly: o.setOnly ?? (() => {}), clarity: o.clarity ?? "none" },
+  viewBasin: o.basin, forecastFrom: o.choice ? o.choice : o.from === undefined ? null : { use: o.from, models: ["RIFFLE", "CLEVER"], pick: () => {}, place: { basin: "C" }, source: {}, feed: { choices: () => new Promise(() => {}), index: () => new Promise(() => {}) } },
   forecastRow: o.row === undefined ? { state: "ready", basin: { id: "C", name: "Cowichan" }, vm: forecastRowVM("Cowichan", days, 0, "discharge", bcToday()) } : o.row,
   layers: { water: { drawn: "regulations" }, effective: { groups: {}, layers: { gauges: true, ...o.layers } } },
 }) as never;
@@ -44,6 +44,14 @@ describe("the days", () => {
     fireEvent.click(cells[5]!); fireEvent.click(cells[0]!);
     expect(pick.mock.calls).toEqual([[5], [0]]);
     expect(cells.every((c) => (c.getAttribute("aria-label") ?? "").length > 2)).toBe(true);
+  });
+  // (T2212) the website at 200%: eight in one row had the words over each other
+  it("two rows of four on a window too narrow for one row of eight, still one group of eight", () => {
+    const rows = () => { const day = getComputedStyle(screen.getByTestId("conditions-day-4")); return [getComputedStyle(screen.getByTestId("conditions-days")).flexWrap, day.flexBasis, day.borderLeftWidth]; };
+    phone(195); draw(col(), 195);
+    expect([rows(), screen.getAllByTestId(/^conditions-day-/).length]).toEqual([["wrap", "25%", "0px"], 8]);
+    cleanup(); phone(320); draw(col(), 320);
+    expect(rows()).toEqual(["nowrap", "auto", "1px"]);
   });
   it("a day on which many rivers rise or drop a lot wears an arrow", () => {
     draw(col({ line: LINE }));
@@ -63,13 +71,29 @@ describe("the days", () => {
     expect(screen.queryByTestId("conditions-unsure")).toBeNull();
   });
   it("no gauge data and a failed read are said, never as days", () => {
-    draw(col({ row: { state: "ready", basin: { id: "C", name: "Cowichan" }, vm: forecastRowVM("Cowichan", null, 0, "discharge", bcToday()) } }));
-    expect([text("conditions-offline"), screen.queryByTestId("conditions-days")]).toEqual(["Cowichan: no live gauge data", null]);
+    const again = vi.fn(), ask = vi.fn();
+    draw(col({ row: { state: "ready", basin: { id: "C", name: "Cowichan" }, vm: forecastRowVM("Cowichan", null, 0, "discharge", bcToday()), again: ask } }));
+    expect([text("conditions-offline"), screen.queryByTestId("conditions-days")]).toEqual(["⚠Could not load the river readingsTry again", null]);
+    fireEvent.click(screen.getByText("Try again"));   // (T2211)
+    expect(ask).toHaveBeenCalledTimes(1);
     cleanup();
-    const again = vi.fn();
     draw(col({ row: { state: "failed", error: new Error("x"), again } }));
     fireEvent.click(screen.getByText("Try again"));
     expect([again.mock.calls.length, screen.queryByTestId("conditions-days")]).toEqual([1, null]);
+  });
+  it("(T2211) readings that hang are said after five seconds, with Try again; until they are in the grey is not called No estimate", () => {
+    vi.useFakeTimers();
+    try {
+      const again = vi.fn();
+      draw(col({ row: { state: "loading", stuck: () => again } }));
+      expect([screen.queryByTestId("still-loading"), text("map-key-row")]).toEqual([null, "LowNormalHighKey"]);
+      act(() => { vi.advanceTimersByTime(5_000); });
+      expect([text("still-loading"), !!screen.getByTestId("conditions-days")]).toEqual(["Still loadingTry again", true]);
+      fireEvent.click(screen.getByTestId("still-loading-again"));
+      expect(again).toHaveBeenCalledTimes(1);
+      fireEvent.click(screen.getByTestId("map-key-chip"));
+      expect(text("map-key-card")).not.toContain("No estimate");
+    } finally { vi.useRealTimers(); }
   });
   it("a map whose data is no proven pair has no colour, so no card", () => {
     draw(col({ row: null }));
@@ -107,6 +131,16 @@ describe("the key", () => {
     fireEvent.click(key);
     expect(screen.queryByTestId("map-key-card")).toBeNull();
   });
+  it("(T2211) names water that is not fishable and the gauge's dot, and its pale grey has an edge", () => {
+    draw();
+    fireEvent.click(screen.getByTestId("map-key-chip"));
+    const entries = screen.getAllByTestId("legend-entry"), at = (w: string) => entries.find((e) => e.textContent === w)!;
+    expect([!!at("Gauge"), !!at("Not fishable"), at("No estimate").querySelector("[data-testid=legend-outline]")?.getAttribute("stroke")]).toEqual([true, true, LIGHT.ink]);
+    cleanup();
+    draw(col({ layers: { gauges: false } }));
+    fireEvent.click(screen.getByTestId("map-key-chip"));
+    expect(screen.getAllByTestId("legend-entry").map((e) => e.textContent)).not.toContain("Gauge");
+  });
   it("(T636) the gauges' ring only while the dots are drawn, in their colour; the warm colours only while the temperatures are on", () => {
     draw();
     fireEvent.click(screen.getByTestId("map-key-chip"));
@@ -127,6 +161,26 @@ describe("the key", () => {
 });
 
 describe("the last line", () => {
+  // MUTATION PIN (T2211): on a day without the line the card was a row lower, and the day buttons moved under the finger
+  it("(T2211) its room stays on a day without it, unseen and unsaid; so does the drops' while only some rivers are in colour", () => {
+    draw(col({ room: LINE, clarity: "held" }));
+    const room = screen.getByTestId("conditions-big-room");
+    expect([room.textContent, room.getAttribute("aria-hidden"), room.style.opacity, screen.queryByTestId("conditions-big")]).toEqual([LINE.text, "true", "0", null]);
+    const drops = screen.getByText("Stained").parentElement!.parentElement!;
+    expect([drops.getAttribute("aria-hidden"), drops.style.opacity, screen.queryByTestId("conditions-clarity")]).toEqual(["true", "0", null]);
+    cleanup();
+    draw(col({ room: LINE, line: LINE }));
+    expect([!!screen.getByTestId("conditions-big-room"), !!screen.getByTestId("conditions-big")]).toEqual([true, true]);
+    cleanup();
+    draw(col({ clarity: { ends: "Sat" } }));          // past the clarity's last day its line stands in the drops' room
+    expect(screen.getByText("Stained").parentElement!.parentElement!.style.opacity).toBe("0");
+  });
+  it("(T2211) while only those rivers are in colour the grey is the other rivers, on the bar and in the key", () => {
+    draw(col({ room: LINE, line: LINE, only: true }));
+    expect(text("map-key-row")).toBe("LowNormalHighOther riversKey");
+    fireEvent.click(screen.getByTestId("map-key-chip"));
+    expect([text("map-key-card")!.includes("Other rivers"), text("map-key-card")!.includes("No estimate")]).toEqual([true, false]);
+  });
   it("is not there when no change is known and no forecast can be picked", () => {
     draw();
     expect([screen.queryByTestId("conditions-big"), screen.queryByTestId("conditions-from")]).toEqual([null, null]);
@@ -150,6 +204,14 @@ describe("the last line", () => {
     fireEvent.click(key); expect(open()).toEqual(["false", "true"]);
     fireEvent.click(from); expect(open()).toEqual(["true", "false"]);
     fireEvent.click(key); expect(open()).toEqual(["false", "true"]);
+  });
+  // MUTATION PIN (T2213, map-9): zoomed out to all of B.C. the list compared the forecasts of one small area and named none
+  it("its list names the one area its days are of", async () => {
+    const choice = { use: null, models: ["CLEVER"], pick: () => {}, place: { basin: "C" }, feed: { choices: async () => null, index: async () => null }, source: { standingClasses: async () => ({ basins: new Map() }) } };
+    draw(col({ choice, basin: { id: "C", name: "Cowichan" } }));
+    fireEvent.click(screen.getByTestId("conditions-from"));
+    expect((await screen.findByTestId("forecast-from-where")).textContent).toBe("Cowichan watershed");
+    expect(screen.getByTestId("forecast-from-list").getAttribute("aria-label")).toBe("Forecast from, Cowichan watershed");
   });
   it("on a small phone, or with large text, the words that only name a control go and the spoken names stay", () => {
     phone(320);

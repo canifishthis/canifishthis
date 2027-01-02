@@ -493,6 +493,7 @@ export default function App() {
                // (T1674) a link's day after the regulations' last one opened as today: said in the start notice's line
                onDayOutside={links.sayDayOutside}
                initialHorizon={place.address ? place.address.horizon : start?.horizon ?? null} onAddress={holdAddress}
+               initialFacts={place.address ? place.address.facts : start?.facts ?? null}
                cameraHold={place.cameras} onCamera={holdCamera} lastCamera={LAST_CAMERA} regsStart={start?.regs ?? null} arriveAt={start?.arrive ?? null} fitAt={start?.fit ?? null}
                locate={locate} locationAsk={locationAsk} share={share}
                appUpdater={shellUpdater} appUpdateStore={appUpdateStore} onAppUpdateStarted={appUpdateStarted}

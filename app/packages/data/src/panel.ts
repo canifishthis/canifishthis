@@ -234,7 +234,7 @@ type Index = { stations: Record<string, { percentile: number | null;
                                           aheadDays?: AheadDays;
                                           /** (T2169) How many days ago the day was that `ahead` was written for (`ageIndex`; never in a published file). Absent: none. */
                                           aheadAge?: number;
-                                          /** (T2169) Of a picked forecast (`withModel`; never in the index as published): the gauge is below a dam, and the rise it warns of. */
+                                          /** (T2213) The gauge is below a dam, under every forecast alike; `warning`: the rise our own forecast warns of there. */
                                           dam?: BelowDam; warning?: RiseWarning;
                                           /** Whether any forecast run is held for it (the series is in its own file). */
                                           forecast?: boolean;
@@ -665,12 +665,24 @@ function asLastAnswered(panel: Panel, index: NonNullable<Index>, quantity: Quant
 function answerAt(panel: Panel, index: NonNullable<Index>, contributions: readonly Contribution[], horizon: Horizon): ReturnType<typeof answering> {
   const got = answering(panel.areaKm2, contributions, ruleOf(panel, horizon, index));
   if (!got.answer.ok || !isAhead(horizon)) return got;
+  if (damLeads(panel, index)) return { ...got, answer: { ok: false, why: "no-forecast" } };
   if (nearby(panel) ? !covers(panel, horizon, index) : !forecastFits(panel.areaKm2, contributions)) return { ...got, answer: { ok: false, why: "forecast-elsewhere" } };
   if (horizon === "change" && turnedByPast(panel.members, index, got.answer.value.percentile, () => {
     const whole = answering(panel.areaKm2, contributionsOf(panel, index, "discharge", "changeWhole"), ruleOf(panel, "change")).answer;
     return whole.ok ? whole.value.percentile : null;
   })) return { ...got, answer: { ok: false, why: "forecast-old" } };
   return got;
+}
+/**
+ * (T2213) The gauge that speaks most for this water stands on the same river below a dam whose releases can't be told (`dam.warns` "no"): that gauge has no day ahead
+ * (`ageIndex`), and what its tributaries forecast is not what the dam will let out. So the map colours no day there, as the gauge's page says "The dam controls the flow".
+ */
+function damLeads(panel: Panel, index: NonNullable<Index>): boolean {
+  const no = (m: Panel["members"][number]) => index.stations[m.station]?.dam?.warns === "no";
+  if (!panel.areaKm2 || !panel.members.some(no)) return false;
+  const weight = (m: Panel["members"][number]) => { const f = weightFactors(Math.min(panel.areaKm2!, m.areaKm2) / Math.max(panel.areaKm2!, m.areaKm2), m.role, recordYears(m.years, "discharge"), m.sameRiver); return f.share * f.role * f.record; };
+  const lead = panel.members.filter((m) => m.near === undefined).reduce<Panel["members"][number] | null>((best, m) => (!best || weight(m) > weight(best) ? m : best), null);
+  return !!lead && lead.sameRiver !== false && no(lead);
 }
 /** (T2022) Is `left`, the change told by the gauges still in time, another way than the change with the past ones too (`whole`)? */
 export function turnedByPast(members: readonly { readonly station: StationId }[], index: NonNullable<Index>, left: number, whole: () => number | null): boolean {

@@ -11,7 +11,7 @@ import { distanceKm } from "./searchGeometry";
 import type { Units } from "./units";
 
 /** a big change as the map marks it; `percentile` null: how high it will be against past years is not known */
-export type MapChange = Omit<BigChange, "percentile"> & { readonly percentile: number | null };
+export type MapChange = Omit<BigChange, "percentile"> & { readonly percentile: number | null; /** (T2213) told by the warning below a dam, whose line says it */ readonly dam?: true };
 /** a gauge whose river changes a lot in the days ahead (`changeAhead`) */
 export interface RiverChange extends MapChange {
   readonly station: string;
@@ -37,7 +37,8 @@ export interface GaugeAhead {
  * The big change a gauge's arrow tells, or null. Ranked days go by `bigChange`. A GAUGE WITH NO READING TO TRUST (ice, or none since yesterday) keeps
  * its arrow: its forecast's ratio is of the forecast to itself, so it stands, and only how high the water will be may be unknown. Where the forecast's
  * largest move comes after the last day shown, a day shown is told by what the water does up to it; where it has come already, nothing is coming.
- * A warning below a dam is a rise, and it says no height: one is told only where the forecast itself rises to it.
+ * A warning below a dam is a rise, and it says no height: one is told only where the forecast itself rises to it. (T2213) ONE RULE FOR THE MAP AND THE PAGE: of a
+ * forecast's rise and a dam's warning the sooner is told, the warning where both name one day; a rise never hides the sooner warning, nor the other way round.
  */
 export function changeAhead(g: GaugeAhead): MapChange | null {
   const { now, ahead, warnedBy } = g, shown = (d: number | null | undefined): d is number => typeof d === "number" && d >= 1 && d <= ahead.length;
@@ -50,9 +51,9 @@ export function changeAhead(g: GaugeAhead): MapChange | null {
   } else if (change && shown(change.day) && (change.ratio >= CHANGE_POLICY.riseRatio || change.ratio <= CHANGE_POLICY.fallRatio)) {
     found = { dir: change.ratio > 1 ? "up" : "down", day: change.day, percentile: ahead[change.day - 1] ?? (far ? null : change.percentile) };
   }
-  if (found?.dir === "up" || !shown(warnedBy)) return found;
-  const high = most(warnedBy);
-  return { dir: "up", day: warnedBy, percentile: now !== null && high !== null && stepsOver(high, now) > 0 ? high : null };
+  if (!shown(warnedBy) || (found?.dir === "up" && found.day < warnedBy)) return found;
+  const high = found?.dir === "up" ? found.percentile : most(warnedBy);
+  return { dir: "up", day: warnedBy, percentile: found?.dir === "up" ? high : now !== null && high !== null && stepsOver(high, now) > 0 ? high : null, dam: true };
 }
 /** the furthest the flow goes the same way as `ratio` within the days whose moves are known, and its day; null where the first day's is not known */
 function reached(moves: readonly (number | null)[], ratio: number): { ratio: number; day: number } | null {
@@ -81,12 +82,16 @@ export const CONDITIONS_MAP_WORDS = {
   flow: "Flow, compared with past years on this date",
   sign: "A big change is coming. The colour is the flow it will reach.",
   own: "Gauge on this river", estimated: "No gauge, estimated from other rivers",
-  noEstimate: "No estimate", clarityUnknown: "How clear the water is: not known",
+  noEstimate: "No estimate",
+  /** (T2211) the plain dot, where a gauge stands */
+  gauge: "Gauge",
+  /** (T2211) the grey while only the rivers that change a lot are in colour: a press made it, and some of them have a gauge */
+  otherRivers: "Other rivers", clarityUnknown: "How clear the water is: not known",
   /** spoken after a day's name, for its arrows */
   daySaid: { up: "many rivers rise a lot", down: "many rivers drop a lot" },
   rise: (n: number) => many(n, "rise"),
   drop: (n: number) => many(n, "drop"),
-  /** after the count: every one on that day, or most of them */
+  /** after the count: every one on that day, or more than half of them */
   allOn: (day: string) => ` on ${day}`,
   mostOn: (day: string) => `, most ${day}`,
 } as const;
@@ -128,7 +133,7 @@ const MARKED_SHARE = 0.15;
 
 export interface ChangeLine {
   readonly dir: BigChange["dir"];
-  /** "3 rivers rise a lot, most Fri" */
+  /** "3 rivers rise a lot, most Fri": "most" only where more than half of them reach it on that day (T2211) */
   readonly text: string;
   /** the same without its day, for a narrow phone: kept where the day is the same for all */
   readonly short: string;
@@ -150,8 +155,8 @@ export function bigChangeLine(inView: readonly RiverChange[], dayName: (day: num
   const ups = rivers.filter((c) => c.dir === "up"), downs = rivers.filter((c) => c.dir === "down"), said = ups.length ? ups : downs;
   if (!said.length) return null;
   const marked = (rs: readonly RiverChange[]) => new Set(byDay(rs).filter(([, n]) => n >= Math.max(1, rivers.length * MARKED_SHARE)).map(([d]) => d));
-  const W = CONDITIONS_MAP_WORDS, days = byDay(said), day = dayName(days[0]![0]), all = days.length === 1;
-  const count = ups.length ? W.rise(ups.length) : W.drop(downs.length), text = count + (all ? W.allOn(day) : W.mostOn(day));
+  const W = CONDITIONS_MAP_WORDS, days = byDay(said), [first, most] = days[0]!, day = dayName(first), all = days.length === 1;
+  const count = ups.length ? W.rise(ups.length) : W.drop(downs.length), text = count + (all ? W.allOn(day) : most * 2 > said.length ? W.mostOn(day) : "");
   return { dir: ups.length ? "up" : "down", text, short: all ? text : count, up: marked(ups), down: marked(downs) };
 }
 

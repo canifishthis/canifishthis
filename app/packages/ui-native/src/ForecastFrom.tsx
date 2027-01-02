@@ -34,13 +34,14 @@ function Day({ day, palette }: { day: ForecastFromRow["days"][number]; palette: 
 }
 
 /** the rows alone: on the Conditions map's card they open in the card itself (T2198) */
-export function ForecastFromList({ from, palette, onPicked }: { from: Choice; palette: Palette; onPicked: () => void }) {
+export function ForecastFromList({ from, palette, onPicked, where }: { from: Choice; palette: Palette; onPicked: () => void; /** (T2213) on the map: the one area whose days these are, whatever else is in view */ where?: string }) {
   const { list, again } = useForecastFromList(from);
   const name = { width: Math.round(NAME_W * useCappedScale()) };
   if (list.state !== "ready")
     return <View style={{ paddingHorizontal: SPACE.s3 }}><PartPending palette={palette} what={BASIN_DAYS_WORDS.part} state={list.state === "failed" ? "failed" : "loading"} onRetry={again} testID="forecast-from-pending" /></View>;
   return (
-    <View testID="forecast-from-list" accessibilityRole="radiogroup" accessibilityLabel={W.from}>
+    <View testID="forecast-from-list" accessibilityRole="radiogroup" accessibilityLabel={where ? `${W.from}, ${where}` : W.from}>
+      {where && <Text testID="forecast-from-where" style={{ ...TYPE.bodyStrong, color: palette.ink, paddingHorizontal: SPACE.s3, paddingTop: SPACE.s2 }}>{where}</Text>}
       <View aria-hidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: SPACE.s3, paddingTop: SPACE.s2, paddingBottom: SPACE.s1 }}>
         <Text style={{ ...TYPE.metaBold, color: palette.sub, ...name }}>{W.from}</Text>
         <View style={{ flex: 1, flexDirection: "row", columnGap: CELL_GAP }}>{list.value.heads.map((d) => <Text key={d} numberOfLines={1} style={{ ...TYPE.caption, color: palette.sub, flex: 1, textAlign: "center" }}>{d}</Text>)}</View>

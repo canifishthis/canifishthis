@@ -16,7 +16,7 @@ import { iceNear, stationPlaces, type GaugePlace, type IceNear } from "./iceNear
 import { listedStations, rosterDrift, STATION_LIST, stationsToAsk, type RosterDrift, type RosterRow } from "./liveness";
 import { dictRows, pool, pyFloat, pyRound, pyRoundInt, pySum, csvRows, truthy, urlencode } from "./py";
 import { StationShards, stationsKnown } from "./shards";
-import { PEAK_MODELS } from "./policy.generated";
+import { DAM_GAUGES, PEAK_MODELS } from "./policy.generated";
 import { appendRuns, type DeletableStore } from "./skill";
 import { addDays, centreWall, DAY_MS, dayMs, dayOf, HOUR, hours, instant, wallIso, yday } from "./time";
 import { readingCurrent, READING_MAX_AGE_MS } from "../../../../packages/core/src/freshness";
@@ -115,6 +115,26 @@ function floodSince(rating: number[][], discharge: number, level: number, pad: n
   const top = rating[rating.length - 2]!;
   return [...days.slice(good + 1), [day, level, discharge] as const]
     .every(([, lv, q]) => q >= top[0]! && top[1]! - pad <= lv && lv <= lv0 + pad + span * Math.log(q / q0));
+}
+
+/**
+ * (T2213) A LEVEL THAT COMES WITH NO FLOW can't be held to the rating, and passed for that reason: the Deadman's gauge jumped 4 m on the day it sent its last
+ * flow, and read "Very high" for three months. So the last day it sent both decides (`daily`: `[day, level, flow]` rows, oldest first): where that day was off the
+ * rating, and the level now still stands outside everything the rating holds, its zero moved. A flood that day is judged as one (`levelOnRating`). With no
+ * such day nothing is known against it.
+ */
+export function levelAloneOnRating(rating: unknown, level: Num, pad: unknown, daily: readonly unknown[][], flood: boolean): boolean {
+  if (!Array.isArray(rating) || !rating.length || level === null) return true;
+  const last = daily.filter((x): x is [string, number, number] => typeof x[1] === "number" && typeof x[2] === "number").reduce<[string, number, number] | null>((m, x) => (!m || x[0] > m[0] ? x : m), null);
+  if (!last || levelOnRating(rating, last[2], last[1], pad, flood ? last[0] : undefined, daily)) return true;
+  const r = rating as number[][];
+  return level >= Math.min(...r.map((x) => x[1]!)) - (pad as number) && level <= Math.max(...r.map((x) => x[2]!)) + (pad as number);
+}
+
+/** (T2213) An index row's own word on the dam or weir above it, and our forecast's warning there where it is shown. The row of an earlier run brings neither along. */
+export function withDamAbove(station: string, entry: Record<string, any>, own: { warning?: { by: string } } | undefined): Record<string, any> {
+  const { dam: _d, warning: _w, ...rest } = entry, dam = Object.hasOwn(DAM_GAUGES, station) ? DAM_GAUGES[station] : undefined;
+  return dam ? { ...rest, dam, ...(own?.warning && dam.warns !== "no" ? { warning: own.warning } : {}) } : rest;
 }
 
 /** publish.TIDAL_DAY_H, TIDAL_MIN_SPAN_H, TIDAL_MIN_ROWS (T1827) */
@@ -1560,8 +1580,10 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     // (T550 item 2) a live level off the record's rating is on another datum: no level ranked this run
     const rated = r.pair === undefined ? [r.level, r.discharge] as const : r.pair ?? [null, null] as const; // (T1685) of ONE row
     // (T1823) the flood rule (its last days) only where the level record is long enough for a moved zero to have been found in it
+    const flood = ((clim || {}).levelYears?.[st] ?? 0) >= FLOOD_MIN_LEVEL_YEARS;
     const offDatum = "level" in have && (levelUnsettled(clim, st, todayOf.get(st)!) || !levelOnRating((clim || {}).ratings?.[st], rated[1], rated[0], (clim || {}).ratingPadM,
-      ((clim || {}).levelYears?.[st] ?? 0) >= FLOOD_MIN_LEVEL_YEARS ? todayOf.get(st)! : undefined, mergeDaily(prior.get(st)!.daily, seenBy.get(st)!, ...ym(todayOf.get(st)!))));
+      flood ? todayOf.get(st)! : undefined, mergeDaily(prior.get(st)!.daily, seenBy.get(st)!, ...ym(todayOf.get(st)!)))
+      || (r.discharge === null && !levelAloneOnRating((clim || {}).ratings?.[st], r.level, (clim || {}).ratingPadM, prior.get(st)!.daily, flood)));
     if (offDatum) {
       const { level: _lv, ...rest } = have;
       have = rest;
@@ -1786,6 +1808,9 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     const c = nextCache.st[st], far = farModels(c?.starts, now, c?.flow ?? null);
     return [st, Object.fromEntries(rowsNow(c?.by, centreDay, a.own!).flatMap(([m, row]) => { const x = shownRow(m, row, e, now, far); return x ? [[m, x]] : []; }))];
   })));
+  // (T2213) what stands above a gauge is a fact of the gauge: told in the index, which a phone keeps, whether or not our own forecast is shown
+  const ours = (offered?.models[OWN_MODEL] as { stations: Record<string, { warning?: { by: string } }> } | undefined)?.stations;
+  for (const [st, e] of Object.entries(index)) index[st] = withDamAbove(st, e, ours?.[st]);
   if (offered && !indexKept) await feed.put(MODELS_FILE, JSON.stringify({ format: GAUGE_FEED_FORMAT, minAppVersion: FEED_MIN_APP.gaugeFeed, fetchedAt, models: offered.models }), JSON_CT);
   const clear = a.clarity && !indexKept ? await publishClarity(a.clarity, feed, now, log) : undefined;
   if (!indexKept) await feed.put("index.json", JSON.stringify({

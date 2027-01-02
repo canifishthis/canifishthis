@@ -2513,6 +2513,11 @@
       {
        "rule_id": "burnt_bridge_creek.r2",
        "verbatim": "NOTE: Classified Waters Licence or Steelhead Stamp not required until reopened to steelhead fishing"
+      },
+      {
+       "rule_id": "atnarko_bella_coola_rivers.r13",
+       "entry_id": "r5:atnarko_bella_coola_rivers_includes_tributaries_except_burnt@5-11+5-6+5-8",
+       "verbatim": "NOTE: Classified Waters Licence or Steelhead Stamp not required until reopened to steelhead fishing"
       }
      ],
      "verbatim": "Class II water Mar 1-May 31",

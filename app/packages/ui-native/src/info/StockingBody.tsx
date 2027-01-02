@@ -17,7 +17,9 @@ const FIRST = 5;
 export function StockingBody({ stock, rows, today, note, source, alert, palette }: {
   stock: StockYears; rows: readonly StockRow[]; today: Date; note: string | null; source: string; /** the lake to tell of; null: it has no name to tell */ alert: StockAlertLake | null; palette: Palette;
 }) {
-  const [size, setSize] = useState<FishSize>(stock.sizes[0]!), [all, setAll] = useState(false), scale = useCappedScale(), months = stockMonths(rows, today, size);
+  const [size, setSize] = useState<FishSize | null>(null), [all, setAll] = useState(false), scale = useCappedScale(), months = stockMonths(rows, today, size);
+  // (T2212) all sizes first: a lake stocked last June said "2026: None" of the biggest
+  const named = (z: FishSize | null) => (z === null ? Y.allSizes : W.sizeShort[z]);
   const shown = all ? stock.all : stock.all.slice(0, FIRST), words = { ...TYPE.body, color: palette.ink } as const;
   return (
     <View testID="info-stocked" style={{ gap: SPACE.s4 }}>
@@ -32,14 +34,14 @@ export function StockingBody({ stock, rows, today, note, source, alert, palette 
       <FactsCard title={Y.usual} palette={palette}>
         {stock.sizes.length > 1 && (
           <View style={{ alignSelf: "flex-start" }}>
-            <SoftSwitch palette={palette} label={Y.sizes} testID="stocked-size" options={stock.sizes.map((z) => ({ key: z, label: W.sizeShort[z], on: z === size, onPress: () => setSize(z) }))} />
+            <SoftSwitch fill palette={palette} label={Y.sizes} testID="stocked-size" options={[null, ...stock.sizes].map((z) => ({ key: z ?? "all", label: named(z), on: z === size, onPress: () => setSize(z) }))} />
           </View>
         )}
         {months.usual && <Text testID="stocked-usual" style={words}>{`${Y.mostYears} `}<Text style={TYPE.bodyStrong}>{months.usual}</Text></Text>}
         <MonthBars of={months} month={today.getMonth()} height={72} palette={palette} />
         <Text style={{ ...TYPE.meta, color: palette.sub }}>{Y.since(months.since)}</Text>
       </FactsCard>
-      <FactsCard title={Y.eachYear} aside={W.sizeShort[size]} palette={palette}>
+      <FactsCard title={Y.eachYear} aside={named(size ?? (stock.sizes.length > 1 ? null : stock.sizes[0]!))} palette={palette}>
         <View>
           {months.years.map((y) => (
             <View key={y.year} testID="stocked-year" accessible accessibilityLabel={y.said} style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, minHeight: 30, borderTopWidth: 1, borderTopColor: palette.line }}>

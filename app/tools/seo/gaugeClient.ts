@@ -83,7 +83,7 @@ export const chartFailedHtml = (cfg: Pick<GaugeConfig, "source">): string =>
 
 const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-// (T1194) THE READING, ITS STANDING AND THE COLOUR BAR ARE THE SHARED PIECE'S (ui-native `GaugeReading`, mounted by gaugeChart.tsx):
+// (T1194) THE READING, ITS STANDING AND THE COLOUR BAR ARE THE SHARED PIECE'S (ui-native `GaugeBody`, mounted by gaugeChart.tsx):
 // this script draws only what the app does not: the credit, the weather and the sun.
 
 /** (T1837, r33-site-1, Dawson 2026-12-24: "yes", "Maybe hyperlink it?") A credit's web address as a link: the words before "(https://…)" that name the

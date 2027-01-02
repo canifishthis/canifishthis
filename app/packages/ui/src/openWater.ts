@@ -66,7 +66,7 @@ export function openWater(o: WaterOpen): RouteAction {
  * (T1194) THE ONE BUILDER of an `openGauge` route action: a gauge dot's tap (the Conditions map) and a `?gauge=` link both
  * end here, so the page opened is one screen whatever the way in. Nothing else builds the action.
  */
-export const openGauge = (station: StationId): RouteAction => ({ type: "openGauge", station });
+export const openGauge = (station: StationId, how?: { /** picked from search's list (T2211) */ found?: true }): RouteAction => ({ type: "openGauge", station, ...how });
 
 /** (T1683) Where a gauge stands on its water (`gaugeHome.ts` `gaugeHomeOf`). `listed`: the Conditions card of that section can show it. */
 export interface GaugeHome { station: StationId; item: ItemId; sid: SectionId; at: LatLon | null; part: number | null; listed: boolean }

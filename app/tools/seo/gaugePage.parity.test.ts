@@ -2,7 +2,7 @@
 /**
  * (T564, T1039, T1194) THE PAGE AND THE APP SHOW ONE GAUGE THE SAME.
  *
- *   the reading   (T1194) the page MOUNTS the app's gauge screen's `GaugeReading` (the figure, its standing, the colour bar): there is
+ *   the reading   (T1194) (T2213) the page MOUNTS the app's gauge screen's `GaugeBody` (the word, its numbers, what is coming, the next days): there is
  *                 no second wording of a reading on the page.
  *   the chart     (T1039, owner 2026-11-23: "the gauge website … should also have the same chart as the website") the page's
  *                 chart IS the app's: its source answers the chart's two questions exactly as the release source does for
@@ -14,8 +14,8 @@ import "../render-setup";
 import "./globals";
 import { createElement as h } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, waitFor } from "@testing-library/react";
-import { GAUGE_PAGE_WORDS, figure, noChartSentence, standing, standingLong, STORE_CONTACT } from "@app/core";
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { bandShort, GAUGE_PAGE_WORDS, figure, noChartSentence, standing, STORE_CONTACT } from "@app/core";
 import { httpFeed, stationChartSource, type SectionId, type StationId, type WaterSource } from "@app/data";
 import { NO_RECORD_LINE } from "@app/core";
 import { parseManifest } from "../../packages/data/src/manifest";
@@ -129,44 +129,51 @@ async function settled(html: () => string, drawn = "About this forecast"): Promi
 beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(NOW); });
 afterEach(() => { vi.useRealTimers(); });
 
+/** the page's own charts, by name: an arrow on a fold is a picture too */
+const pictures = (root: Element) => [...root.querySelectorAll('[data-testid="next-days"], [data-testid="past-year"]')];
+
 describe("the gauge page shows what the app shows for one station", () => {
   const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
-  it("(T1194) the page MOUNTS THE SHARED READING: the figure, its standing and the colour bar are the app's gauge screen's component, and gaugeClient.ts no longer words a reading", async () => {
+  it("(T1194) the page MOUNTS THE SHARED READING: the word, its number, the bar and the next days are the app's gauge screen's component, and gaugeClient.ts no longer words a reading", async () => {
     const view = render(h(GaugeChartRoot, { source: stationChartSource(ST, httpFeed(BASE, feedFetch()), CLIM), station: ST }));
-    await waitFor(() => expect(view.getByTestId("gauge-figure").textContent).toBe(`${figure(22.2)} m³/s`));
-    const [band, rank] = standingLong(0.2, standing(0.2)).split(" · ");
-    const line = view.getByTestId("gauge-standing").textContent!.toLowerCase();
-    expect(line).toContain(band!.toLowerCase());
-    expect(line).toContain(rank!.toLowerCase());
-    expect(view.container.querySelector('[data-testid="legend-ramp"]')).not.toBeNull();       // the Conditions tab's colour bar
-    expect(view.container.querySelector('[data-testid="gauge-reading"]')).not.toBeNull();
+    await waitFor(() => expect(view.getByTestId("now-numbers").textContent!.replace(/\u00a0/g, " ")).toMatch(new RegExp(`^${figure(22.2)} m³/s`)));
+    expect(view.getByTestId("now-word").textContent).toBe(bandShort(standing(0.2)));
+    await waitFor(() => expect(view.queryByTestId("next-days")).not.toBeNull());
+    for (const id of ["gauge-body", "standing-bar", "past-year"]) expect(view.queryByTestId(id), id).not.toBeNull();
+    // (T2176) the Centre's own words stand in a fold while its forecast is drawn; nothing here picks another forecast
+    expect(view.queryByTestId("forecast-from")).toBeNull();
     // no second copy: the page's script has no reading words left in it
     expect(Object.keys(await import("./gaugeClient"))).not.toEqual(expect.arrayContaining(["readingHtml"]));
     cleanup();
   });
 
-  it("(T1194, T1205) the site's mount judges the reading by the clock too: 9 h on, the same piece says when it last reported, with no figure, bar or trend", async () => {
+  // MUTATION PIN (T2213, web-8): the page Google lists said "steady" while the app warned of a flood
+  it("(T2213) the page warns of a big rise and of the dam above, from the feed's index, as the app does", async () => {
+    const index = { ...INDEX, stations: { [ST]: { ...INDEX.stations[ST], dam: { kind: "dam", warns: "well" }, forecast: true, ahead: { 1: { discharge: 0.3, model: "CLEVER" }, 2: { discharge: 0.95, model: "CLEVER" } },
+      aheadDays: { from: days(1, 1)[0], discharge: [0.3, 0.95], model: ["CLEVER", "CLEVER"] }, change: { discharge: 0.9, models: ["CLEVER"], dir: "rise", ratio: 4, day: days(2, 1)[0], percentile: 0.95, shape: "open", ends: days(2, 1)[0] } } } };
+    const feed = httpFeed(BASE, feedFetch(undefined, index));
+    const view = render(h(GaugeChartRoot, { source: stationChartSource(ST, feed, CLIM), station: ST, feed }));
+    await waitFor(() => expect(view.getByTestId("rising-strip").textContent).toBe("Rising fast: very high Tue"));
+    expect(view.getByTestId("now-dam").textContent).toBe("Below a dam. Flow can jump without warning.");
+  });
+
+  it("(T1194, T1205) the site's mount judges the reading by the clock too: 9 h on, the same piece says when it last reported, with no number, word or bar", async () => {
     vi.setSystemTime(NOW + 9 * H - H);       // the reading is of NOW - 1 h: now 9 h old
     const view = render(h(GaugeChartRoot, { source: stationChartSource(ST, httpFeed(BASE, feedFetch()), CLIM), station: ST }));
     await waitFor(() => expect(view.getByTestId("gauge-no-reading").textContent).toBe("No current reading. Last reported Nov 8, 4:00 a.m. PT."));
-    for (const id of ["gauge-figure", "gauge-trend", "gauge-standing"]) expect(view.queryByTestId(id), id).toBeNull();
-    expect(view.container.querySelector('[data-testid="legend-ramp"]')).toBeNull();
+    for (const id of ["water-now", "now-word", "standing-bar", "next-days"]) expect(view.queryByTestId(id), id).toBeNull();
     cleanup();
   });
 
-  it("(owner 2026-11-27) the site's mount shows the SAME trend word for a Level reading, none on a tidal gauge, and the tide's note", async () => {
+  it("(owner 2026-11-27) the site's mount shows a level, and on a tidal gauge the tide's note", async () => {
     const lvl = async () => ({ fetchedAt: NOW, value: { discharge: null, level: 531.25, parameter: "level", percentile: 0.5, standing: null, at: iso(NOW - H) } });
-    const series = (v: number[]) => async () => ({ value: { step: "1h", from: "", parameter: "level", values: v, band: [], now: null, forecast: null, forecasts: [],
+    const series = (v: number[]) => async () => ({ value: { step: "1h", from: "", parameter: "level", values: v, band: [], now: null, forecast: null, forecasts: [], priorYears: [],
       at: v.map((_, i) => iso(NOW - (v.length - 1 - i) * 6 * H)) }, fetchedAt: NOW });
     const src = (v: number[]) => ({ gaugeNow: lvl, gaugeSeries: series(v), gaugeParameters: async () => ["level"] }) as unknown as PageSource;
     const rising = [531.0, 531.1, 531.2, 531.25, 531.25];
-    const view = render(h(GaugeChartRoot, { source: src(rising), station: ST, flags: { tidal: false, backwater: false, diversion: false } }));
-    await waitFor(() => expect(view.getByTestId("gauge-trend").textContent).toBe("· rising"));
-    cleanup();
     const tide = render(h(GaugeChartRoot, { source: src(rising), station: ST, flags: { tidal: true, backwater: false, diversion: false } }));
-    await waitFor(() => expect(tide.getByTestId("gauge-figure").textContent).toBe("531.25 m"));
-    expect(tide.queryByTestId("gauge-trend")).toBeNull();
+    await waitFor(() => expect(tide.getByTestId("now-numbers").textContent!.replace(/\u00a0/g, " ")).toBe("531.25 m"));
     await waitFor(() => expect(tide.getByTestId("gauge-note").textContent).toBe(GAUGE_PAGE_WORDS.tidal));
     cleanup();
   });
@@ -210,9 +217,14 @@ describe("the gauge page shows what the app shows for one station", () => {
       }
       return out.join("");
     };
-    const noRecord = (root: Element) => root.querySelector('[data-testid="reading-no-record"]')?.textContent ?? null;
+    const noRecord = (root: Element) => root.querySelector('[data-testid="reading-no-record"]')?.textContent ?? root.querySelector('[data-testid="gauge-standing"]')?.textContent ?? null;
     const page = render(h(GaugeChartRoot, { source: stationChartSource(ST, feed, clim), station: ST }));
     const pageRoot = () => page.container.querySelector('[data-testid="gauge-page-chart"]');
+    // (T2213) under the five rows the plain chart stands in its fold
+    await waitFor(() => expect(pageRoot()!.querySelector('[data-testid="gauge-detailed-toggle"], [data-testid="chart-toggles"]')).not.toBeNull());
+    await new Promise((go) => setTimeout(go, 50));
+    const fold = pageRoot()!.querySelector('[data-testid="gauge-detailed-toggle"]');
+    if (fold) fireEvent.click(fold);
     const pageHtml = await settled(() => chartPart(pageRoot()), drawn);
     const pageNoRecord = noRecord(page.container);
     cleanup();
@@ -283,7 +295,7 @@ describe("the gauge page shows what the app shows for one station", () => {
   it("(T1039) a series the source could not answer: the chart's place says so (shown; the hook reports it)", async () => {
     const broken: PageSource = { gaugeParameters: async () => ["discharge"], gaugeSeries: async () => { throw new Error("series broke"); }, gaugeNow: async () => null };
     const view = render(h(GaugeChart, { source: broken, station: ST }));
-    await waitFor(() => expect(view.getByTestId("gauge-chart-failed").textContent).toBe(GAUGE_PAGE_WORDS.feedFailed));
+    await waitFor(() => expect(view.getByTestId("gauge-feed-failed").textContent).toBe(GAUGE_PAGE_WORDS.feedFailed));
   });
 
   it("(review 2026-11-27) a chart script that arrives LATE replaces the 'still loading' line and the failure line: the reading is drawn over whatever line is there", async () => {
@@ -294,7 +306,7 @@ describe("the gauge page shows what the app shows for one station", () => {
         fonts: null, weather: null, weatherAttribution: "", sky: {}, crash: null, env: "staging", release: "r1", contact: STORE_CONTACT,
         source: { name: "Environment Canada", url: "https://wateroffice.ec.gc.ca/" }, flags: { tidal: false, backwater: false, diversion: false } })}</script>`;
       mountGaugeChart(doc, feedFetch() as unknown as typeof fetch, () => NOW);
-      await waitFor(() => expect(doc.getElementById("gauge-chart")!.querySelector('[data-testid="gauge-reading"]')).not.toBeNull());
+      await waitFor(() => expect(doc.getElementById("gauge-chart")!.querySelector('[data-testid="gauge-body"]')).not.toBeNull());
       expect(doc.getElementById("gauge-chart")!.textContent).not.toContain("Reload the page");
       expect(doc.getElementById("gauge-chart")!.textContent).not.toContain("Still loading");
     }
@@ -318,7 +330,7 @@ describe("the gauge page shows what the app shows for one station", () => {
     };
     asked.length = 0;
     const ok = page(() => new Response(JSON.stringify(STATION)));
-    await waitFor(() => expect(ok.chart().querySelector("svg path")).not.toBeNull());
+    await waitFor(() => expect(pictures(ok.chart())).not.toEqual([]));
     expect(ok.chart().hasAttribute("data-mounted")).toBe(true);           // the page's own script reads this mark at load
     expect(asked).toContain(`${BASE}/${ST}.json`);
     // (T1039, owner: "same buttons as spots") the Spots tab's own block, both joins, from the page's contact
@@ -333,8 +345,10 @@ describe("the gauge page shows what the app shows for one station", () => {
     await waitFor(() => expect(down.sent.length).toBeGreaterThan(0), { timeout: 10_000 });
     expect(down.sent.map((x) => JSON.parse(x))).toContainEqual(expect.objectContaining({ format: "crash/2", env: "staging", release: "r1",
                                                                                          message: `${BASE}/${ST}.json: HTTP 500` }));
+    await waitFor(() => expect(down.chart().querySelector('[data-testid="gauge-no-reading"]')?.textContent).toMatch(/^No current reading\./));
+    (down.chart().querySelector('[data-testid="gauge-detailed-toggle"]') as HTMLElement).click();
     await waitFor(() => expect(down.chart().textContent).toContain(noChartSentence("72h")));
-    expect(down.chart().querySelector("svg path")).toBeNull();
+    expect(pictures(down.chart())).toEqual([]);
     // a page whose climatology does not decode: the chart's place says so, and it is reported
     const bad = page(() => new Response(JSON.stringify(STATION)), "@@not base64@@");
     expect(bad.chart().textContent).toContain(CHART_FAILED);

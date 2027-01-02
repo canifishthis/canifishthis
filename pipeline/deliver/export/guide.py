@@ -501,8 +501,8 @@ def guide_time(d: dict) -> dict:
                               "those moments and is out at the others (`ladder.competition`); "
                               "a case asked at one states it in `at`.",
         "unparsed": "Uncertain, never all year.",
-        "suspended_while": "On a rule or a designation: dormant while the named closure rule in "
-                           "the same entry binds ('not required until reopened').",
+        "suspended_while": "On a rule or a designation: dormant while the named closure rule of "
+                           "the same entry (or of the `entry_id` it names) binds ('not required until reopened').",
         "examples": {
             "dates": pick(lambda x: bool(W(x).get("dates")) and not wraps(x), "when", n=1),
             "wrapping the year end": pick(wraps, "when", n=1),

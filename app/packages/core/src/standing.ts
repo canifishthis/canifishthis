@@ -191,13 +191,15 @@ export function figure(v: number): string {
   return String(Math.round(v * 100) / 100);
 }
 
+/** (T2212) a flow under zero by less than this, m³/s, is a dry or frozen gauge's small error: none. More is real: the tide turns a river (T1968). */
+const FLOW_ERROR = 0.1;
 /**
  * (T830) A VALUE IN ITS QUANTITY, the one way any reading is written: a water LEVEL in metres to `LEVEL_DECIMALS` places,
  * always ("1.00", "0.85", "340.21"; Python's `record.LEVEL_DECIMALS`, owner 2026-11-17 09:57), and anything else (a flow)
  * as `figure`. A chart's axis ticks are round values and stay `figure` ("1.5", not "1.50").
  */
 export function figureIn(v: number, quantity: string): string {
-  if (quantity !== "level") return figure(v);
+  if (quantity !== "level") return figure(quantity === "discharge" && v < 0 && v > -FLOW_ERROR ? 0 : v);
   const k = 10 ** LEVEL_DECIMALS;
   const s = (Math.round(v * k) / k).toFixed(LEVEL_DECIMALS);      // half up, as `figure` rounds (0.335 -> "0.34")
   return /^-0\.0*$/.test(s) ? s.slice(1) : s;

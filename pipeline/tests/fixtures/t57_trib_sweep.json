@@ -1,14 +1,14 @@
 {
  "bundle": {
-  "reach_digest": "fdf673295dc3296c",
+  "reach_digest": "860d6bae6c79e2d8",
   "rule_ids_sha256": "33a42f00ef546d37",
-  "section_handles": "a1e635866d66bbbd"
+  "section_handles": "82368dcc46d5e47e"
  },
  "by_reason": {
-  "barrier": 30,
+  "barrier": 29,
   "bigger_river": 1,
   "stem_ends_at_lake": 70,
-  "through_a_listed_canal": 6,
+  "through_a_listed_canal": 14,
   "within_area": 46
  },
  "by_region": {},
@@ -25,7 +25,6 @@
    "r2:serpentine_river@2-4::serpentine_river.r3": 6,
    "r2:serpentine_river@2-4::serpentine_river.r4": 6,
    "r4:columbia_lake_s_tributaries@4-25::columbia_lake_s_tributaries.r1": 1,
-   "r4:kootenay_river_downstream_of_idaho_border@4-7+4-8::kootenay_river_lower.r4": 1,
    "r6:skeena_river@6-10::skeena_river.r1": 2,
    "r7:peace_river_from_hwy_29_bridge_to_the_site_c_dam@7-31::peace_river.r2": 1,
    "r7:peace_river_from_hwy_29_bridge_to_the_site_c_dam@7-31::peace_river.r3": 1
@@ -39,7 +38,15 @@
   "through_a_listed_canal": {
    "r2:serpentine_river@2-4::serpentine_river.r2": 2,
    "r2:serpentine_river@2-4::serpentine_river.r3": 2,
-   "r2:serpentine_river@2-4::serpentine_river.r4": 2
+   "r2:serpentine_river@2-4::serpentine_river.r4": 2,
+   "r3:salmon_river@3-26::salmon_river.r3": 1,
+   "r4:duck_lake_permit_required_see_note_on_page_34@4-6::duck_lake.r1": 1,
+   "r4:duck_lake_permit_required_see_note_on_page_34@4-6::duck_lake.r2": 1,
+   "r4:duck_lake_permit_required_see_note_on_page_34@4-6::duck_lake.r3": 1,
+   "r4:duck_lake_permit_required_see_note_on_page_34@4-6::duck_lake.r4": 1,
+   "r4:duck_lake_permit_required_see_note_on_page_34@4-6::duck_lake.r5": 1,
+   "r4:kootenay_river_downstream_of_idaho_border@4-7+4-8::kootenay_river_lower.r4": 1,
+   "r4:kootenay_river_downstream_of_idaho_border@4-7+4-8::kootenay_river_lower.r9": 1
   },
   "within_area": {
    "r2:pitt_river@2-8::pitt_river.r1": 1,
@@ -48,7 +55,7 @@
    "r6:west_road_blackwater_river_s_tributaries@6-1::west_road_river_tributaries.r3": 15
   }
  },
- "frontier": 153,
+ "frontier": 160,
  "mu_groups": {
   "z1:hg_bait_ban_streams::hg_bait_ban_streams.r1": {
    "bound_not_member": 0,
@@ -136,6 +143,6 @@
  "unnamed_lake_at_reach_top": {
   "r4:st_mary_river@4-20::st_mary_river.r3": 1
  },
- "unnamed_streams": 1175868,
+ "unnamed_streams": 1175872,
  "walking_rules": 483
 }

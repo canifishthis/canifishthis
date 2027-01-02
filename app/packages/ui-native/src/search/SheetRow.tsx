@@ -68,18 +68,20 @@ export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, onOp
         ) : null}
       </View>
     );
-  if (r.t === "more")
+  if (r.t === "more") {
+    const place = r.of === "places", ink = place ? palette.place : palette.accent;
     return (
-      <Pressable {...hitProps({ w: 200, h: 48 })} testID="search-all-places" onPress={() => act({ t: "places" })}
+      <Pressable {...hitProps({ w: 200, h: 48 })} testID={`search-all-${r.of}`} onPress={() => act({ t: r.of })}
                  accessibilityRole="button" accessibilityLabel={r.text} {...stopProps(r.key)}
                  style={({ pressed }) => ({ minHeight: 48, flexDirection: "row", alignItems: "center", gap: SPACE.s1, paddingHorizontal: 18,
                                             borderTopWidth: 1, borderTopColor: palette.line,
-                                            backgroundColor: pressed ? palette.tint : palette.placeBand,
-                                            ...(active === r.key ? ring(palette.place, -2) : null) })}>
-        <Text style={{ ...TYPE.bodyStrong, color: palette.place }}>{r.text}</Text>
-        <Icon name="expand" colour={palette.place} size={20} />
+                                            backgroundColor: pressed ? palette.tint : place ? palette.placeBand : palette.card,
+                                            ...(active === r.key ? ring(ink, -2) : null) })}>
+        <Text style={{ ...TYPE.bodyStrong, color: ink }}>{r.text}</Text>
+        <Icon name="expand" colour={ink} size={20} />
       </Pressable>
     );
+  }
   if (r.t === "failed")
     return <ErrorState palette={palette} message={r.text} style={NOTE} testID="search-failed" />;
   if (r.t === "note")

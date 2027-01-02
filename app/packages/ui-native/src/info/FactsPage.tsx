@@ -4,7 +4,7 @@
  */
 import type { ReactNode } from "react";
 import { Image, useWindowDimensions, View } from "react-native";
-import { FACTS_CARD_WORDS as W, FACTS_YEAR_WORDS as Y, hatchToday, stockMonths, yearOfHatches, yearOfRuns, type Hatches, type QuickCell, type RunsTable, type Stocking, type StockRow } from "@app/core";
+import { FACTS_CARD_WORDS as W, FACTS_YEAR_WORDS as Y, hatchToday, stockFishCode, stockMonths, yearOfHatches, yearOfRuns, type Hatches, type QuickCell, type RunsTable, type Stocking, type StockRow } from "@app/core";
 import { isPrerendering, useBackLayer } from "@app/ui";
 import { Chevron } from "../Chevron";
 import { Icon, type IconName } from "../icons";
@@ -84,7 +84,7 @@ export function WaterFigures({ cells, palette }: { cells: readonly QuickCell[]; 
           <View style={{ flex: 1 }}>
             <Text style={{ ...TYPE.meta, color: palette.sub }}>{c.label}</Text>
             <Text style={{ ...TYPE.name, color: palette.ink }}>{c.answer}</Text>
-            {c.modelled && <Text style={{ ...TYPE.meta, color: palette.sub }}>{W.estimate}</Text>}
+            {c.small && <Text style={{ ...TYPE.meta, color: palette.sub }}>{c.small}</Text>}
           </View>
         </View>
       ))}
@@ -94,7 +94,7 @@ export function WaterFigures({ cells, palette }: { cells: readonly QuickCell[]; 
 
 /** a figure of a water before it is shortened (core `quickCell`); `link`: a way on from it */
 export interface TileCell {
-  readonly key: string; readonly question: string; readonly answer: string; readonly sub: string | null; readonly modelled: boolean; readonly label: string;
+  readonly key: string; readonly question: string; readonly answer: string; readonly sub: string | null; readonly modelled: boolean; readonly small?: string | null; readonly label: string;
   readonly link?: { readonly words: string; readonly testID: string; readonly onPress: () => void } | null;
 }
 /** the same figures with all that is known of each, under "More about this lake" */
@@ -126,21 +126,21 @@ const INSECTS = 5;
 
 export function RunsFace({ table, fishImages, palette }: { table: RunsTable; fishImages?: FishImages; palette: Palette }) {
   const art = (code: string | null) => { const a = code ? fishImages?.[code]?.[0]?.thumb : null; return a ? <Image source={a} resizeMode="contain" accessibilityIgnoresInvertColors style={FISH} /> : null; };
-  const later = table.fish.flatMap((f) => f.lanes.map((l) => l.later)).find((w) => w !== null);
+  const rows = yearOfRuns(table), later = table.fish.flatMap((f) => f.lanes.map((l) => l.later)).find((w) => w !== null);
   return <>
-    <YearList testID="facts-runs-year" rows={yearOfRuns(table)} now={table.day.x} month={table.day.month} art={art} palette={palette} />
+    <YearList testID="facts-runs-year" rows={rows} pale={rows.some((r) => r.spans.some((s) => s.soft)) ? Y.someYears : null} now={table.day.x} month={table.day.month} art={art} palette={palette} />
     {/* (T1861) the dates are the sea's: how far that is, and that the fish get here later */}
     {later && <Text testID="facts-runs-later" style={{ ...TYPE.small, color: palette.sub }}>{later}</Text>}
   </>;
 }
 
 export function HatchFace({ hatches, today, palette }: { hatches: Hatches; today: Date; palette: Palette }) {
-  const now = hatchToday({ month: today.getMonth() + 1, day: today.getDate() });
-  return <YearList testID="facts-hatch-year" rows={yearOfHatches(hatches, isPrerendering() ? null : now, INSECTS)} now={now} month={today.getMonth()} soft palette={palette} />;
+  const day = { month: today.getMonth() + 1, day: today.getDate() };
+  return <YearList testID="facts-hatch-year" rows={yearOfHatches(hatches, isPrerendering() ? null : day, INSECTS)} now={hatchToday(day)} month={today.getMonth()} best={Y.best} pale={Y.some} palette={palette} />;
 }
 
 export function StockFace({ stocked, ago, rows, today, fishImages, palette }: { stocked: Stocking; ago: string; rows: readonly StockRow[]; today: Date; fishImages?: FishImages; palette: Palette }) {
-  const months = stockMonths(rows, today), art = (fishImages?.[rows[0]?.[1] ?? ""] ?? fishImages?.RB)?.[0]?.thumb;
+  const months = stockMonths(rows, today), art = (fishImages?.[stockFishCode(rows[0]?.[1] ?? "")] ?? fishImages?.RB)?.[0]?.thumb;
   return (
     <>
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACE.s3 }}>
@@ -150,6 +150,7 @@ export function StockFace({ stocked, ago, rows, today, fishImages, palette }: { 
       {stocked.note && <Text testID="facts-stocked-note" style={{ ...TYPE.meta, color: palette.sub }}>{stocked.note}</Text>}
       <View style={{ borderTopWidth: 1, borderTopColor: palette.line, paddingTop: SPACE.s3, gap: SPACE.s2 }}>
         {months.next && <Answer label={Y.next} big={months.next.month} sub={months.next.sub} palette={palette} />}
+        <Text style={{ ...TYPE.meta, color: palette.sub }}>{Y.byMonth}</Text>
         <MonthBars of={months} month={today.getMonth()} height={BARS} palette={palette} />
       </View>
     </>

@@ -2,7 +2,8 @@
 import { describe, expect, it } from "vitest";
 import type { Band } from "@app/core";
 import type { Forecast } from "@app/data";
-import { atMidday, indexOfDay, rowDoubt, runDays } from "./outlook";
+import { atMidday, indexOfDay, risesOf, riseWords, rowDoubt, runDays } from "./outlook";
+import { rowAhead } from "./conditionsMap";
 import { buildNextDays, outlookOf } from "./standingChart";
 
 const NOW = Date.parse("2027-01-01T20:00:00Z");
@@ -50,5 +51,28 @@ describe("(T2207) how far a gauge's days may be trusted", () => {
     expect(rowDoubt(row({ 1: { discharge: 0.5, far: true } }))).toBe("The app is not sure of this forecast. It starts far from today's reading.");
     expect(rowDoubt(row({ 2: { discharge: 0.5, apart: true } }))).toBe("The app is not sure of this forecast.");
     expect([rowDoubt(row({ 1: { discharge: 0.5 }, 10: { discharge: 0.5, far: true } })), rowDoubt(null)]).toEqual([null, null]);
+  });
+});
+
+describe("(T2213) what the strip says", () => {
+  const TODAY = "2027-01-02", wed = { up: true, to: "much-above", day: "2027-01-06" } as const, today = { up: true, to: "above", day: TODAY } as const;
+  const o = (t: object | undefined, model = "CLEVER") => ({ outlook: { rows: [], ...(t ? { today: t } : {}) }, run: { model } }) as never;
+  it("each kind, whole", () => {
+    expect([wed, today, { ...wed, to: null }, { ...wed, dam: true as const }, { ...wed, up: false, to: "below" as const }].map((r) => riseWords(r, TODAY)))
+      .toEqual(["Rising fast: very high Wed", "Rising fast: high today", "Rising fast Wed", "Big rise likely by Wed", "Dropping fast: low Wed"]);
+  });
+  it("today's first, and after it only a later one that says more", () => {
+    const words = (t: object | undefined, big: Parameters<typeof risesOf>[1], q: "discharge" | "level" = "discharge", model?: string) => risesOf(o(t, model), big, q).map((r) => riseWords(r, TODAY));
+    expect(words(today, wed)).toEqual(["Rising fast: high today", "Rising fast: very high Wed"]);
+    expect(words(today, { ...wed, to: "above" })).toEqual(["Rising fast: high today"]);
+    expect(words(today, { ...wed, to: null, dam: true })).toEqual(["Rising fast: high today", "Big rise likely by Wed"]);
+    expect([words(today, { ...wed, up: false, to: "below" }), words(undefined, wed), words(undefined, null)]).toEqual([["Rising fast: high today"], ["Rising fast: very high Wed"], []]);
+    expect(risesOf(null, wed, "discharge")).toEqual([wed]);
+  });
+  // MUTATION PIN: a rise told by the low-water forecast, or a flow's rise on a page about the level
+  it("the low-water forecast tells no rise, and a page on the level none of the flow's", () => {
+    expect([risesOf(o(today, "ELF"), null, "discharge"), risesOf(o(today), null, "level")]).toEqual([[], []]);
+    const row = (change: object) => rowAhead({ percentile: 0.5, parameter: "discharge", change: { discharge: 0.9, dir: "rise", ratio: 4, day: "2027-01-06", percentile: 0.95, ...change } } as never, new Date(2027, 0, 2)).change;
+    expect([row({ models: ["CLEVER"] })?.day, row({ models: ["ELF"], lowWater: true })]).toEqual([4, null]);
   });
 });

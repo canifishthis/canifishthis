@@ -5,7 +5,7 @@
  * mouth whole, and part of the Fraser River at Hope.
  */
 import { describe, expect, it } from "vitest";
-import { runsTable, SEASON_TOKEN, SEASONS, seasonOfLabel } from "./infoRuns";
+import { monthsOn, runsTable, SEASON_TOKEN, SEASONS, seasonOfLabel } from "./infoRuns";
 import { inDates, runNowWords, RUN_WORDS, type RunCountsVM, type RunRowVM, type RunSheetVM } from "./runTiming";
 
 type Lit = readonly [title: string, code: string, kind: "spawn" | "pass", dates: string, bits: string, population: string];
@@ -62,6 +62,13 @@ const FRASER: Lit[] = [
   ["Steelhead — summer", "ST", "pass", "Enters fresh water May 30 – Sep 9, peak Jul 24", "0000000000000000000000000001111111111111111111111111110000000000000000000", "Lower Fraser Summer"],
 ];
 
+describe("(T2212) the months a part of the year reaches", () => {
+  const on = (...spans: [number, number][]) => monthsOn(spans.map(([a, b]) => ({ from: a / 365, to: b / 365 }))).flatMap((x, m) => (x ? [m] : []));
+  it("a month counts from its fourth day; a part too short for any month has the one it stands in", () => {
+    expect([on([28, 62]), on([33, 62]), on([30, 32]), on([0, 10], [355, 365])]).toEqual([[1], [1], [1], [0, 11]]);
+  });
+});
+
 describe("seasons from the run titles", () => {
   it("a season word as is; a label beginning with one is that one (the longest); anything else none", () => {
     expect(["summer", "Early summer", "Early Stuart", "early", "late", "Bear River", "summer-ish"].map(seasonOfLabel))
@@ -87,10 +94,10 @@ describe("the runs table (F5)", () => {
                            { season: "winter", words: "winter", token: "color.ui.run-season.winter" }]);
     expect(t.fish.map((f) => f.label)).toEqual([
       "Steelhead. Not coming in from the sea. Winter: Nov–Mar.",
-      "Chinook salmon. Not in the water Sep 13–17. Fall: Jul–Nov.",
+      "Chinook salmon. Not in the water Sep 13–17. Fall: Aug–Nov.",
       "Coho salmon. Coming in from the sea. Fall: Aug–Jan.",
       "Sockeye salmon. In the water Sep 13–17. Fall: Jul–Oct.",
-      "Pink salmon. In the water Sep 13–17. Fall: Aug–Oct.",
+      "Pink salmon. In the water Sep 13–17. Fall: Sep–Oct.",
       "Chum salmon. Not in the water Sep 13–17. Fall: Sep–Dec.",
     ]);
   });

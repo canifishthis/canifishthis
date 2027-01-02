@@ -617,6 +617,13 @@ export interface MapProps {
    */
   onDepthFine?: (drawn: boolean) => void;
   /**
+   * (T2211) Whether the map draws land of "No entry or no fishing" (`CLOSED_LAND_LAYERS`) on screen, asked and said as `onDepthFine` is: a
+   * river's own map names the red hatching only then. `closedLandBand`: only that part of the map's height counts, px from its top (a card's
+   * window onto the browse map, which is drawn behind the whole card).
+   */
+  onClosedLand?: (drawn: boolean) => void;
+  closedLandBand?: { readonly top: number; readonly height: number };
+  /**
    * A point to mark, e.g. the spot a person just tapped.
    *
    * They are choosing a place they intend to find again, so they have to be able to SEE

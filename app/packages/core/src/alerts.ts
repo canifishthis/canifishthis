@@ -846,16 +846,22 @@ export function alertNotification(r: GaugeAlertRule, reading: AlertReading): { t
   };
 }
 
-/**
- * "Add an alert": the gauges whose name or number holds every word typed, best first (name starts, then number). (T1993, r80-twin-4) After
- * them, those the main search's name rules find (`queryIndex`): a slip of a letter, "lk", "saint". Built once per list, asked per letter typed.
- */
-export function gaugeSearch<T extends { readonly station: string; readonly name: string }>(points: readonly T[]): (q: string, limit: number) => T[] {
+/** (T1993, T2211) The gauges the main search's name rules find (`queryIndex`): a slip of a letter, "lk", "saint". Built once per list. */
+export function closeGauges<T extends { readonly station: string; readonly name: string }>(points: readonly T[]): (q: string, limit: number) => T[] {
   const byStation = new Map(points.map((p) => [p.station, p]));
   const index = buildSearchIndex({
     waters: points.map((p) => ({ item: p.station, name: p.name, kind: "stream", size: null, areaHa: null, pieces: 1, regions: [], mus: [], near: null })),
     aliases: [], places: [],
   });
+  return (q, limit) => queryIndex(index, q, limit).waters.map((w) => byStation.get(w.item)!);
+}
+
+/**
+ * "Add an alert": the gauges whose name or number holds every word typed, best first (name starts, then number). (T1993, r80-twin-4) After
+ * them, the close ones (`closeGauges`). Built once per list, asked per letter typed.
+ */
+export function gaugeSearch<T extends { readonly station: string; readonly name: string }>(points: readonly T[]): (q: string, limit: number) => T[] {
+  const close = closeGauges(points);
   return (q, limit) => {
     const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     if (!words.length) return [];
@@ -865,7 +871,7 @@ export function gaugeSearch<T extends { readonly station: string; readonly name:
     const typed = points.filter((p) => words.every((w) => hay(p).includes(w)))
       .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name) || a.station.localeCompare(b.station));
     if (typed.length >= limit) return typed.slice(0, limit);
-    return [...new Set([...typed, ...queryIndex(index, q, limit).waters.map((w) => byStation.get(w.item)!)])].slice(0, limit);
+    return [...new Set([...typed, ...close(q, limit)])].slice(0, limit);
   };
 }
 

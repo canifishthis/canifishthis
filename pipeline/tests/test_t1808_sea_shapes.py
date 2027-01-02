@@ -158,7 +158,8 @@ def test_the_real_list_of_no_water_reads():
     cur = under_test.curated()
     rows = S.load(cur.waters.not_water, W.FORMAT, "not water")
     assert [r["place"] for r in rows.values()] == ["Kitsilano Pool, Vancouver", "Houses in Tsawwassen, Delta",
-                                                   "A port yard near Prince Rupert"]
+                                                   "A port yard near Prince Rupert",
+                                                   "Heal Lake, the Hartland landfill near Victoria"]
     assert not set(rows) & set(S.load(cur.waters.sea_shapes))
 
 
@@ -185,6 +186,65 @@ def test_the_real_atlas_build_leaves_it_out(tmp_path, monkeypatch):
     g2, polys2, held2 = built("b")
     assert set(g.nodes) - set(g2.nodes) == {lake} and polys - polys2 == {lake} and held - held2 == {lake}
     assert not (set(g2.nodes) - set(g.nodes) or polys2 - polys or held2 - held)
+
+
+def _fid(blk, wbk):
+    from types import SimpleNamespace
+    return SimpleNamespace(blk=blk, wbk=wbk)
+
+
+def test_a_lake_that_is_gone_gives_its_line_back_to_the_creek_it_names():
+    rows = {"5": {**ROW, "wbk": "5", "place": "a drained lake", "creek": "77"}, "6": {**ROW, "wbk": "6", "creek": "1"}}
+    fids, kind = [_fid("77", ""), _fid("77", "5"), _fid("88", "1")], {"1": "lake", "5": "lake"}     # lake 6 is not in this box
+    assert W.to_creek(fids, kind, rows) == {"5": 1}
+    assert [f.wbk for f in fids] == ["", "", "1"] and kind == {"1": "lake"}
+    for through, said in (([_fid("77", "5"), _fid("88", "5")], "77, 88"), ([], "none")):
+        with pytest.raises(SystemExit, match=f"5 .a drained lake.: its row names creek 77, the lines through it are of {said}"):
+            W.to_creek(through, {"5": "lake"}, rows)
+    kind = {"5": "lake"}                                                    # a test box that holds the lake and not its line
+    assert W.to_creek([], kind, rows, strict=False) == {} and kind == {"5": "lake"}
+
+
+def test_a_lake_that_is_gone_keeps_no_curated_name():
+    with pytest.raises(SystemExit, match="9 .a pool. still has a name in waters/name_variants.json: take it off there"):
+        W.leave_out({"1", "9"}, _g(), {"9": {**ROW, "wbk": "9", "place": "a pool"}}, named=["9"])
+
+
+def test_the_real_atlas_build_runs_the_creek_on_through_a_lake_that_is_gone(tmp_path, monkeypatch):
+    """The build's own call: Mock Creek gets a nameless lake on it, listed as gone; the creek is then one piece again."""
+    from pipeline.tools import mini_release as M
+    world = M.load_world()
+    creek = next(s for s in world["streams"] if s["blk"] == 900000003)
+    creek["breaks"] = [1000, 1200]
+    creek["waterbodies"] = [{"wbk": 800000099, "from": 1000, "to": 1200, "edge_type": 1200}]
+    world["waterbodies"].append({"wbk": 800000099, "layer": "lakes", "gnis_id": None, "name": None, "wsc": None, "box": [11000, 3900, 11200, 4100]})
+    monkeypatch.setattr(M, "load_world", lambda *_a: world)
+    tree = tmp_path / "curated"
+    shutil.copytree(M.CURATED_TREE, tree)
+    monkeypatch.setattr(M, "CURATED_TREE", tree)
+
+    def built(name):
+        M.build(tmp_path / name, stop_after="atlas")
+        at = tmp_path / name / "atlas"
+        reg = json.loads((at / "registry.json").read_text())
+        g = pickle.loads((at / "graph.pkl").read_bytes())
+        here = {n: round(v.length_m) for n, v in g.nodes.items() if v.blk == "900000003" or v.wbk == "800000099"}
+        return here, {(e.from_node, e.to_node) for e in g.edges}, set(pickle.loads((at / "waterbody_polys.pkl").read_bytes())), json.dumps(reg)
+    here, _edges, polys, reg = built("a")
+    assert set(here) == {"900000003:0", "lake:800000099", "900000003:1200", "900000003:1500"} and "lake:800000099" in polys and "800000099" in reg
+    (tree / "waters" / "not_water.json").write_text(json.dumps({"format": W.FORMAT, "shapes": [
+        {**ROW, "wbk": "800000099", "creek": "900000003"}]}))
+    here, edges, polys, reg = built("b")
+    assert here == {"900000003:0": 1500, "900000003:1500": 1500}            # whole again, but for the cut at 1,500 m the world has
+    assert {a for a, _b in edges} >= set(here)                              # and it still joins its creek
+    assert "lake:800000099" not in polys and "800000099" not in reg
+    names = tree / "waters" / "name_variants.json"
+    doc = json.loads(names.read_text())
+    (doc if isinstance(doc, list) else doc["entries"]).append({"target": {"wbks": ["800000099"]}, "names": [{"name": "Gone Lake", "source": "override"}]})
+    names.write_text(json.dumps(doc))
+    with pytest.raises(SystemExit):
+        built("c")
+    assert "still has a name in waters/name_variants.json" in (tmp_path / "c" / "logs" / "atlas.log").read_text()
 
 
 def test_the_real_atlas_build_writes_it_in_its_tidal_record(tmp_path, monkeypatch):

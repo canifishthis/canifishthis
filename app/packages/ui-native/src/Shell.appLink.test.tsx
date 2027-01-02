@@ -24,6 +24,8 @@ afterEach(cleanup);
 
 const CHIL = "gnis:8634" as ItemId;
 const XMAS = new Date(2026, 11, 24, 12);
+/** (T2211) the address names the Facts map too: Runs, where it starts */
+const RUNS = { map: "runs", topic: null };
 
 describe("(T1038) a link's keys through the Shell's open request", () => {
   it("day, horizon, page start and whole land where the web's start props put them; a later tap without them leaves them", async () => {
@@ -41,16 +43,16 @@ describe("(T1038) a link's keys through the Shell's open request", () => {
     await act(async () => { await Promise.resolve(); });
     const frame = waterFrame(routes[routes.length - 1]!);
     expect([frame?.item, frame?.view, frame?.whole]).toEqual([CHIL, "map", true]);
-    expect(addresses[addresses.length - 1]).toEqual({ day: XMAS, horizon: 3 });
+    expect(addresses[addresses.length - 1]).toEqual({ day: XMAS, horizon: 3, facts: RUNS });
     expect(JSON.parse(screen.getByTestId("host").textContent!)).toEqual({ item: CHIL, start: { tab: "gear", sheet: "pos:pos", scroll: 40 }, day: XMAS.toDateString() });
     // a notification's tap names no day, horizon or start: what the link set stands
     rerender(tree({ to: "water", n: 2, water: { item: CHIL, view: "regs" } }));
     await act(async () => { await Promise.resolve(); });
-    expect(addresses[addresses.length - 1]).toEqual({ day: XMAS, horizon: 3 });
+    expect(addresses[addresses.length - 1]).toEqual({ day: XMAS, horizon: 3, facts: RUNS });
     // a link naming today and Now puts them back (the web's start on no `date` / `horizon`)
     rerender(tree({ to: "water", n: 3, water: { item: CHIL, view: "regs" }, day: null, horizon: 0, regs: { tab: "keep", sheet: null, scroll: 0 } }));
     await act(async () => { await Promise.resolve(); });
-    expect(addresses[addresses.length - 1]).toEqual({ day: null, horizon: 0 });
+    expect(addresses[addresses.length - 1]).toEqual({ day: null, horizon: 0, facts: RUNS });
   });
 });
 
@@ -127,6 +129,6 @@ describe("(T1038) the start is the linked water's, and a day-only link opens the
     await act(async () => { await Promise.resolve(); });
     rerender(tree({ to: "map", n: 22, day: XMAS, horizon: 3 }));
     await act(async () => { await Promise.resolve(); });
-    expect([routes[routes.length - 1], addresses[addresses.length - 1]]).toEqual([HOME, { day: XMAS, horizon: 3 }]);
+    expect([routes[routes.length - 1], addresses[addresses.length - 1]]).toEqual([HOME, { day: XMAS, horizon: 3, facts: RUNS }]);
   });
 });

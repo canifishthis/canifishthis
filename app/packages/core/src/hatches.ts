@@ -214,12 +214,12 @@ export function hatchBars(rows: readonly Hatch[]): readonly HatchBar[] {
 }
 
 /** The small chart's words: how many are likely now and the one at its best, or the next to come. */
-export function hatchCard(h: Hatches, d: HatchDay): { readonly big: string; readonly sub: string; readonly label: string } {
+export function hatchCard(h: Hatches, d: HatchDay): { readonly big: string; readonly sub: string; readonly label: string; /** (T2212) how many are on, at the card's end, which shows only a few; null: none */ readonly aside: string | null } {
   const on = [...h.rows].sort((a, b) => hatchOnDay(b, d) - hatchOnDay(a, d)).filter((r) => hatchOnDay(r, d) > 0);
   const n = yearDay(d), starts = h.rows.flatMap((r) => r.spans.map((s) => ({ name: r.name, at: s[0] })));
   const next = starts.sort((a, b) => Number(a.at < n) - Number(b.at < n) || a.at - b.at)[0]!;
   const big = on.length ? HATCH_WORDS.likely(on.length) : HATCH_WORDS.from(partOfMonth(next.at).join(" ")), sub = on[0]?.name ?? next.name;
-  return { big, sub, label: `${HATCH_WORDS.title}: ${big}. ${sub}` };
+  return { big, sub, label: `${HATCH_WORDS.title}: ${big}. ${sub}`, aside: on.length ? big : null };
 }
 
 /** The hatch page's list for a month (1 to 12), the ones on first: on today's month they are told for today, as the heading says. */

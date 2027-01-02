@@ -107,8 +107,8 @@ describe("where a water is described from", () => {
   });
 
   it("says so in one composed phrase", () => {
-    expect(wherePhrase({ name: "Fernie", km: 0.44 })).toBe("near Fernie · under 1 km away");
-    expect(wherePhrase({ name: "Gold River", km: 12.06 })).toBe("near Gold River · 12 km away");
+    expect(wherePhrase({ name: "Fernie", km: 0.44 })).toBe("under 1 km from Fernie");
+    expect(wherePhrase({ name: "Gold River", km: 12.06 })).toBe("12 km from Gold River");
     expect(wherePhrase({ name: "Hope", km: 0 })).toBe("at Hope");
     expect(wherePhrase(null)).toBeNull();
   });
@@ -136,7 +136,7 @@ describe("(T48) the top bar's search field and its results sheet", () => {
         go: "Open",
         found: ["1 water found", "6 waters found"], shown: "Hope, shown on the map",
         allPlaces: ["Show 1 place", "Show all 6 places"],
-        otherWaters: "Other waters",
+        otherWaters: "Other waters", allGauges: SEARCH_BAR.allGauges,
         seeHead: "In the regulations",
         start: "Type 2 letters of a river, lake or town name. Other names work too: “Vedder” finds the Chilliwack.",
         none: "Nothing found with that name.",
@@ -330,7 +330,7 @@ describe("distance words (P12): the search rows' sub-lines, composed whole in co
   });
 
   it("the line under a searched water", () => {
-    expect(waterRowSub("stream", { name: "Fernie", km: 3.2 }, false)).toBe("Stream · near Fernie · 3 km away");
+    expect(waterRowSub("stream", { name: "Fernie", km: 3.2 }, false)).toBe("Stream · 3 km from Fernie");
     expect(waterRowSub("lake", { name: "Hope", km: 0 }, true)).toBe("Lake · at Hope");
     expect(waterRowSub("stream", null, true)).toBe("Stream · no town within 25 km");
     expect(waterRowSub("stream", null, false)).toBe("Stream");
@@ -346,11 +346,11 @@ describe("distance words (P12): the search rows' sub-lines, composed whole in co
     expect(waterRowWords({ ...moose, mus: [] }, true, "Peace · 12 km NE of Fort Nelson"))
       .toEqual({ sub: "Lake · Peace · 12 km NE of Fort Nelson", spoken: "Moose Lake, Peace, 12 km NE of Fort Nelson" });
     expect(waterRowWords(moose, false, null))
-      .toEqual({ sub: "Lake · Region 5 · MU 5-2 · near 100 Mile House · 20 km away", spoken: "Moose Lake, Region 5, MU 5-2, near 100 Mile House, 20 km away" });
+      .toEqual({ sub: "Lake · Region 5 · MU 5-2 · 20 km from 100 Mile House", spoken: "Moose Lake, Region 5, MU 5-2, 20 km from 100 Mile House" });
   });
 
   it("a searched water's name, as spoken", () => {
-    expect(spokenName("Elk River", { name: "Fernie", km: 3.2 })).toBe("Elk River, near Fernie, 3 km away");
+    expect(spokenName("Elk River", { name: "Fernie", km: 3.2 })).toBe("Elk River, 3 km from Fernie");
     expect(spokenName("Coquihalla River", { name: "Hope", km: 0 })).toBe("Coquihalla River, at Hope");
     expect(spokenName("Elk River", null)).toBe("Elk River");
   });

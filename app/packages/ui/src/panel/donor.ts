@@ -7,6 +7,7 @@ import { changeLowWaterNote, donorState, CONDITIONS_WORDS, disagreeNote, donorBe
          panelCamera, ROUTE_MARK_PX, refusalIsAboutTheDay, regulatedNote, SAME_PLACE_M, shortRecordNote, silentLine, sizeApart, tidalNote,
          throughLakeNote, interval,
          backwaterNote, comparedDay, changeExplainer, diversionNote, unplacedNote, type DonorAsk, type SectionKey, type Units } from "@app/core";
+import { bandShort, standing, type Standing } from "@app/core";
 import { donorMapKey, donorMapLabel, hereMapLabel, joinMapLabel, routeLegend } from "@app/core";
 import { gaugeSides, groupGauges, isDonorSide, stateAt, type GaugeGroup, type GaugeSide } from "@app/core";
 import { useAsync } from "../async";
@@ -537,6 +538,8 @@ export interface GaugeChoiceVM {
   /** The donor's index, so the switcher's dot is its pin's and its row's colour. */
   row: number;
   label: string;
+  /** (T2213) how high the water at this gauge is now, and the label that says it; null: it reads nothing to compare */
+  water: { readonly standing: Exclude<Standing, "no-record">; readonly label: string } | null;
 }
 
 /**
@@ -555,7 +558,9 @@ export function gaugeChoices(allRows: readonly DonorRow[], lead: StationId | nul
   if (shownRows.length < 2) return [];
   return shownRows.map(({ r, i }) => {
     const on = r.station === lead;
+    const s = donorState(r, ask), word = s.kind === "reads" && !ask.horizon ? standing(s.percentile) : "no-record";
     return { station: r.station, name: r.route?.name ?? null, share: donorMapLabel(r, ask),
+             water: word === "no-record" ? null : { standing: word, label: gaugeChoiceLabel(r, on, ask, bandShort(word)) },
              quiet: !donorCounted(r), on, row: i, label: gaugeChoiceLabel(r, on, ask) };
   });
 }

@@ -42,6 +42,8 @@ export function useShellSearch({ source, nav, recentStore, map, feed }: {
   const [searchMemory, setSearchMemory] = useState<SearchMemory>(NO_SEARCH);
   const session = useSearchSession(source, searchMemory, searching, map, feed);
   const field = useRef<SearchField>(null);
+  /** (T2211) where the list stood when a gauge was opened from it */
+  const listPlace = useRef<{ readonly q: string; readonly y: number } | null>(null);
   // (T247) a search the reader picked a result from is a recent search
   const recents = useRecentSearches(recentStore);
   /*
@@ -79,6 +81,7 @@ export function useShellSearch({ source, nav, recentStore, map, feed }: {
       Keyboard.dismiss();
     }
     setSearchMemory(NO_SEARCH);               // (T730) the next open is a fresh search
+    listPlace.current = null;
   }, [searching]);
   /*
    * (Owner 2026-10-22 late, "back from a searched water lands on the map, at the water") A water opened from a result
@@ -149,13 +152,11 @@ export function useShellSearch({ source, nav, recentStore, map, feed }: {
       if (g && arrivals.current === n) setArrive({ key: `gauge:${station}:${n}`, bbox: boxOfSpot({ lat: g.lat, lon: g.lon, zoom: GAUGE_START_ZOOM }), refine: false });
     }, reportFailure);
   };
-  /** (T2196) A gauge picked from the results: its page, and Back comes to the map at it. */
+  /** (T2196) A gauge picked from the results: its page over the search, and Back returns to the list (T2211). */
   const openGaugeFound = (station: StationId) => {
     recents.push(searchMemory.q);
-    landOnGauge(station);
-    go({ type: "tab", tab: "conditions" });   // Back from a gauge is the map of gauges, whatever map the search was over
-    go(openGauge(station));
-    setSearchMemory(NO_SEARCH);
+    Keyboard.dismiss();
+    go(openGauge(station, { found: true }));
   };
   /** One step of search (`searchStep`): a pick lowers the sheet to half, so the keyboard goes with it. */
   const searchAct = (a: SearchAction) => {
@@ -194,7 +195,7 @@ export function useShellSearch({ source, nav, recentStore, map, feed }: {
   const answered = session.results.query === searchMemory.q.trim();
   const enter = !wideSearch || !session.typed ? undefined : answered ? enterStop(rows, searchMemory.pick, session.results.exact) : null;
   const keys = useListKeys({ open: searching, stops, query: searchMemory.q, enter, field });
-  return { searching, searchMemory, recents, pickRecent, session, field, arrive, openSearched, openAtPlace, openGaugeFound, landOn, landOnBox, landOnGauge, searchAct, searchType, closeSearch,
+  return { searching, searchMemory, recents, pickRecent, session, field, arrive, openSearched, openAtPlace, openGaugeFound, listPlace, landOn, landOnBox, landOnGauge, searchAct, searchType, closeSearch,
            closeToField, backToField, wideSearch, onFieldFocus, keys };
 }
 

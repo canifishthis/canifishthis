@@ -25,7 +25,7 @@ import type { Palette } from "./theme";
 
 export function MapScreen({ at, palette, theme, view, modes, groups, hide, show, camera,
                             onLayers, onLongPress, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, onMoved, onMapPoint,
-                            highlight, inSeason, marker, pins, status, standing, temps, known, conditions, lakes, stocked, charts, salmon, method, issue, halves, closedParts, parked, runs, gauges, onVisible, onDepthFine, onError,
+                            highlight, inSeason, marker, pins, status, standing, temps, known, conditions, lakes, stocked, charts, salmon, method, issue, halves, closedParts, parked, runs, gauges, onVisible, onDepthFine, onClosedLand, closedLandBand, onError,
                             fit, basemap, onImageryError, corridors, stretch, litLine, info, lockTo, creditsWindow, water, waterLine, selection, focus, near, marks, onPressMark, spots,
                             insetTop = 0, insetBottom = 0, creditsBottom = 0, insetLeft = 0, onRegion, corner, cornerButton, railBelow, me = null, developer, onDrawn, lookKey, onLookDrawn, compact = false }: {
   at: TileEndpoints; palette: Palette; theme: string; view: string;
@@ -100,6 +100,8 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
   onVisible?: (sections: readonly SectionKey[]) => void;
   /** (T1296) whether the map draws a very shallow lake's bands on screen (`MapProps.onDepthFine`) */
   onDepthFine?: MapProps["onDepthFine"];
+  /** (T2211) whether the map draws land of "No entry or no fishing" on screen (`MapProps.onClosedLand`) */
+  onClosedLand?: MapProps["onClosedLand"]; closedLandBand?: MapProps["closedLandBand"];
   /** A point to mark — where the user tapped. */
   marker?: { lat: number; lon: number } | null;
   camera: Camera;
@@ -175,7 +177,7 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
            highlight={highlight} inSeason={inSeason} pins={pins} spots={spots} insetTop={insetTop} cornerHeight={cornerHeight} rail={rail} cornerButton={cornerButton} insetBottom={insetBottom} creditsBottom={creditsBottom} insetLeft={insetLeft}
            zoomButtons={zoomButtons} onOpenLink={openLink} useBackLayer={useBackLayer} modalBack={ModalBack} water={water} waterLine={waterLine} selection={selection} focus={focus} near={near} marks={marks} onPressMark={onPressMark} marker={marker} status={status} standing={standing} temps={temps} known={known} conditions={conditions} lakes={lakes} stocked={stocked} charts={charts} salmon={salmon} method={method} issue={issue} halves={halves} closedParts={closedParts} parked={parked} runs={runs}
            gauges={gauges}
-           onVisible={onVisible} onDepthFine={onDepthFine} onError={onError ?? mapError} fit={fit} basemap={basemap} onImageryError={onImageryError} corridors={corridors} stretch={stretch} litLine={litLine}
+           onVisible={onVisible} onDepthFine={onDepthFine} onClosedLand={onClosedLand} closedLandBand={closedLandBand} onError={onError ?? mapError} fit={fit} basemap={basemap} onImageryError={onImageryError} corridors={corridors} stretch={stretch} litLine={litLine}
            info={info} lockTo={lockTo} creditsWindow={creditsWindow} onRegion={onRegion} onDrawn={onDrawn} lookKey={lookKey} onLookDrawn={onLookDrawn} onOpenLab={LAB_ON && developer ? () => setDevOpen(true) : undefined} />}
       {LAB_ON && developer && (
         <DeveloperModal open={devOpen} theme={theme} palette={palette} info={developer.info} release={developer.release}

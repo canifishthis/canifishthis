@@ -269,7 +269,7 @@ const SCREENS: Screen[] = [
   { id: "map", must: "regs-paint" },
   { id: "map-day-picker", must: /Today/, go: () => pressLabel(/Choose a day/) },
   { id: "map-layers", must: /Layers/, go: () => pressLabel("Choose layers") },
-  { id: "map-search-open", must: "search-field", go: () => act(() => { fireEvent.focus(screen.getByLabelText("Search waters and towns")); }) },
+  { id: "map-search-open", must: "search-field", go: () => act(() => { fireEvent.click(screen.getByLabelText("Search waters and towns")); }) },
   { id: "map-search-results", must: /Chilliwack/, go: async () => { await type("Search waters and towns", "chilliwack"); await settle(500); } },
   { id: "conditions", must: "conditions-day-0", go: () => tab("Conditions") },
   // (T1194) a gauge's own page over the Conditions map (its release facts are mocked in the shell-map shard): Back, the name, the reading line, the waters it serves, the foot card

@@ -172,7 +172,7 @@ describe("the top bar (T48): the search field alone, always open, the sync icon 
   it("the sync icon gives way to the clear ✕ while search is open", async () => {
     mount();
     await waitFor(() => expect(screen.queryByTestId("sync-button")).not.toBeNull());
-    act(() => { fireEvent.focus(field()); });
+    act(() => { fireEvent.click(field()); });
     expect(screen.queryByTestId("sync-button")).toBeNull();
   });
 
@@ -196,12 +196,12 @@ describe("the top bar (T48): the search field alone, always open, the sync icon 
     try {
       size(1280);
       mount();
-      act(() => { fireEvent.focus(field()); });
+      act(() => { fireEvent.click(field()); });
       const wide = [screen.getByTestId("top-bar").style.width, screen.getByTestId("search-sheet-full").style.width];
       cleanup();
       size(390);
       mount();
-      act(() => { fireEvent.focus(field()); });
+      act(() => { fireEvent.click(field()); });
       expect([wide, screen.getByTestId("top-bar").style.width, screen.getByTestId("top-bar").style.right])
         .toEqual([["440px", "440px"], "", "14px"]);
     } finally { size(390); }
@@ -222,7 +222,7 @@ describe("opening search: in place, over the SAME map", () => {
     const frame = () => [screen.getByTestId("top-bar").getAttribute("style"),
                          screen.getByTestId("search-field").getAttribute("style")!.replace(/border-[a-z-]*color:[^;]*;?/g, "")];
     const before = [frame(), where(), screen.queryByLabelText(SEARCH_BAR.close)];
-    act(() => { fireEvent.focus(field()); });
+    act(() => { fireEvent.click(field()); });
     expect([before, frame(), where(), seen.mounts]).toEqual([
       [before[0], `search closed · no sheet · "" · tab Rules`, null],
       before[0], `search open · full · "" · tab Rules`, 1]);
@@ -232,7 +232,7 @@ describe("opening search: in place, over the SAME map", () => {
   it("back closes search before anything else, on either map; then the tab rule (Conditions -> Map -> Android leaves)",
      async () => {
     mount({ ...HOME, tab: "conditions" });
-    act(() => { fireEvent.focus(field()); });
+    act(() => { fireEvent.click(field()); });
     await typeIn("chilliwack");
     const open = where();
     const h1 = back();
@@ -248,10 +248,10 @@ describe("opening search: in place, over the SAME map", () => {
 
   it("‹ and Escape close it too; a cancel that moved nothing sends the camera nowhere", async () => {
     mount();
-    act(() => { fireEvent.focus(field()); });
+    act(() => { fireEvent.click(field()); });
     act(() => { fireEvent.click(screen.getByLabelText(SEARCH_BAR.close)); });
     const viaClose = where();
-    act(() => { fireEvent.focus(field()); });
+    act(() => { fireEvent.click(field()); });
     act(() => { fireEvent.keyDown(field(), { key: "Escape" }); });
     expect([viaClose, where(), seen.fits]).toEqual([
       `search closed · no sheet · "" · tab Rules`, `search closed · no sheet · "" · tab Rules`, ["none"]]);
@@ -262,7 +262,7 @@ describe("a place is SHOWN by its tap; a water is framed by its tap and opened b
   it("tapping a town: the map flies to it, its pin in the town's colour, the waters near it lit, the sheet at HALF — no " +
      "eye pressed; ← All results steps back inside search", async () => {
     mount();
-    act(() => { fireEvent.focus(field()); });
+    act(() => { fireEvent.click(field()); });
     await typeIn("chilliwack");
     fireEvent.click(screen.getByRole("button", { name: /^Show Chilliwack on the map/ }));
     await waitFor(() => expect(screen.queryByLabelText("Back to all results")).not.toBeNull());
@@ -282,7 +282,7 @@ describe("a place is SHOWN by its tap; a water is framed by its tap and opened b
 
   it("the on-screen ← All results row still steps back to the results with the text kept", async () => {
     mount();
-    act(() => { fireEvent.focus(field()); });
+    act(() => { fireEvent.click(field()); });
     await typeIn("chilliwack");
     fireEvent.click(screen.getByRole("button", { name: /^Show Chilliwack on the map/ }));
     await waitFor(() => expect(screen.queryByLabelText("Back to all results")).not.toBeNull());
@@ -293,7 +293,7 @@ describe("a place is SHOWN by its tap; a water is framed by its tap and opened b
 
   it("a water row: its tap frames it (half); (T730) closing search then leaves the map on it and forgets the query", async () => {
     mount();
-    act(() => { fireEvent.focus(field()); });
+    act(() => { fireEvent.click(field()); });
     await typeIn("chilliwack river");
     fireEvent.click(screen.getByRole("button", { name: /^Show Chilliwack River/ }));
     await settle();
@@ -317,7 +317,7 @@ describe("a place is SHOWN by its tap; a water is framed by its tap and opened b
    */
   const searchedWater = async (leave: () => Promise<void>) => {
     mount();
-    act(() => { fireEvent.focus(field()); });
+    act(() => { fireEvent.click(field()); });
     await typeIn("chilliwack river");
     fireEvent.click(screen.getByRole("button", { name: /^Show Chilliwack River/ }));
     await settle();
@@ -386,7 +386,7 @@ describe("a place is SHOWN by its tap; a water is framed by its tap and opened b
      "its views does not forget the framing; back is the view before (T2168), then lands on the Conditions map (the map searched over), framed on it",
      async () => {
     mount({ ...HOME, tab: "conditions" });
-    act(() => { fireEvent.focus(field()); });
+    act(() => { fireEvent.click(field()); });
     await typeIn("chilliwack river");
     fireEvent.click(screen.getByRole("button", { name: /^Show Chilliwack River/ }));
     await settle();
@@ -412,7 +412,7 @@ describe("a place is SHOWN by its tap; a water is framed by its tap and opened b
 
   it("(T1742) a searched water's line is read in its own box, so it shows however far out it is framed", async () => {
     mount();
-    act(() => { fireEvent.focus(field()); });
+    act(() => { fireEvent.click(field()); });
     await typeIn("chilliwack river");
     fireEvent.click(screen.getByRole("button", { name: /^Show Chilliwack River/ }));
     await settle();
@@ -422,7 +422,7 @@ describe("a place is SHOWN by its tap; a water is framed by its tap and opened b
   it("a water opened by a TAP on the map beside the half sheet (a phone) keeps search under it: its ‹ and × say " +
      "Search, and back returns to the results as they were", async () => {
     mount();
-    act(() => { fireEvent.focus(field()); });
+    act(() => { fireEvent.click(field()); });
     await typeIn("chilliwack river");
     fireEvent.click(screen.getByRole("button", { name: /^Show Chilliwack River/ }));
     await settle();
@@ -448,7 +448,7 @@ describe("a place is SHOWN by its tap; a water is framed by its tap and opened b
         { name: "Sunday Lake", item: null }] }] : [];
     } };
     mount(HOME, FEED, source);
-    act(() => { fireEvent.focus(field()); });
+    act(() => { fireEvent.click(field()); });
     await typeIn("tee pee");
     const block = screen.getByTestId("search-see-s:r8:tee_pee_lakes@8-6");
     const shown = [screen.getByRole("heading", { name: SEARCH_BAR.seeHead }) !== null,
@@ -464,7 +464,7 @@ describe("a place is SHOWN by its tap; a water is framed by its tap and opened b
 
   it("typing again after a pick raises the sheet to FULL (the pick is forgotten)", async () => {
     mount();
-    act(() => { fireEvent.focus(field()); });
+    act(() => { fireEvent.click(field()); });
     await typeIn("chilliwack river");
     fireEvent.click(screen.getByRole("button", { name: /^Show Chilliwack River/ }));
     const half = where();
@@ -485,7 +485,7 @@ describe("closing search on a wide screen (owner 2026-10-22 late)", () => {
     window.dispatchEvent(new Event("resize"));
   };
   const wide = async (body: () => Promise<void>) => { size(1280); try { await body(); } finally { size(390); } };
-  const open = () => act(() => { fireEvent.focus(field()); });
+  const open = () => act(() => { fireEvent.click(field()); });
   const escape = () => act(() => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
   const sheetEl = () => screen.queryByTestId("search-sheet-full") ?? screen.queryByTestId("search-sheet-half");
   /** Every control the bar and the panel offer, by its spoken name: the whole list, in order. */
@@ -637,14 +637,16 @@ describe("(T69) search on a wide screen by keyboard alone", () => {
     return at === probe(LIGHT.accent) ? "accent" : at === probe(LIGHT.ink) ? "ink" : at;
   };
   /** The river's row, by its spoken name (the WHERE line in it: `spokenName`; T247: its region and unit too). */
-  const NAMED = "Chilliwack River, Region 2, MU 2-8, near Chilliwack, 2 km away";
+  const NAMED = "Chilliwack River, Region 2, MU 2-8, 2 km from Chilliwack";
   const ROW = `Show ${NAMED} on the map`;
 
   it("open, type, pick, close, Escape: the focus is where the reader is at each step, and never on the page body", () =>
     wide(async () => {
       mount();
-      // Tab into the field: search opens, the focus stays in the field
+      // (T2211) Tab into the field opens nothing, so Tab goes on past it; ↓ there opens search, the focus stays in the field
       act(() => { field().focus(); });
+      expect([where(), focused()]).toEqual([`search closed · no sheet · "" · tab Rules`, SEARCH_BAR.label]);
+      act(() => { fireEvent.keyDown(field(), { key: "ArrowDown" }); });
       const opened = [where(), focused(), tabOrder()];
       await typeIn("chilliwack river");
       const order = tabOrder();
@@ -675,7 +677,7 @@ describe("(T69) search on a wide screen by keyboard alone", () => {
         [`search closed · no sheet · "" · tab Rules`, SEARCH_BAR.label]]);
     }));
 
-  it("the focused-but-closed field opens again by typing, by Enter or ↓, and by focusing it afresh; the panel's ✕ " +
+  it("the focused-but-closed field opens again by typing, by Enter or ↓, and not by the focus alone (T2211); the panel's ✕ " +
      "hands the focus back to it too", () =>
     wide(async () => {
       mount();
@@ -711,7 +713,7 @@ describe("(T69) search on a wide screen by keyboard alone", () => {
         [`search open · full · "" · tab Rules`, SEARCH_BAR.label],
         `search open · full · "" · tab Rules`,
         [`search closed · no sheet · "" · tab Rules`, "page body"],
-        [`search open · full · "" · tab Rules`, SEARCH_BAR.label]]);
+        [`search closed · no sheet · "" · tab Rules`, SEARCH_BAR.label]]);
     }));
 
   it("a mouse click on the focused-but-closed field opens search again (the click gives no fresh focus)", () =>
@@ -745,7 +747,7 @@ describe("(T69) search on a wide screen by keyboard alone", () => {
   it("ON A PHONE closing still drops the focus and the keyboard (no focused-but-closed field holding a keyboard up)",
      async () => {
       mount();
-      act(() => { field().focus(); });
+      act(() => { field().focus(); fireEvent.click(field()); });
       act(() => { fireEvent.click(screen.getByLabelText(SEARCH_BAR.close)); });
       await settle();
       expect([where(), focused()]).toEqual([`search closed · no sheet · "" · tab Rules`, "page body"]);

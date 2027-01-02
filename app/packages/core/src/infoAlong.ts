@@ -22,6 +22,18 @@ export type AlongKind = "falls" | "dam" | "fishway" | "lake";
 /** At one km, the order the rows stand in: a lake's outlet dam below the lake (the looks' Cowichan Lake Weir). */
 const KIND_ORDER: readonly AlongKind[] = ["falls", "dam", "fishway", "lake"];
 
+/** a length and a place are rounded apart */
+const PAST_KM = 0.5;
+/** the capitals that are no word of a dam's name: power plants, waterworks and creeks by their letters */
+const LETTERS = new Set(["IPP", "HEF", "HE", "BMID", "LLO", "KLO", "IR", "BC", "BX"]), JOINS = new Set(["AND", "OF", "THE"]);
+/** (T2212) "KENNEY DAM" as "Kenney Dam": the dam list writes most names in capitals. A name with no whole word in capitals is left as it is. */
+export function plainCase(name: string): string {
+  if (!/\p{Lu}{4}/u.test(name)) return name;
+  const word = (w: string) => w.charAt(0) + w.slice(1).toLowerCase();
+  return name.replace(/\p{Lu}[\p{Lu}']*(?![\p{Ll}])/gu, (w, at: number) => (w.length === 1 || LETTERS.has(w) ? w : at > 0 && JOINS.has(w) ? w.toLowerCase()
+    : /^[DO]'/.test(w) ? w.slice(0, 2) + word(w.slice(2)) : /^MC\p{Lu}{2}/u.test(w) ? `Mc${word(w.slice(2))}` : word(w)));
+}
+
 export interface AlongRow {
   /** 1..n, mouth first: the number on the map */
   readonly n: number;
@@ -60,6 +72,9 @@ export function alongTheRiver(f: WaterFactsOf | null, o: { lakeName: (ord: numbe
   if (!f) return null;
   type Raw = Omit<AlongRow, "n" | "at" | "label" | "kmText">;
   const raw: Raw[] = [];
+  // (T2212) the lakes and dams above a river's own end are other water's (the Nechako's reservoir). Its length leaves out what runs outside B.C., its line does
+  // not: the Kettle's lakes, past its loop through Washington, are its own
+  const end = o.stem ? Math.max(0, ...o.stem.spans.map((x) => x.hi)) / 1000 : 0, km = f.stream?.length ? Math.max(f.stream.length, end) : null, on = (r: { readonly km: number }) => km === null || r.km <= km + PAST_KM;
   const noun = infoNoun("stream", f.stream);
   // (owner 2026-11-30 "B", plain English) the name, then what it is ("falls", unless the name says it) and how high
   const sub = (kind: "falls" | "dam" | "fishway", name: string | null, h: number | null): string | null => {
@@ -68,20 +83,20 @@ export function alongTheRiver(f: WaterFactsOf | null, o: { lakeName: (ord: numbe
     return parts.length ? parts.join(", ") : null;
   };
   for (const [rows, osm] of [[f.falls, false], [f.falls_osm, true]] as const) {
-    for (const r of rows) {
+    for (const r of rows.filter(on)) {
       raw.push({ key: `falls:${r.km}:${r.name ?? ""}:${osm ? "osm" : ""}`, kind: "falls", km: r.km, osm, lake: null,
                  words: `${r.name ?? A.falls}${osm ? ` ${INFO_CARD_WORDS.osmMark}` : ""}`, sub: sub("falls", r.name, r.height_m) });
     }
   }
-  for (const r of f.dams) {
+  for (const r of f.dams.filter(on)) {
     raw.push({ key: `dam:${r.km}:${r.name ?? ""}`, kind: "dam", km: r.km, osm: false, lake: null,
-               words: r.name ?? A.dam, sub: sub("dam", r.name, r.height_m) });
+               words: r.name ? plainCase(r.name) : A.dam, sub: sub("dam", r.name, r.height_m) });
   }
-  for (const r of f.fishways) {
+  for (const r of f.fishways.filter(on)) {
     raw.push({ key: `fishway:${r.km}:${r.name ?? ""}`, kind: "fishway", km: r.km, osm: false, lake: null,
                words: r.name ?? A.fishway, sub: sub("fishway", r.name, null) });
   }
-  for (const r of f.stream_lakes) {
+  for (const r of f.stream_lakes.filter(on)) {
     const name = o.lakeName(r.lake);
     raw.push({ key: `lake:${r.km}:${r.lake}`, km: r.km, kind: "lake" as const, osm: false, lake: r.lake,
                words: name ?? A.aLake, sub: A.throughLake(noun) });

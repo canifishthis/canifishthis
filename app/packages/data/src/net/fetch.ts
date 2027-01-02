@@ -188,23 +188,26 @@ export async function fetchResilient(url: string, o: ResilientOptions = {}): Pro
  * error: a 404 means "not transmitting"); a dead line throws `NetError`. The body is read with `res.json()`, so any
  * fetch that answers JSON will do. (T741) `headers` are sent as given (a conditional GET's `If-None-Match`: its 304 is a
  * `{ ok: false, status: 304 }` answer); a 200 carries the origin's `ETag` (null when none was sent).
+ * (T2211) `cutter` is handed each try's way out: called, a try that hangs is given up and the next one goes at once; it is not a try spent.
  */
 export async function fetchJsonResilient<T>(url: string, o: { fetchImpl?: typeof fetch; attempts?: number; limits?: Timeouts; cache?: RequestCache;
-                                                                headers?: Record<string, string>;
+                                                                headers?: Record<string, string>; cutter?: (cut: () => void) => void;
                                                                 sleep?: (ms: number) => Promise<void>; rand?: () => number } = {}):
     Promise<{ ok: true; value: T; etag: string | null } | { ok: false; status: number }> {
   const fetchImpl = o.fetchImpl ?? fetch;
   const attempts = o.attempts ?? 2;
   const lim = o.limits ?? timeoutsFor(null);
   const sleep = o.sleep ?? sleepFor;
-  let last: NetError | null = null;
+  let last: NetError | null = null, asked = false;
   for (let attempt = 1; attempt <= attempts; attempt++) {
-    if (attempt > 1) await sleep(backoffMs(attempt, o.rand));
+    if (attempt > 1 && !asked) await sleep(backoffMs(attempt, o.rand));
+    asked = false;
     const ctl = new AbortController();
     let timer: ReturnType<typeof setTimeout> | null = null;
     try {
       const cut = new Promise<never>((_, fail) => {
         timer = setTimeout(() => { ctl.abort(); fail(new NetError(`${url}: no answer in ${lim.totalMs} ms`, "timeout")); }, lim.totalMs);
+        o.cutter?.(() => { asked = true; ctl.abort(); fail(new NetError(`${url}: sent again`, "timeout")); });
       });
       const got = await Promise.race([(async () => {
         const res = await fetchImpl(url, { signal: ctl.signal, ...(o.cache ? { cache: o.cache } : {}),
@@ -219,6 +222,7 @@ export async function fetchJsonResilient<T>(url: string, o: { fetchImpl?: typeof
       return got;
     } catch (e) {
       last = e instanceof NetError ? e : new NetError(`${url}: ${e instanceof Error ? e.message : String(e)}`, "network");
+      if (asked) attempt--;
     } finally {
       if (timer) clearTimeout(timer);
     }

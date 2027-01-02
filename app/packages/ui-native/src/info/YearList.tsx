@@ -2,7 +2,7 @@
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import { isPrerendering } from "@app/ui";
-import { FACTS_YEAR_WORDS as W, STOCK_MONTHS, type StockMonths, type YearRow } from "@app/core";
+import { STOCK_MONTHS, type StockMonths, type YearRow } from "@app/core";
 import { Text } from "../Text";
 import { SPACE, type Palette } from "../theme";
 import { LABEL_PROPS, TYPE } from "../type";
@@ -22,9 +22,9 @@ function Letters({ month, palette }: { month: number; palette: Palette }) {
   );
 }
 
-export function YearList({ rows, now, month, art, soft = false, palette, testID }: {
+export function YearList({ rows, now, month, art, best = null, pale = null, palette, testID }: {
   rows: readonly YearRow[]; /** today in the year, 0 to 1 */ now: number; month: number;
-  art?: (code: string | null) => ReactNode; /** some of the bands are pale: say what that is */ soft?: boolean; palette: Palette; testID?: string;
+  art?: (code: string | null) => ReactNode; /** what a full band is, and a pale one; null: not said */ best?: string | null; pale?: string | null; palette: Palette; testID?: string;
 }) {
   const dayless = isPrerendering();   // (T1152) the website's built page is read for weeks: no day is marked in it
   return (
@@ -52,9 +52,9 @@ export function YearList({ rows, now, month, art, soft = false, palette, testID 
         ))}
         <Letters month={dayless ? -1 : month} palette={palette} />
       </View>
-      {soft && (
+      {pale && (
         <View style={{ flexDirection: "row", gap: SPACE.s4 }}>
-          {([[chartBar(palette), W.best], [chartPale(palette), W.some]] as const).map(([colour, word]) => (
+          {([[chartBar(palette), best], [chartPale(palette), pale]] as const).map(([colour, word]) => word && (
             <View key={word} style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s1 }}>
               <View style={{ width: 20, height: BAND, backgroundColor: colour }} />
               <Text style={{ ...TYPE.meta, color: palette.sub }}>{word}</Text>

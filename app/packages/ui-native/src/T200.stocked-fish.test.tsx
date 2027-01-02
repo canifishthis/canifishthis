@@ -69,13 +69,13 @@ describe("(T200) the stocked fish on the Facts page", () => {
     expect(s.queryByTestId("info-stocked-note")).toBeNull();
   });
 
-  it("each size of fish has its own years: a press on a size shows that size's", async () => {
+  it("(T2212) the years are of every size first; a press on a size shows that size's", async () => {
     await page(async () => new Response(FEED()));
     await openStocked();
     const years = () => screen.getAllByTestId("stocked-year").map((e) => e.textContent).filter((t) => !/None( yet)?$/.test(t!));
     const before = years();
     fireEvent.click(screen.getByRole("radio", { name: /^Very small/ }));
-    expect([before, years()]).toEqual([["2026845"], ["20245,000"]]);
+    expect([before, years()]).toEqual([["2026845", "20245,000"], ["20245,000"]]);
   });
   it("(T2123) a long list opens at its newest 5 lines, then all; a short one has no such button", async () => {
     const rows = Array.from({ length: 12 }, (_, i) => [`2025-${String(12 - i).padStart(2, "0")}-01`, "RB", "Catchable 1yo", 100 + i, 260, "2026-12-08"]);

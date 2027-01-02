@@ -2,8 +2,9 @@
  * (T1189, T2197) THE FACTS MAP'S FOOT: the one card of every map (`MapCard`), its menu (`info/FactsMapCard.tsx`): Runs, and Stocked / Depth once a release carries
  * them (`infoSegments`). THE ONE PLACE the Facts foot is built; what stays here is which segment, the fault line and the key.
  */
-import { DEPTH_PAST_SHORE, depthKeyWords, depthLegend, FISH_SIZES, infoSegments, LAYER_WORDS, MAP_KEY, runsKey, STOCK_RECENCY, STOCKING_WORDS, type InfoSegment } from "@app/core";
+import { DEPTH_PAST_SHORE, depthKeyWords, depthLegend, FISH_SIZES, infoSegments, LAYER_WORDS, MAP_KEY, NET_WORDS, runsKey, STOCK_RECENCY, STOCKING_WORDS, type InfoSegment } from "@app/core";
 import { runStateColour } from "@app/map/colours";
+import { ErrorState } from "../ErrorState";
 import { Text } from "../Text";
 import { FactsMapCard } from "../info/FactsMapCard";
 import { StockBadge, StockGroupBadge } from "../info/StockedFish";
@@ -15,7 +16,7 @@ import { View } from "react-native";
 import { CorridorKeyGroup } from "./CorridorKey";
 import { DepthBandKey } from "./DepthBandKey";
 import { ChartMark, SmallSquare } from "./InfoKey";
-import { KeyBody, landGroup, type KeyGroup } from "./KeyBody";
+import { KeyBody, landGroup, notFishingEntry, type KeyGroup } from "./KeyBody";
 import { ObstacleKeyGroup } from "./ObstacleKey";
 import { PrivateLandKeyGroup } from "./PrivateLandKey";
 import { RiverPlaceKeyRow } from "./RiverPlaceKey";
@@ -63,7 +64,8 @@ function depthGroups(col: MapColouring, palette: Palette, theme: string): KeyGro
  * the release carrying depth tint data (`infoSegments`, `depthSegment.has`); while the lake file is being read it is a greyed cell that
  * says "Checking", and when the file is there and unreadable one that says "Could not load" and a line says it is a fault: a segment is
  * never absent for a reason the reader is not told. A release with no lake file draws no Depth segment (the one legitimate no-data).
- * (T200) Stocked is drawn once the stocking feed is read and lists lakes; with no feed it is absent.
+ * (T200) Stocked is drawn once the stocking feed is read and lists lakes; with no feed it is absent; (T2211) with a feed that
+ * could not be read it stays, and says so with a way to ask again.
  */
 export function InfoFoot({ col, palette, theme, fishImages }: { col: MapColouring; palette: Palette; theme: string; fishImages?: FishImages }) {
   const { has, file } = col.depthSegment;
@@ -72,21 +74,27 @@ export function InfoFoot({ col, palette, theme, fishImages }: { col: MapColourin
   // the Depth cell that is not (yet) a segment: asked and not answered, or answered with a fault
   const wait = !has && (file === "loading" || file === "idle") ? "loading" as const : !has && file === "failed" ? "load-failed" as const : null;
   // the badges' places could not be read: an empty map would say that no lake was stocked
-  const shut = picked === "depth" ? wait === "load-failed" : picked === "stocked" && col.stockedState === "failed";
+  const shut = picked === "depth" ? wait === "load-failed" : picked === "stocked" && (col.stocking.lost || col.stockedState === "failed");
   const fault = shut || wait === "load-failed", on = col.layers.effective.groups;
   if (segments.length === 0 && !wait) return null;
   const keys = (
     <KeyBody palette={palette} theme={theme} groups={[
       ...(picked === "depth" ? depthGroups(col, palette, theme) : picked === "stocked" ? stockedGroups(col, palette) : runsGroups(col, theme)),
+      { rows: [notFishingEntry(theme)] },
       landGroup(theme),
       { body: <>
         {on.obstacles === true && <ObstacleKeyGroup palette={palette} far={col.obstaclesFar} />}
         <RiverPlaceKeyRow col={col} palette={palette} />
-        {on.ownership === true && <PrivateLandKeyGroup palette={palette} far={col.landFar} />}
+        {on.ownership === true && <PrivateLandKeyGroup palette={palette} theme={theme} far={col.landFar} />}
         <CorridorKeyGroup palette={palette} corridors={col.corridors} />
       </> },
     ]} />
   );
   return <FactsMapCard col={col} segments={segments} wait={wait} picked={picked} palette={palette} theme={theme} fishImages={fishImages} shut={shut} keys={keys}
-                       fault={fault && <View style={{ paddingHorizontal: MAP_EDGE, paddingVertical: SPACE.s2 }}><Text testID="info-depth-fault" style={{ ...TYPE.body, color: palette.ink }}>{LAYER_WORDS.reasons["load-failed"]}</Text></View>} />;
+                       fault={fault && <View style={{ paddingHorizontal: MAP_EDGE, paddingVertical: SPACE.s2 }}>
+                         {picked === "stocked" && col.stocking.lost
+                           ? <ErrorState palette={palette} message={NET_WORDS.part.failed(NET_WORDS.part.stocked)} testID="info-stocked-fault"
+                                         onRetry={col.stocking.again} retryLabel={NET_WORDS.part.retry} retryTestID="info-stocked-again" />
+                           : <Text testID="info-depth-fault" style={{ ...TYPE.body, color: palette.ink }}>{LAYER_WORDS.reasons["load-failed"]}</Text>}
+                       </View>} />;
 }

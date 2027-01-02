@@ -1,10 +1,10 @@
 # T2207 — Conditions: an unsure forecast is said again, no flood day is missing, and the arrows stay
 
-Status: IN PROGRESS — the pull request
+Status: DONE — 614e871cc, PR 1634
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2207 | Conditions: an unsure forecast is said again, no flood day is missing, and the arrows stay | IN PROGRESS | | The Mac's look on both phones, the merge |
+| T2207 | Conditions: an unsure forecast is said again, no flood day is missing, and the arrows stay | DONE | 614e871cc | — |
 
 Release: this release
 Affects: both apps

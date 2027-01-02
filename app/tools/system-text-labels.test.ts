@@ -180,10 +180,10 @@ const TO = () => {};
 const SHARED = { obstaclesFar: false, landFar: false, regsLayer: "standard", layers: { water: { drawn: "regulations" }, effective: { groups: { obstacles: true }, layers: { gauges: true, temperature: true } } } };
 const rulesCol = (isolated: string | null) => ({ ...SHARED, mm: { onConditions: false }, gearMarked: true, salmonOffered: true, statusOk: true, salmonFacts: null, setRegsLayer: TO, isolated, isolate: TO });
 const conditionsCol = () => ({ ...SHARED, dayAhead: 0, pickDay: TO, mm: { onConditions: true },
-  over: { line: { dir: "up", text: "12 rivers rise a lot, most Wed", short: "12 rivers rise a lot", up: new Set([2, 3]), down: new Set([3]) }, only: false, setOnly: TO, clarity: "shown" }, forecastFrom: { use: null },
+  over: { line: { dir: "up", text: "12 rivers rise a lot, most Wed", short: "12 rivers rise a lot", up: new Set([2, 3]), down: new Set([3]) }, room: { text: "12 rivers rise a lot, most Wed", short: "12 rivers rise a lot" }, only: false, setOnly: TO, clarity: "shown" }, forecastFrom: { use: null },
   forecastRow: { state: "ready", basin: { id: "COW", name: "Cowichan" },
                  vm: forecastRowVM("Cowichan", [0, 1, 2, 3, 4, 5, 6, 7].map((day) => ({ day, percentile: 0.8, cover: 1, unweighed: false, move: null })) as never, 0, "discharge", new Date(2026, 10, 28, 12)) } });
-const factsCol = (picked: "runs" | "stocked" | "depth") => ({ ...SHARED, mm: { onConditions: false }, runsOffered: true, hasStocked: true, stockedState: "ready", stockedAll: true, infoStocked: picked === "stocked", infoDepth: picked === "depth",
+const factsCol = (picked: "runs" | "stocked" | "depth") => ({ ...SHARED, mm: { onConditions: false }, runsOffered: true, hasStocked: true, stocking: { feed: null, loading: false, lost: false, again: TO }, stockedState: "ready", stockedAll: true, infoStocked: picked === "stocked", infoDepth: picked === "depth",
   depthSegment: { has: true, file: "ready", fine: false, sheets: 3 }, chartMarks: true, chooseInfo: TO, onChooseLayer: TO,
   runs: { species: ["ST", "CO"], chosen: ["ST"], facts: null, season: null, loading: false, problem: null, pentad: 0, today: 0, year: 2026, playing: false, toggle: TO, only: TO, all: TO, setPentad: TO, setPlaying: TO } });
 const MAPS = {

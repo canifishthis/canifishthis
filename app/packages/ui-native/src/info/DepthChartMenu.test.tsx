@@ -13,6 +13,7 @@ vi.mock("../MiniMap", () => ({
 const open = vi.fn(), had = vi.fn();
 vi.mock("./chartFile", () => ({ openDepthChart: (c: unknown) => open(c), chartFile: (name: string, url: string) => had(name, url), chartPicture: (_: string, url: string) => url }));
 const { DepthMap } = await import("../InfoPanels");
+const { SLOW_MS } = await import("./useChartOnMap");
 beforeEach(() => { open.mockReset().mockResolvedValue(undefined); had.mockReset().mockImplementation(async (name: string) => `here/${name}`); });
 afterEach(cleanup);
 
@@ -40,16 +41,30 @@ describe("the depth charts' menu", () => {
     expect(map()).toEqual({ scan: null, fit: null, lock: LOCK, info: true, height: 240 });
   });
 
-  it("\"Chart\" on the bar opens it: the map takes the page's height and leaves the lake's hold; Done puts both back", async () => {
+  it("(T2211) \"Chart\" on the bar lays the newest chart at once, the list under it: the map takes the page's height and leaves the lake's hold; Done puts both back", async () => {
     mount();
     expect(screen.getByTestId("facts-map-chart").textContent).toBe("Chart");
     expect(map().fit).toBeNull();                                  // nothing moves before the reader asks
     await press("open");
-    expect(screen.getByTestId("depth-charts-menu").textContent).toBe("Depth chartsDoneMap onlyno scan1987metres1960file only");
-    expect(map()).toMatchObject({ scan: null, height: 600, lock: { minZoom: 5 }, fit: { bbox: [-120, 50, -119.98, 50.01] } });
+    expect(screen.getByTestId("depth-charts-menu").textContent).toBe("Depth chartsDoneMap onlyno scan1987metres1960file onlyOpen the chartWhite paper");
+    expect(map()).toMatchObject({ scan: { key: "00000002" }, height: 600, lock: { minZoom: 5 }, fit: { bbox: [-120, 50, -119.98, 50.01] } });
     expect(screen.queryByTestId("facts-map-bar")).toBeNull();      // the menu has its place
+    await press("none");
     await press("done");
     expect(map()).toMatchObject({ height: 240, lock: LOCK, fit: { bbox: null, camera: { zoom: 12 } } });
+  });
+
+  // MUTATION PIN (T2211): a lake with one chart opened a list of one, "Map only" chosen
+  it("(T2211) one chart: it is laid and no list opens; pressed again the list is there. None with a place: the list alone", async () => {
+    const one = mount([LIST[0]!]);
+    await press("open");
+    expect([map().scan.key, screen.queryByTestId("depth-charts-menu")]).toEqual(["00000002", null]);
+    await act(async () => { fireEvent.click(screen.getByTestId("facts-map-chart")); });
+    expect(screen.getByTestId("depth-charts-menu")).toBeTruthy();
+    one.unmount();
+    mount([LIST[1]!]);
+    await press("open");
+    expect([map().scan, !!screen.getByTestId("depth-charts-menu"), open.mock.calls.length]).toEqual([null, true, 0]);
   });
 
   it("(T2144) the \"Depth charts\" link on the page opens the same menu, again after Done; nothing opens by itself", async () => {
@@ -104,14 +119,26 @@ describe("the depth charts' menu", () => {
 
   it("a chart's pictures that do not come: the map stays as it is and the menu says so; a tap tries again", async () => {
     mount();
-    await press("open");
     had.mockRejectedValue(new Error("no line"));
-    await press("00000002");
+    await press("open");
     expect(map()).toMatchObject({ scan: null, info: true });
     expect(screen.getByTestId("depth-charts-failed").textContent).toContain("The chart did not load. Check your connection and try again.");
     had.mockImplementation(async (name: string) => `here/${name}`);
     await press("00000002");
     expect([map().scan.key, screen.queryByTestId("depth-charts-failed")]).toEqual(["00000002", null]);
+  });
+
+  // MUTATION PIN (T2211): on a weak line the button turned black and nothing was said
+  it("(T2211) one chart that is slow to come: the list opens and says so, and stays once the chart is laid: the map never jumps open and shut", async () => {
+    const come: (() => void)[] = [];
+    had.mockImplementation((name: string) => new Promise((r) => { come.push(() => r(`here/${name}`)); }));
+    mount([LIST[0]!]);
+    await press("open");
+    expect(screen.queryByTestId("depth-charts-menu")).toBeNull();
+    await act(async () => { await new Promise((r) => setTimeout(r, SLOW_MS + 50)); });
+    expect(screen.getByTestId("depth-charts-00000002").textContent).toContain("opening");
+    await act(async () => { come.forEach((c) => c()); });
+    expect([map().scan.key, !!screen.queryByTestId("depth-charts-menu"), map().height]).toEqual(["00000002", true, 600]);
   });
 
   it("what comes late is dropped when the reader has moved on", async () => {
@@ -142,6 +169,7 @@ describe("the depth charts' menu", () => {
     mount();
     await press("open");
     expect(name("00000001")).toBe("1960, feet, file only");
+    await press("none");
     await press("00000001");
     expect(open).toHaveBeenCalledWith({ sheet: "00000001", url: "https://x/charts/pdf/00000001.pdf", title: "1960, feet" });
     expect(map().scan).toBeNull();

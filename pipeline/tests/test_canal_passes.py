@@ -127,11 +127,19 @@ def test_the_list_holds_the_one_side_channel_he_said_yes_to():
     assert CP.load_side_channels() == {"354088911"}
 
 
-def test_the_list_holds_the_two_canals_he_said_yes_to():
-    assert CP.load() == {"355992376", "356001231"}
+def test_the_list_holds_the_five_canals_he_said_yes_to():
+    """T2140: the two Surrey ditches. T2209 (owner 2027-01-02): the Salmon River's, Porthill's and Wynndel's."""
+    assert CP.load() == {"355992376", "356001231", "355997046", "356368414", "356367906"}
+    assert CP.load_ends() == {"355997046": "356333551", "356367906": "356570693"}
+    assert CP.load_own_mouth() == {"356341809"}
 
 
-@pytest.mark.parametrize("change", [{"colour": "blue"}, {"blk": "35599237"}, {"blk": ""}])
+def test_the_quinsam_diversion_is_never_listed():
+    """Ditch 354089001 would close a creek all year that the book leaves open (the round 4 rules check)."""
+    assert "354089001" not in CP.load()
+
+
+@pytest.mark.parametrize("change", [{"colour": "blue"}, {"blk": "35599237"}, {"blk": ""}, {"into": "3563"}])
 def test_the_list_refuses_an_unknown_field_and_a_key_that_is_no_blue_line(tmp_path, change):
     doc = json.loads(_file().read_text())
     (tmp_path / "a.json").write_text(json.dumps({**doc, "canals": [{**doc["canals"][0], **change}]}))

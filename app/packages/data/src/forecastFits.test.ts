@@ -31,3 +31,18 @@ describe("T1866: a creek's forecast on the river it flows into", () => {
     expect(answerFrom(river(640), INDEX, "discharge", 0).answer.ok).toBe(true);
   });
 });
+
+// MUTATION PIN (T2213, clogic-7): the Duncan had the Lardeau's colours on every day ahead, and its gauge's page said "The dam controls the flow"
+describe("(T2213) a river whose own gauge stands below a dam that can't be told", () => {
+  const at = (warns: string, sameRiver = true) => { const p = river(1600); return [{ ...p, members: [{ ...p.members[0]!, sameRiver }, p.members[1]!] } as Panel,
+    { stations: { ...(INDEX as { stations: object }).stations, OWN: { percentile: 0.4, discharge: 0.4, parameter: "discharge", dam: { kind: "dam", warns } } } } as never] as const; };
+  it.each([3, "change"] as const)("has no answer at %s from another river's forecast, on the page and on the map; today stays", (horizon) => {
+    const [panel, idx] = at("no");
+    expect(answerFrom(panel, idx, "discharge", horizon).answer).toEqual({ ok: false, why: "no-forecast" });
+    expect(panelStanding(panel, idx, "discharge", horizon)).toBe(-0.01);
+    expect(answerFrom(panel, idx, "discharge", 0).answer.ok).toBe(true);
+  });
+  it("a dam that can be told, or one on another river, takes nothing away", () => {
+    for (const [panel, idx] of [at("well"), at("no", false)]) expect(answerFrom(panel, idx, "discharge", 3).answer.ok).toBe(true);
+  });
+});

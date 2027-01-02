@@ -36,9 +36,13 @@ describe("what a gauge's arrow tells", () => {
     expect(changeAhead(gauge({ now: 0.6, ahead: [0.85, 0.7, 0.6, 0.6, 0.6, 0.6, 0.6], change: { ratio: 3, day: 0, percentile: 0.9 } }))).toBeNull();
   });
   it("a warning below a dam is a rise, by its day, over a fall too, with no height the forecast does not rise to", () => {
-    expect([changeAhead(gauge({ warnedBy: 4 })), changeAhead(gauge({ warnedBy: 4, ahead: FLAT.map(() => 0.08) }))]).toEqual([{ dir: "up", day: 4, percentile: null }, { dir: "up", day: 4, percentile: null }]);
-    expect(changeAhead(gauge({ warnedBy: 4, ahead: rise }))).toEqual({ dir: "up", day: 4, percentile: 0.97 });
-    expect(changeAhead(gauge({ now: null, ahead: FLAT.map(() => null), change: { ratio: 0.3, day: 2, percentile: 0.1 }, warnedBy: 3 }))).toEqual({ dir: "up", day: 3, percentile: null });
+    expect([changeAhead(gauge({ warnedBy: 4 })), changeAhead(gauge({ warnedBy: 4, ahead: FLAT.map(() => 0.08) }))]).toEqual([{ dir: "up", day: 4, percentile: null, dam: true }, { dir: "up", day: 4, percentile: null, dam: true }]);
+    expect(changeAhead(gauge({ warnedBy: 4, ahead: rise }))).toEqual({ dir: "up", day: 4, percentile: 0.97, dam: true });
+    expect(changeAhead(gauge({ now: null, ahead: FLAT.map(() => null), change: { ratio: 0.3, day: 2, percentile: 0.1 }, warnedBy: 3 }))).toEqual({ dir: "up", day: 3, percentile: null, dam: true });
+  });
+  it("a forecast's rise and a dam's warning: the sooner one, and the warning on the same day", () => {
+    const g = (warnedBy: number) => changeAhead(gauge({ ahead: rise, change: { ratio: 3, day: 3, percentile: 0.97 }, warnedBy }));
+    expect([g(2), g(3), g(4)]).toEqual([{ dir: "up", day: 2, percentile: 0.97, dam: true }, { dir: "up", day: 3, percentile: 0.97, dam: true }, { dir: "up", day: 3, percentile: 0.97 }]);
   });
 });
 
@@ -74,8 +78,10 @@ describe("the card's line", () => {
     expect(line(at("Elk", 2), at("Bull", 2))!.text).toBe("2 rivers rise a lot on Sun");
     expect(line(at("Elk", 2), at("Bull", 2), at("Coldwater", 5))).toMatchObject({ text: "3 rivers rise a lot, most Sun", short: "3 rivers rise a lot" });
   });
-  it("as many on two days: the sooner is named", () => {
-    expect(line(at("Elk", 5), at("Bull", 2))!.text).toBe("2 rivers rise a lot, most Sun");
+  // MUTATION PIN (T2211): "2 rivers rise a lot, most Sun" with one of them on Sunday
+  it("(T2211) a day that no more than half of them share is not named", () => {
+    expect(line(at("Elk", 5), at("Bull", 2))).toMatchObject({ text: "2 rivers rise a lot", short: "2 rivers rise a lot" });
+    expect(line(at("Elk", 2), at("Bull", 2), at("Coldwater", 5), at("Tulameen", 6))!.text).toBe("4 rivers rise a lot");
   });
   it("drops are said where nothing rises, and only marked where something does", () => {
     const drop = at("Bull", 4, { dir: "down", percentile: 0.05 });
@@ -102,6 +108,6 @@ it("the words, whole", () => {
   expect(Object.values(W).flatMap((w): unknown[] => (typeof w === "object" ? Object.values(w) : [w])).map((w) => (typeof w === "function" ? (w as (x: never) => string)("Mon" as never) : w))).toEqual([
     "Day", "Low", "Normal", "High", "Clear", "Stained", "Dirty", "Not known", "No forecast", "?", "Forecast unsure", "Forecast", "Clarity forecast ends Mon", "Key", "Map key",
     "Flow, compared with past years on this date", "A big change is coming. The colour is the flow it will reach.",
-    "Gauge on this river", "No gauge, estimated from other rivers", "No estimate", "How clear the water is: not known",
+    "Gauge on this river", "No gauge, estimated from other rivers", "No estimate", "Gauge", "Other rivers", "How clear the water is: not known",
     "many rivers rise a lot", "many rivers drop a lot", "Mon rivers rise a lot", "Mon rivers drop a lot", " on Mon", ", most Mon"]);
 });

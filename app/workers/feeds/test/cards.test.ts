@@ -134,14 +134,14 @@ describe("what a card shows (cardModel)", () => {
   /** a weekly ELF run issued four days before NOW (past its working-day line), 30 days ahead, flow and level */
   const ELF = { model: "ELF", issuedAt: "2026-11-04T11:22:00", horizonDays: 30,
                 series: { at: days(-20, 50), mid: Array.from({ length: 50 }, (_, i) => 30 + i), level_mid: Array.from({ length: 50 }, (_, i) => 1 + i / 100) } };
-  it("a weekly ELF run inside the app's window stays in the facts, whole; the picture still calls it old and draws none", () => {
+  it("a weekly ELF run inside the app's window stays in the facts, whole; the picture says nothing of it, as the page does", () => {
     const m = cardModel("x", "X", station({ forecasts: { ELF }, change: null }), NOW);
     expect(m.forecasts.map((r) => [r.model, r.horizonDays])).toEqual([["ELF", 30]]);
     const pts = m.forecasts[0]!.points;
     expect(pts[pts.length - 1]![0]).toBe(Date.parse(`${days(29, 1)[0]}T12:00:00-08:00`));      // 29 days ahead: no 10-day cut
     expect(pts.every(([t]) => t >= m.week[m.week.length - 1]![0])).toBe(true);                  // from the last measured point on
     expect(m.forecasts[0]!.dueBy).toBeLessThan(NOW);                                              // the page says it is "likely out of date"
-    expect([m.forecast, m.forecastOld?.model]).toEqual([null, "ELF"]);
+    expect([m.forecast, m.forecastOld]).toEqual([null, null]);
     expect((cardFacts(m, new Date(NOW)).forecasts as { model: string }[]).map((r) => r.model)).toEqual(["ELF"]);
   });
   it("every model the app offers, in the station's order; the picture keeps its first current flow run, cut at 10 days", () => {
@@ -303,15 +303,39 @@ describe("drawCard", () => {
     expect(d.map((x) => x.s)).toEqual(["Normal, 22.2 m³/s", "Rising fast: very high Tue", "Chilliwack River", "Gauge at Vedder Crossing", "canifishthis.ca", "Measured Nov 8, 2026, 4:00 a.m. PT. Dashed line: forecast.", "Very high", "High", "Normal", "Low", "Very low", "40 m³/s",
       "Measured", "Forecast", "Now", "Mon"]);
   });
-  // MUTATION PIN: the Province's run drawn below a dam. It does not know when the gate opens, and the app shows none there
-  it("(T2196) below a dam: no forecast and no Rising fast, the warning by its day, and that flow can jump", async () => {
+  // MUTATION PIN (T2213): no forecast and no warning on the picture of a gauge below a dam, whose page says "Rising fast: very high Tue"
+  it("below a dam: what its page says. The forecast and its rise, or our own warning, and that flow can jump; nothing ahead where a dam can't be told", async () => {
     const dam = async (o: object) => (await words(cardModel("08GA031", "Capilano River at Canyon", station(), NOW, BANDS, { ...ROW, ...o }))).map((x) => x.s).filter((s) => /rise|Rising|Forecast|dam|weir|Dashed|warning|control/.test(s)).join(" ");
-    expect(await dam({ dam: { kind: "dam" }, warning: { by: "2026-11-10" } })).toBe("Big rise likely by Tue Measured Nov 8, 2026, 4:00 a.m. PT. Below a dam. Flow can jump without warning.");
-    expect(await dam({ dam: { kind: "weir" } })).toBe("Measured Nov 8, 2026, 4:00 a.m. PT. Below a lake weir. Flow is partly controlled.");
+    const at = "Measured Nov 8, 2026, 4:00 a.m. PT.";
+    expect(await dam({ dam: { kind: "dam", warns: "well" }, warning: { by: "2026-11-10" } })).toBe(`Big rise likely by Tue ${at} Below a dam. Flow can jump without warning. Forecast`);
+    expect(await dam({ dam: { kind: "weir", warns: "roughly" } })).toBe(`Rising fast: very high Tue ${at} Below a lake weir. Flow is partly controlled. Forecast`);
+    expect(await dam({ dam: { kind: "dam", warns: "no" } })).toBe(`${at} Below a dam. Flow can jump without warning.`);
+  });
+  // MUTATION PIN (T2213, audit): Capilano's picture drew the low-water forecast to 41.6 m³/s where its page says "No forecast for this gauge"
+  it("never draws a forecast that a reader has to ask for: the low-water one, or our own", () => {
+    const run = { issuedAt: "2026-11-08T02:30:00", series: { at: [iso(NOW), iso(NOW + DAYMS)], mid: [23, 30] } }, drawn = (forecasts: object) => cardModel("x", "X", station({ forecasts: forecasts as never }), NOW).forecast?.model ?? null;
+    expect([drawn({ ELF: run }), drawn({ RIFFLE: run }), drawn({ ELF: run, RIFFLE: run }), drawn({ ELF: run, CLEVER: run })]).toEqual([null, null, null, "CLEVER"]);
+  });
+  // MUTATION PIN (T2213, audit): Mission said "Normal, 1.48 m" with its dot in "High", and Deadman's line lay in "Very high"
+  it("a level the tide moves, or one that can't be told high or low, has no five steps; the tide's average stands by the word", async () => {
+    const level = { discharge: null, level: 1.6, at: iso(NOW), percentile: 0.5, parameter: "level" as const }, bands = { level: Object.fromEntries(Array.from({ length: 73 }, (_, k) => [String(k), [1, 1.2, 1.4, 1.6, 1.8]])) };
+    const recent = Array.from({ length: 31 }, (_, k) => [iso(NOW - (30 - k) * H), k % 2 ? 1 : 1.4, null] as [string, number, null]);
+    const said = async (now: object, row: object, model = cardModel("08MH024", "Fraser River at Mission", station({ now: { ...level, ...now }, recent, daily: [], forecasts: null, change: null }), NOW, bands, { percentile: 0.5, ...row })) => (await words(model)).map((x) => x.s);
+    const tide = await said({}, { tidal: true });
+    expect(tide[0]).toBe("Normal, 1.21 m");
+    expect(tide.join(" ")).toContain("The average of the last 25 hours, high and low tides together, is 1.21 m.");
+    const unsure = await said({ percentile: null }, { percentile: null });
+    expect(unsure[0]).toBe("1.60 m");
+    for (const w of [tide, unsure]) expect(w).not.toContain("Very high");
+    expect(await said({}, {})).toContain("Very high");
+    // no whole day of readings: no rank, no average
+    expect(cardModel("x", "X", station({ now: { ...level, percentile: null }, recent, daily: [] }), NOW, bands, { tidal: true }).average).toBeNull();
+    // the same gauge by its flow keeps its steps
+    expect(cardModel("x", "X", station(), NOW, BANDS, { ...ROW, tidal: true })).toMatchObject({ average: null, normal: expect.any(Array) });
   });
   it("(T2196) a big change is the app's own: its day within the week, or none", () => {
     expect(bigOf(ROW, NOW)).toEqual({ up: true, to: "much-above", day: "2026-11-10" });
-    expect([bigOf({ ...ROW, change: null }, NOW), bigOf({ ...ROW, change: { ratio: 1.1, day: "2026-11-10", percentile: 0.35 }, ahead: {} }, NOW), bigOf(null, NOW)]).toEqual([null, null, null]);
+    expect([bigOf({ ...ROW, change: null }, NOW), bigOf({ ...ROW, change: { ratio: 1.1, day: "2026-11-10", percentile: 0.35 }, ahead: {} }, NOW), bigOf(null, NOW), bigOf({ ...ROW, change: { ...ROW.change, lowWater: true } }, NOW)]).toEqual([null, null, null, null]);
   });
   it("(T2196) the river's name and the gauge's place on it; a name without one stays whole", () => {
     expect(["Cheakamus River Near Brackendale", "Similkameen River Above Goodfellow Creek", "Nicola Lake"].map(nameParts)).toEqual([

@@ -94,3 +94,19 @@ describe("(T2200) a group of lakes in the sheet", () => {
     expect(g.kind === "waters" && [g.title, g.waters.length]).toEqual(["4 named waters", 4]);
   });
 });
+
+describe("(T2211) back from a gauge opened from the list", () => {
+  it("the list comes to where it stood, once, and only for the same words", () => {
+    const to = vi.spyOn(FlatList.prototype, "scrollToOffset").mockImplementation(() => {});
+    const sheet = (place: { current: { q: string; y: number } | null }) => render(<GestureHandlerRootView><SearchSheet open top={60} palette={LIGHT} pick={NO_PICK} onAct={() => {}} onOpenWater={() => {}}
+      onClose={() => {}} statusIndex={null} source={makeFixtureSource()} session={session()} place={place} /></GestureHandlerRootView>);
+    const other = { current: { q: "fraser", y: 300 } };
+    sheet(other);
+    expect(to).not.toHaveBeenCalled();
+    cleanup();
+    const same = { current: { q: "jennings", y: 300 } };
+    sheet(same);
+    expect([to.mock.calls[0], same.current]).toEqual([[{ offset: 300, animated: false }], null]);
+    to.mockRestore();
+  });
+});

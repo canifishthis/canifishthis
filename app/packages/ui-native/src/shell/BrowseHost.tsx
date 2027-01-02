@@ -312,6 +312,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                          ? regsPrefetch.onVisible : undefined}
                      // (T1296) the Info map on Depth asks whether it draws a very shallow lake's bands: the key's shallow line
                      onDepthFine={mm.modes.lake === "surveyed" ? noteDepthFine : undefined}
+                     onClosedLand={winOpen ? factsWin.closedLand?.on : undefined} closedLandBand={winOpen ? factsWin.closedLand?.band : undefined}
                      onRegion={onRegion}
                      developer={menuInfo ? { info: menuInfo, release: loader?.release ?? null } : undefined}
                      onMoved={(at) => {

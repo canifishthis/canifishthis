@@ -8,7 +8,7 @@
  *
  * Both need a range of past years. Without one there is no row to stand in, so both answer null and the caller keeps its plain chart.
  */
-import { bcWeekdayAbbr, localDate, monthAbbr, nextBcMidnight, niceTicks, OUTER, percentileInBand, readingHoles, rowOf, ROWS, standing,
+import { BAND_SHORT_ORDER, bcWeekdayAbbr, CHANGE_POLICY, localDate, monthAbbr, nextBcMidnight, niceTicks, OUTER, percentileInBand, readingHoles, rowOf, ROWS, standing,
          OUTLOOK_WORDS, type Band, type ClarityStep, type Standing } from "@app/core";
 
 const HOUR = 3_600_000, DAY = 24 * HOUR;
@@ -175,7 +175,8 @@ export function buildNextDays(i: NextDaysInput): NextDays | null {
   // the days: "now", then the middle of each day after it
   const today = localDate(newest.t);
   const step = (day: string) => i.clarityOn?.(day) ?? null;
-  const days: ClarityDay[] = [{ day: today, label: i.nowLabel, x: x(newest.t), step: step(today) }];
+  // (T2212) with no day ahead "now" is near the right edge: its word ends there, and was cut
+  const days: ClarityDay[] = [{ day: today, label: i.nowLabel, x: Math.min(x(newest.t), i.width - LABEL_ROOM / 2 - 2), step: step(today) }];
   const mids: number[] = [];
   for (let m = nextBcMidnight(newest.t); m < t1; m = nextBcMidnight(m)) {
     mids.push(m);
@@ -186,7 +187,7 @@ export function buildNextDays(i: NextDaysInput): NextDays | null {
   for (let m = nextBcMidnight(t0); alone && m < newest.t; m = nextBcMidnight(m)) {
     mids.push(m);
     const noon = m + DAY / 2, day = localDate(m);
-    if (x(newest.t) - x(noon) >= LABEL_ROOM) days.push({ day, label: bcWeekdayAbbr(noon), x: x(noon), step: step(day) });
+    if (days[0]!.x - x(noon) >= LABEL_ROOM) days.push({ day, label: bcWeekdayAbbr(noon), x: x(noon), step: step(day) });
   }
   const clarityRuns: ClarityRun[] = [], wordOf = (s: ClarityStep | null) => (s === null ? null : OUTLOOK_WORDS.steps[s]);
   for (const d of days) {
@@ -258,39 +259,72 @@ function rangeAhead(fan: readonly { t: number; lo: number; hi: number }[], now: 
 
 /* ---------------------------------------------------------------- what is coming, and the days as a table */
 
-/** a big change coming: which way, the word it reaches, and the day (`useBig`) */
-export interface Rise { readonly up: boolean; readonly to: Standing; readonly day: string }
+/** a big change coming: which way, the word it reaches, and the day (`useBig`, `dayRise`) */
+export interface Rise {
+  readonly up: boolean;
+  /** null: how high it will be is not known */
+  readonly to: Standing | null;
+  readonly day: string;
+  /** (T2213) the warning below a dam: a big rise is likely by that day */
+  readonly dam?: true;
+}
 /** One day: its highest value and word, and the lowest beside them, so that the row says what the chart shows for the whole day. */
 export interface DayRow { readonly day: string; readonly standing: Standing; readonly value: number; readonly least: number; readonly leastStanding: Standing; readonly forecast: boolean; readonly step: ClarityStep | null }
-export interface Outlook { readonly rows: readonly DayRow[] }
+export interface Outlook { readonly rows: readonly DayRow[]; /** (T2213) the forecast climbs a lot in what is left of today */ readonly today?: Rise }
 
 /**
  * THE SAME DAYS AS ROWS: now, then each day ahead from its lowest to its HIGHEST value, which is what matters to someone who means to stand in it.
- * As far ahead as the chart goes, or `until`.
+ * As far ahead as the chart goes, or `until`. (T2213) What is left of today has a row of its own where its forecast reaches another word than now's: who reads the
+ * table in the morning and goes that day must not see two normal days round a flood.
  */
-export function outlookOf(i: Omit<NextDaysInput, "width" | "height" | "nowLabel">, until?: number): Outlook {
+export function outlookOf(i: Omit<NextDaysInput, "width" | "height" | "nowLabel">, until?: number, /** the clock: what is past of the forecast is not coming, and after midnight "today" is the new day */ clock?: number): Outlook {
   const k = i.values.reduce<number>((m, v, n) => (v !== null && Number.isFinite(v) && i.band[n] ? n : m), -1);
   if (k < 0) return { rows: [] };
-  const t0 = Date.parse(i.at[k]!), now = i.values[k]!, nowBand = i.band[k]!, today = localDate(t0);
+  const t0 = Date.parse(i.at[k]!), now = i.values[k]!, nowBand = i.band[k]!, from = Math.max(t0, clock ?? t0), today = localDate(from);
   const word = (v: number, b: Band) => standing(percentileInBand(v, b));
-  const rows: DayRow[] = [{ day: today, standing: word(now, nowBand), value: now, least: now, leastStanding: word(now, nowBand), forecast: false, step: i.clarityOn?.(today) ?? null }];
+  const rows: DayRow[] = [{ day: localDate(t0), standing: word(now, nowBand), value: now, least: now, leastStanding: word(now, nowBand), forecast: false, step: i.clarityOn?.(localDate(t0)) ?? null }];
   const most = new Map<string, number>(), least = new Map<string, number>(), end = until ?? aheadEnd(t0);
   // the line by day; with a range alone (below a dam), how low and how high it may go
   const src = i.forecast ? { at: i.forecast.at, high: i.forecast.mid, low: i.forecast.mid } : i.range;
   (src?.at ?? []).forEach((s, n) => {
     const t = Date.parse(s), v = src!.high[n], lo = src!.low[n];
-    if (v === null || v === undefined || lo === null || lo === undefined || !Number.isFinite(v) || !(t > t0) || t > end) return;
+    if (v === null || v === undefined || lo === null || lo === undefined || !Number.isFinite(v) || !(t > from) || t > end) return;
     const d = localDate(t);
     most.set(d, Math.max(most.get(d) ?? -Infinity, v));
     least.set(d, Math.min(least.get(d) ?? Infinity, lo));
   });
+  const start = forecastAt(i.forecast, t0);
   for (const [day, v] of most) {
     const b = i.bandOn(day);
     if (!b) continue;
-    const to = word(v, b);
-    if (day !== today) rows.push({ day, standing: to, value: v, least: least.get(day)!, leastStanding: word(least.get(day)!, b), forecast: true, step: i.clarityOn?.(day) ?? null });
+    const to = word(v, b), low = word(least.get(day)!, b);
+    // below a dam the range opens from the newest reading, so what is left of today says nothing of its own (`byDay`)
+    // a word of today's own only where the forecast itself moves to another one: a flat forecast that starts beside the reading is no change coming
+    const moves = start === null || to !== word(start, b) || low !== word(start, b) || v >= CHANGE_POLICY.riseRatio * start;
+    if (day === today && !(i.forecast && moves && (to !== rows[0]!.standing || low !== rows[0]!.standing))) continue;
+    rows.push({ day, standing: to, value: v, least: least.get(day)!, leastStanding: low, forecast: true, step: i.clarityOn?.(day) ?? null });
   }
-  return { rows };
+  const rise = climbsToday(start, now, rows.find((r) => r.forecast && r.day === today));
+  return rise ? { rows, today: rise } : { rows };
+}
+
+/** Where the forecast stands at the time of the reading: between its two nearest points, or at its first one. A forecast of whole days has one point a day, and between two
+ * of them most of today's rise would count as done by the morning: there, the day before. Null: nothing to compare with. */
+function forecastAt(f: NextDaysInput["forecast"], t0: number): number | null {
+  const pts = (f?.at ?? []).flatMap((s, n) => { const t = Date.parse(s), v = f!.mid[n]; return typeof v === "number" && Number.isFinite(v) && Number.isFinite(t) ? [{ t, v }] : []; });
+  const after = pts.find((p) => p.t > t0), before = pts.filter((p) => p.t <= t0).pop();
+  const daily = pts.length > 1 && pts[1]!.t - pts[0]!.t > DAY / 2;
+  return !after ? null : daily ? before?.v ?? null : before ? before.v + ((after.v - before.v) * (t0 - before.t)) / (after.t - before.t) : after.v;
+}
+
+/**
+ * (T2213) A RISE LATER TODAY, by the same rule as a later day's (`bigChange`): a word or more higher and many times the flow. The forecast itself has to climb that
+ * much from where it stands now: one that only starts above the reading is not news of a rise, it is a forecast the app is not sure of (`forecastDoubt`).
+ */
+function climbsToday(from: number | null, now: number, row: DayRow | undefined): Rise | null {
+  if (from === null || !row || row.standing === "no-record" || BAND_SHORT_ORDER.indexOf(row.standing) < BAND_SHORT_ORDER.indexOf("above")) return null;
+  const ratio = CHANGE_POLICY.riseRatio;
+  return from > 0 && row.value >= ratio * from && row.value >= ratio * now ? { up: true, to: row.standing, day: row.day } : null;
 }
 
 /* ---------------------------------------------------------------- the past year */
@@ -309,7 +343,7 @@ export interface PastYear {
   readonly line: string;
   readonly yTicks: readonly { readonly value: number; readonly at: number }[];
   readonly xTicks: readonly { readonly label: string; readonly at: number }[];
-  /** the day under the finger, or the year's own most telling one: the day furthest from normal */
+  /** the day under the finger, or the newest one (T2213: an old flood in large letters was taken for today's water) */
   readonly read: YearRead;
   /** the nearest day with a value to `px` across the chart, for the finger and the keys */
   readonly indexAt: (px: number) => number;
@@ -361,28 +395,22 @@ export function buildPastYear(i: PastYearInput): PastYear | null {
   const line = held.map((k, n) => `${n && held[n - 1] === k - 1 ? "L" : "M"}${f1(x(k))} ${f1(y(values[k]!))}`).join("");
 
   const nearest = (k: number) => held.reduce((m, h) => (Math.abs(h - k) < Math.abs(m - k) ? h : m));
-  const telling = () => {
-    const off = (k: number) => {
-      const b = banded[k], v = values[k]!;
-      if (!b) return -1;
-      const r = rowOf(v, b, flow ? 0 : lo, hi);
-      return Math.abs(r - ROWS / 2);
-    };
-    return held.reduce((m, k) => (off(k) > off(m) ? k : m));
-  };
-  const index = i.at === null || i.at === undefined ? telling() : nearest(i.at);
+  const index = i.at === null || i.at === undefined ? held[held.length - 1]! : nearest(i.at);
   const value = values[index]!, band = banded[index] ?? null;
   const marks = flow ? [0.02, 0.09, 0.28, 0.6].map((q) => niceOf(q * hi)) : niceTicks(lo, hi, 4);
   return {
     width: i.width, height: i.height, plot,
     low: between(0, 1), normal: between(1, 3), high: between(3, 4), line,
     yTicks: [...new Set(marks)].filter((v) => v > lo && v < hi).map((v) => ({ value: v, at: y(v) })),
-    xTicks: [0, 2, 4, 6, 8, 10].map((m) => ({ label: monthAbbr(m), at: x((Date.UTC(i.year, m, 15) - Date.UTC(i.year, 0, 1)) / DAY) })),
+    xTicks: MONTHS_SAID.find((ms) => plot.width / ms.length >= MONTH_ROOM || ms.length === 2)!.map((m) => ({ label: monthAbbr(m), at: x((Date.UTC(i.year, m, 15) - Date.UTC(i.year, 0, 1)) / DAY) })),
     read: { index, value, x: x(index), y: y(value), standing: standing(percentileInBand(value, band)), day: dayOf(i.year, index), normal: band ? [band[1], band[3]] : null },
     indexAt: (px) => nearest(((px - plot.x) / plot.width) * (days - 1)),
     step: (from, by) => held[Math.max(0, Math.min(held.length - 1, held.indexOf(nearest(from)) + by))]!,
   };
 }
+
+/** (T2212) the months written under a year: every second one, fewer where they would touch */
+const MONTHS_SAID = [[0, 2, 4, 6, 8, 10], [0, 3, 6, 9], [0, 4, 8], [1, 7]] as const, MONTH_ROOM = 32;
 
 /** The round figure nearest to `v`: 1, 2 or 5 times a power of ten. */
 function niceOf(v: number): number {

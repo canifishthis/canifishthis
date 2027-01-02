@@ -34,7 +34,6 @@ export type IconName =
   // (T1284) the Change cell's one symbol: Lucide's trending-up-down
   | "change"
   // (T1317) the water's clarity, one drop per step of the rating (lit: `fill`ed)
-  | "droplet"
   // (T1334) the Spots list's folder rows and its New folder
   | "folder" | "plus"
   // (T1349) the water map's whole-water button, a zoom-button look: Lucide's maximize-2
@@ -79,7 +78,6 @@ export const LUCIDE_NAME: Readonly<Record<IconName, string>> = {
   sunrise: "sunrise", sunset: "sunset",
   image: "image", camera: "camera",
   change: "trending-up-down",
-  droplet: "droplet",
   folder: "folder",
   plus: "plus",
   whole: "maximize-2",
@@ -249,8 +247,6 @@ export const ICONS: Readonly<Record<IconName, readonly Shape[]>> = {
   ],
   // (T1284) Lucide's trending-up-down: the Change cell's symbol (a line that rises and falls)
   change: [{ path: "M14.828 14.828 21 21" }, { path: "M21 16v5h-5" }, { path: "m21 3-9 9-4-4-6 6" }, { path: "M21 8V3h-5" }],
-  // (T1317) Lucide's droplet: the clarity rating's drop
-  droplet: [{ path: "M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z" }],
   // (T1334) Lucide's folder and plus
   folder: [{ path: "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" }],
   plus: [{ path: "M5 12h14" }, { path: "M12 5v14" }],
@@ -366,10 +362,12 @@ export const DRAWN_LINE = { strokeWidth: 1.8, strokeLinecap: "round", strokeLine
 export type MapPieceMark =
   | { readonly line: string; readonly w?: number; readonly dash?: string; /** dashes of this colour down it */ readonly on?: string; /** a line along both its sides */ readonly edge?: string; readonly edgeDash?: string;
       /** (T940) a thin outline on it, for a colour too pale for the ground */ readonly outline?: string }
-  | { readonly area: string; readonly soft?: number; readonly rim?: string; readonly rimDash?: string; readonly hatch?: string; readonly cross?: boolean };
+  | { readonly area: string; readonly soft?: number; readonly rim?: string; readonly rimDash?: string; readonly hatch?: string; readonly cross?: boolean;
+      /** (T2211) the thin lines round its lots (private land) */ readonly lots?: { readonly width: number; readonly opacity: number } };
 
 export const MAP_PIECE = { w: 44, h: 28 } as const;
-const { w: PW, h: PH } = MAP_PIECE, PIECE_RIVER = `M-4 ${PH - 6} C8 ${PH - 3} 12 8 22 ${PH / 2} S36 ${PH - 4} ${PW + 4} 5`, HATCH_STEP = 8;
+const { w: PW, h: PH } = MAP_PIECE, PIECE_RIVER = `M-4 ${PH - 6} C8 ${PH - 3} 12 8 22 ${PH / 2} S36 ${PH - 4} ${PW + 4} 5`, HATCH_STEP = 8,
+  PIECE_LOTS = `M0 9 L${PW} 6 M0 20 L${PW} 18 M12 0 L13 8 M26 0 L27 7 M9 9 L11 19 M21 8 L22 19 M34 7 L35 18 M16 19 L17 ${PH} M30 19 L31 ${PH}`;
 const pieceHatch = (turn: 1 | -1, colour: string) => Array.from({ length: 14 }, (_, i) => {
   const x = -PH + i * HATCH_STEP;
   return <Path key={`${turn}${i}`} d={turn > 0 ? `M${x} ${PH} L${x + PH} 0` : `M${x} 0 L${x + PH} ${PH}`} stroke={colour} strokeWidth={1.8} />;
@@ -384,6 +382,7 @@ export function MapPiece({ mark, ground }: { mark: MapPieceMark; ground: string 
         {"area" in mark ? <>
           <Rect x={0} y={0} width={PW} height={PH} fill={mark.area} fillOpacity={mark.soft ?? 1} />
           {mark.hatch && pieceHatch(1, mark.hatch)}{mark.hatch && mark.cross && pieceHatch(-1, mark.hatch)}
+          {mark.lots && <Path testID="legend-lots" d={PIECE_LOTS} fill="none" stroke={mark.area} strokeWidth={mark.lots.width} strokeOpacity={mark.lots.opacity} />}
           {mark.rim && <Rect x={1} y={1} width={PW - 2} height={PH - 2} fill="none" stroke={mark.rim} strokeWidth={2} strokeDasharray={mark.rimDash} />}
         </> : <>
           {mark.edge && <Path d={PIECE_RIVER} fill="none" stroke={mark.edge} strokeWidth={width + 5} strokeDasharray={mark.edgeDash} />}
