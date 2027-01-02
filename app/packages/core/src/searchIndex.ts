@@ -866,10 +866,14 @@ export function areaPhrase(regions: readonly string[], mus: readonly string[], s
 const ANCHOR_KINDS = new Set(["city", "town", "village"]);
 const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as const;
 
-/** how far, by how fine a reading: 0 whole km, 1 tenths of a km, 2 tens of metres, 3 the metre */
-const distanceWords = (m: number, fine: 0 | 1 | 2 | 3): string =>
-  fine === 0 ? (m < 500 ? "under 1 km" : `${Math.round(m / 1000)} km`)
-    : fine === 1 ? `${(m / 1000).toFixed(1)} km` : fine === 2 ? `${Math.round(m / 10) * 10} m` : `${Math.round(m)} m`;
+/** how far, by how fine a reading: 0 whole km, 1 tenths of a km, 2 to ten metres, 3 to the metre. From 1 km on it is written in
+ *  km ("128.07 km", never "128070 m"; Dawson 2027-01-02, pick A: the same fineness, so the lines stay apart) */
+const distanceWords = (m: number, fine: 0 | 1 | 2 | 3): string => {
+  if (fine === 0) return m < 500 ? "under 1 km" : `${Math.round(m / 1000)} km`;
+  if (fine === 1) return `${(m / 1000).toFixed(1)} km`;
+  const near = fine === 2 ? Math.round(m / 10) * 10 : Math.round(m);
+  return near < 1000 ? `${near} m` : `${(near / 1000).toFixed(fine)} km`;
+};
 const NEAREST_TOWNS = 4;
 
 /** (T1835) Two points of one name nearer than this are one place, drawn twice in the source: West Kelowna's are 2.7 km apart. */
