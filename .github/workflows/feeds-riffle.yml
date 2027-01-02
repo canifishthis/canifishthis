@@ -15,6 +15,8 @@ name: feeds — RIFFLE, our own river forecast
 #   4. (clarity: true, T2177) `python -m pipeline.gauges.silt.run`: how clear the rivers are, from the files step 2 left and its own bundle
 #      (private/feeds/clarity/bundle.zip); with upload: private/feeds/clarity/<section handles>.json, then latest.json, LAST. Its steps may
 #      fail without failing RIFFLE, which is kept by then (docs/runbooks/silt.md)
+#   5. (only on the weather of 06 UTC, T2202) `python -m pipeline.gauges.riffle.west`: Canada's 1 km rain forecast per river and RIFFLE told again with it, kept for a later
+#      test at private/feeds/riffle/west/<day>.json. Nothing reads it. It comes last, so a failure makes the run red and takes nothing away
 # The repository is public, so the forecast and the bundle are never attached to the run.
 #
 # TARGET: staging by default and, for now, ONLY staging (as feeds-hydat.yml). Production is commented out below until
@@ -104,7 +106,7 @@ jobs:
 
       - name: 2/3 the forecast
         run: |
-          python -m pipeline.gauges.riffle.run --bundle in/bundle.zip --state in/state.npz --out out --shared ${DAY:+--day "$DAY"} > out.txt
+          python -m pipeline.gauges.riffle.run --bundle in/bundle.zip --state in/state.npz --out out --shared --known ${DAY:+--day "$DAY"} > out.txt
           cat out.txt
           cat out.txt >> "$GITHUB_STEP_SUMMARY"
 
@@ -182,6 +184,28 @@ jobs:
             [ "$f" = out/clarity/latest.json ] || put "$f" "$(basename "$f")"
           done
           put out/clarity/latest.json latest.json
+
+      # (T2202) kept for a later test, read by nothing. Everything else is kept by now, so this may fail the run: past 1 km runs can't be fetched again, and a red run is seen
+      - name: 1 km forecast 1/2, its rain and RIFFLE told again with it
+        timeout-minutes: 5
+        run: |
+          [ -f out/known.pkl ] || { echo "Only the newest day's run on the weather of 06 UTC does this."; exit 0; }
+          python -m pipeline.gauges.riffle.west --bundle in/bundle.zip --known out/known.pkl --out out/west.json > west.txt || { cat west.txt; exit 1; }
+          cat west.txt
+          cat west.txt >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 1 km forecast 2/2, keep it on R2 (private/feeds/riffle/west/)
+        # also after a failure of the step before it: the rain is written first
+        if: ${{ !cancelled() && env.UPLOAD == 'true' }}
+        timeout-minutes: 3
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
+        run: |
+          [ -f out/west.json ] || exit 0
+          day=$(python3 -c 'import json; print(json.load(open("out/west.json"))["day"])')
+          aws s3 cp out/west.json "s3://$BUCKET/private/feeds/riffle/west/$day.json" --endpoint-url "$R2_ENDPOINT" --content-type application/json --cache-control no-store --only-show-errors
 
   # (T1493 step 0) one gate-log line per job of this run, as feeds-hydat.yml. Measurement only: no environment, no secret.
   gate-log:

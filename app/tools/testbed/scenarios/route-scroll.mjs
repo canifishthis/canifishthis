@@ -31,12 +31,13 @@ export function openBasis(ctx) { ctx.flow('scroll-to-id', { ID: 'based-on' }); c
 /**
  * (T920) THE ROUTE MAP IS NOW UNDER THE CHART (header, headline, detail, chart, map, donors): the pane is brought to its top
  * (six flings up), then dragged down in its left gutter until the map is on screen with room around it. Returns the map.
+ * `top`: how high on the screen the map may stand; this file's rounds drag it up from there and need the room, a pinch does not.
  */
-export async function fromTop(d, H, x = 20) {
+export async function fromTop(d, H, x = 20, top = 0.25) {
   for (let k = 0; k < 6; k++) d.sh(`input swipe ${x} ${Math.round(H * 0.4)} ${x} ${Math.round(H * 0.8)} 120`);
   for (let i = 0; i < 14; i++) {
     const m = await routeMap(d, H);
-    if (m && m.box.y0 >= H * 0.25 && m.box.y1 <= H * 0.9) return m;
+    if (m && m.box.y0 >= H * top && m.box.y1 <= H * 0.9) return m;
     d.sh(`input swipe ${x} ${Math.round(H * 0.7)} ${x} ${Math.round(H * 0.45)} 450`);
     await d.sleep(600);   // poll interval: the drag's own settle
   }

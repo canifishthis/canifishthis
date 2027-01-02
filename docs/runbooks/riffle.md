@@ -17,6 +17,7 @@ Files, all in the bucket's `private/feeds/riffle/`, never served:
 | `state.npz` (1.3 MB) | snow, soil and the last 98 days of flow, two days behind; each run starts from it and replaces it last |
 | `latest.json` | the newest forecast (`riffle-run/1`): nine days per gauge, with `from` and `to`, between which 8 of 10 days come out, and `ice` where the gauge likely stands in ice (then the forecast is of the real flow, often far under the reading) |
 | `runs/<day>.json` | the day's first forecast (weather of 06 UTC), held against the river two days on. `<day>` is the last whole day before it |
+| `west/<day>.json` (0.13 MB) | (T2202) for a later test, read by nothing: Canada's 1 km rain forecast per river beside the 2.5 km one, and the day's first forecast told again with each (`west.py`) |
 | `runs/<day>T<hour>.json` | the later ones, by the hour of their weather: 12, 18 and 00 (the evening after) |
 
 ## Turning it on (the owner, staging)
@@ -83,6 +84,8 @@ The workflow refuses production until all of this is done, and the production wo
 - **The step "the gauges below dams" is red:** nothing was kept, and the last forecast stays. Its message names what is wrong with `gauges.json` or with RIFFLE's file.
 - **"RIFFLE ran without …"** (told once a month for each): a stand-in was used. `hrdps` is Canada's 2.5 km forecast (then the U.S. one alone), `final rain <day>` the
   final rain analysis (then the early one), `temperature <day>` a U.S. analysis (then the forecast 6 hours before it). Any other missing input stops the run.
+- **The run is red at "1 km forecast":** RIFFLE and the clarity are kept, only that day's 1 km rain is not. It is an experimental forecast: a day missed now and then is fine.
+  For good: take the two steps out of the workflow, with `west.py`.
 - **"RIFFLE ran without dam"** (T2183): the step that warns of releases failed. Gauges below dams still say that they are below one, with no warning and no range.
   The chance behind a warning is only in the private file, never in what an app reads: many releases come on days called quiet, so a low one is not "no rise".
 - **A river's high-water line, the model or the list of gauges changed:** a new bundle, and a state made with it. Never one without the other: the run refuses a state

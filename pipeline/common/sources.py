@@ -943,6 +943,8 @@ _D = (
     # ---- our own river forecast and clarity (T2174, T2177, T2190): read by their GitHub job, or learned from ----
     Dataset("eccc_weather", LIVE, "https://dd.weather.gc.ca", "ECCC-Data", "eccc", ("own_models",), "own_models",
             shows=("what our river forecast and river clarity learned from",)),
+    Dataset("eccc_weather_1km", LIVE, "https://dd.alpha.weather.gc.ca", "ECCC-Data", "eccc", ("own_models",), "own_models", in_app=False,
+            shows=("nothing yet: kept beside our river forecast for a later test",)),
     Dataset("eccc_rain", LIVE, "https://api.weather.gc.ca/collections/weather:rdpa:10km", "ECCC-Data", "eccc",
             ("own_models",), "own_models", in_app=False, shows=("the rain that fell, for our river forecast and clarity",)),
     Dataset("noaa_gfs", LIVE, "https://noaa-gfs-bdp-pds.s3.amazonaws.com", "US-Open-Data", "noaa", ("own_models",),

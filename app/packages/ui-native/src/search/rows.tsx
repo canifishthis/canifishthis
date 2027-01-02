@@ -1,10 +1,10 @@
 /** The rows search's sheet draws (`sheetRows`), from what the reader picked and what search answered. Pure (a .tsx so the
  * T60 copy scan reads its words with the sheet's). */
-import { POINT_WORDS, RECENT_MAX, SEARCH_BAR, SEARCH_FIND, nearCount, watersNear, type PointResult } from "@app/core";
+import { lakeGroupWords, nameKey, POINT_WORDS, RECENT_MAX, SEARCH_BAR, SEARCH_FIND, nearCount, watersNear, type PointResult } from "@app/core";
 import type { ItemId, NameHit, NearHit, PlaceHit } from "@app/data";
 import type { StreamPlace } from "@app/data/regs/place";
 import type { FromTown } from "@app/ui/searchPart";
-import { resultGroups, type CutHit, type GaugeHit, type SearchPick, type SearchSession } from "@app/ui";
+import { isSelected, resultGroups, type CutHit, type GaugeHit, type SearchPick, type SearchSession, type SearchTarget } from "@app/ui";
 
 export type Row =
   | { t: "head"; key: string; label: string; right?: string; back?: boolean; place?: boolean;
@@ -14,7 +14,13 @@ export type Row =
   /** (T1482) the point the search text reads as */
   | { t: "point"; key: string; point: PointResult }
   /** (T1425) `same`: the water's shared-name line, where another water has its name (null: none, or not read yet) */
-  | { t: "water"; key: string; hit: NameHit; dup: boolean; same: string | null }
+  | { t: "water"; key: string; hit: NameHit; dup: boolean; same: string | null;
+      /** (T2200) a group of lakes as one row: all of them, the biggest (`hit`) first, and the group's words */
+      lakes?: readonly NameHit[]; words?: { sub: string; spoken: string };
+      /** (T2200) one lake listed under its group */
+      under?: boolean }
+  /** (T2200) the line under a picked group that lists its lakes */
+  | { t: "lakes"; key: string; item: ItemId; name: string; n: number }
   /** (T927) a boundary place on a water: where its rules change */
   | { t: "cut"; key: string; cut: CutHit }
   | { t: "near"; key: string; near: NearHit }
@@ -31,6 +37,9 @@ export type Row =
    *  searches it again (owner 2026-11-14: "recent searchs take up a huge amount") */
   | { t: "recents"; key: string; list: readonly string[] };
 
+/** What a tap on a water's row picks: the water, or (T2200) its whole group. */
+export const waterTarget = (r: Extract<Row, { t: "water" }>): SearchTarget =>
+  ({ kind: "water", item: r.hit.item, name: r.hit.name, ...(r.lakes ? { lakes: r.lakes.map((l) => l.item) } : null) });
 /** more waters than this push the gauges above them */
 const FEW_WATERS = 6;
 
@@ -62,7 +71,7 @@ export function sheetRows(pick: SearchPick, s: SearchSession, recents: readonly 
       rows.push({ t: "head", key: "gh", label: SEARCH_FIND.gaugesHead(s.gauges.length) });
       for (const g of s.gauges) rows.push({ t: "gauge", key: `g:${g.station}`, gauge: g });
     };
-    for (const g of resultGroups(s.results, pick.allPlaces)) {
+    for (const g of resultGroups(s.results, pick.allPlaces, s.lakeGroups)) {
       if (g.kind === "places") {
         if (g.places.length) rows.push({ t: "head", key: "ph", label: g.title, right: g.note, place: true, band: true });
         for (const p of g.places) rows.push({ t: "place", key: `p:${p.place}`, place: p });
@@ -77,8 +86,20 @@ export function sheetRows(pick: SearchPick, s: SearchSession, recents: readonly 
         const many = g.waters.length > FEW_WATERS;
         if (many) gauges();
         rows.push({ t: "head", key: `wh:${g.title}`, label: g.title });
-        for (const w of g.waters) rows.push({ t: "water", key: `w:${w.hit.item}`, hit: w.hit, dup: w.dup,
-                                                same: s.sameNames?.get(w.hit.item) ?? null });
+        const same = (h: NameHit) => s.sameNames?.get(h.item) ?? null;
+        for (const w of g.waters) {
+          const row = { t: "water", key: `w:${w.hit.item}`, hit: w.hit, dup: w.dup, same: same(w.hit) } as const;
+          if (!w.lakes) { rows.push(row); continue; }
+          const others = g.waters.filter((o) => o !== w && nameKey(o.hit.name) === nameKey(w.hit.name)).map((o) => same(o.hit));
+          const group: Row = { ...row, key: `g:${w.hit.item}`, lakes: w.lakes, words: lakeGroupWords(w.lakes, row.same, others) };
+          rows.push(group);
+          // its lakes are listed once asked for, and while one of them is the pick: it may have been picked before the group was known
+          const one = pick.selected?.kind === "water" && !pick.selected.lakes ? pick.selected.item : null;
+          if (pick.openLakes === w.hit.item || w.lakes.some((h) => h.item === one))
+            for (const h of w.lakes) rows.push({ t: "water", key: `w:${h.item}`, hit: h, dup: true, same: same(h), under: true });
+          else if (isSelected(pick, waterTarget(group)))
+            rows.push({ t: "lakes", key: `lakes:${w.hit.item}`, item: w.hit.item, name: w.hit.name, n: w.lakes.length });
+        }
         if (!many) gauges();
       }
     }

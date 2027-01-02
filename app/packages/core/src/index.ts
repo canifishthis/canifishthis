@@ -60,6 +60,7 @@ export * from "./search";
 export * from "./searchGeometry";
 // (T247) the in-memory search index: typos, management units, regions, towns
 export * from "./searchIndex";
+export * from "./lakeGroups";
 export * from "./recentSearches";
 export * from "./near";
 export * from "./day";
