@@ -30,7 +30,6 @@ type ViewInstance = React.ComponentRef<typeof View>;
 /** one colour for each clarity step, clear to dirty. A day with no estimate is grey: no colour of its own to mistake for a step or for a flow band */
 export interface ClarityColours { readonly steps: Readonly<Record<ClarityStep, string>> }
 
-const STRIPE = { step: 9, width: 3.5 } as const;
 const BODY_WEB = { touchAction: "pan-y" } as const;
 const PAN_Y = { touchAction: "pan-y" } as const;
 /** how long a finger rests before its drag reads the chart and no longer scrolls the page (ms): the gauge chart's */
@@ -40,7 +39,6 @@ const useSvgId = (name: string) => `${name}${useId().replace(/[^a-zA-Z0-9]/g, ""
 const LABEL_W = 64;
 /** the room of a value's label over the line */
 const TAG_W = 168, PEAK_W = 84;
-const f1 = (n: number) => n.toFixed(1);
 const centred = (x: number) => ({ position: "absolute" as const, width: LABEL_W, left: x - LABEL_W / 2 });
 
 export function NextDaysChart({ vm, palette, quantity, unit, normal, said, clarity }: {
@@ -58,11 +56,6 @@ export function NextDaysChart({ vm, palette, quantity, unit, normal, said, clari
   const tone = (s: ClarityStep | null) => (clarity && s !== null ? clarity.steps[s] : palette.quiet);
   const filled = !!clarity && vm.fill.length > 0;
   const paint = filled ? `url(#${water})` : palette.faint;
-  const stripes = useMemo(() => {
-    const d: string[] = [];
-    for (let x = vm.now.x - plot.height; x < width; x += STRIPE.step) d.push(`M${f1(x)} ${base}L${f1(x + plot.height)} ${plot.y}h${STRIPE.width}L${f1(x + STRIPE.width)} ${base}Z`);
-    return d.join("");
-  }, [vm.now.x, plot.height, plot.y, width, base]);
   const value = (v: number) => `${figureIn(v, quantity)} ${unit}`;
   const scale = useScaleUpTo(LABEL_SCALE);
   const tag = (x: number, top: number, words: string, testID: string, wide = TAG_W, w = Math.min(wide * scale, width - vm.now.x - 6)) => (
@@ -95,7 +88,7 @@ export function NextDaysChart({ vm, palette, quantity, unit, normal, said, clari
         ) : vm.forecast && (
           <G testID="forecast-water" clipPath={`url(#${next})`}>
             <Rect x={plot.x} y={plot.y} width={plot.width} height={plot.height} fill={paint} opacity={filled ? 0.55 : 0.28} />
-            <Path d={stripes} fill={palette.card} opacity={0.6} />
+            <Path d={vm.stripes} fill={palette.card} opacity={0.6} />
           </G>
         )}
         {vm.limits.map((d, k) => <Path key={k} d={d} fill="none" stroke={palette.ink} strokeOpacity={k === 1 || k === 2 ? 0.3 : 0.14} {...CHART_STROKE.grid} />)}

@@ -45,8 +45,10 @@ export const t831Ios = {
         await ctx.until(() => d.hasId('water-back'), { ms: 30_000, what: 'the water page (water-back)' });
         await d.sleep(2500);
         ctx.flow('tap-id', { ID: 'water-view-conditions' });
-        await ctx.until(() => d.hasId('gauge-card'), { ms: 30_000, what: 'the Conditions view (gauge-card)' });
+        await ctx.until(() => d.hasId('river-page'), { ms: 30_000, what: 'the Conditions view (river-page)' });
         await d.sleep(4000);
+        // (T2196) the gauges and their map are under "What this is based on", closed when the page opens
+        ctx.flow('scroll-to-id', { ID: 'based-on' }); ctx.flow('tap-id', { ID: 'based-on' }); await d.sleep(1500);
         // the map under the chart: scroll in the left gutter (a drag ON the map pans it) until its frame is whole on screen
         // the screen in points is the hierarchy's root (the app's window: the first non-empty box at 0,0); the largest box is not: a scroll view's content
         // runs below the screen (the first run stopped with the map half off the bottom)

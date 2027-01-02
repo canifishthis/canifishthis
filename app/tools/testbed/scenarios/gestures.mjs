@@ -6,7 +6,7 @@
 //   node app/tools/testbed/run.mjs gestures       (GESTURE_WATER="Vedder River")
 import path from 'node:path';
 import { coldStart, toMap } from './common.mjs';
-import { fromTop, routeMap } from './route-scroll.mjs';
+import { fromTop, openBasis, routeMap } from './route-scroll.mjs';
 import { changed, readPng } from '../lib/png.mjs';
 import { find, screenNow, shown } from '../lib/screen.mjs';
 
@@ -125,7 +125,8 @@ export const gestures = {
       ctx.flow('tap-id', { ID: 'water-view-conditions' });
       await ctx.settle({ ms: 8000, frame: true });                            // the routes in before the map mounts
       // (T920) the route map sits under the chart: the page is scrolled until it is whole on screen
-      await ctx.until(() => ctx.hasId('gauge-card'), { ms: 30_000, what: 'the Conditions view (gauge-card)' });
+      await ctx.until(() => ctx.hasId('river-page'), { ms: 30_000, what: 'the Conditions view (river-page)' });
+      openBasis(ctx);
       await ctx.until(() => fromTop(ctx.device, size.h), { ms: 90_000, what: 'the route map (donor-route-map)' });
       await ctx.settle({ ms: 8000, frame: true });
       return drive(ctx, 'route', size, ts, async () => px((await routeMap(ctx.device, size.h))?.box));

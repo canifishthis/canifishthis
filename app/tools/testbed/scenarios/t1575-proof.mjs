@@ -38,7 +38,7 @@ export const t1575Proof = {
     for (const dir of ['above', 'below']) {
       await ctx.step(`Capilano River → Conditions → "Alert me" → ${dir} the reading now → Save`, async () => {
         await openWater(ctx, { q: 'Capilano River', row: '.*Region 2.*', view: 'conditions' });
-        await ctx.until(() => ctx.hasId('gauge-card'), { ms: 30_000, what: 'the Conditions view (gauge-card)' });
+        await ctx.until(() => ctx.hasId('river-page'), { ms: 30_000, what: 'the Conditions view (river-page)' });
         tap(d, await scrollTo(d, 'resource-id="alert-me-open"', { ...PANE_BAND, bottom: 1500 }));
         await ctx.until(() => ctx.hasId('alert-form'), { ms: 8000, what: 'the alert editor (alert-form)' });
         if (dir === 'below') tap(d, await scrollTo(d, 'resource-id="alert-form-below"', PANE_BAND));

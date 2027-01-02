@@ -43,8 +43,12 @@ export const smallLooks = {
     if (ONLY.includes('t728')) {
       await ctx.step('T728: Coquitlam River Conditions opens on Flow; Level picked in the card; the map keeps its own layer', async () => {
         await openWater(ctx, { q: 'Coquitlam River', row: '.* · Region 2 · MU 2-8.*', view: 'conditions' });
-        await ctx.until(() => ctx.hasId('gauge-card'), { ms: 30_000, what: 'the gauge card' });
+        await ctx.until(() => ctx.hasId('river-page'), { ms: 30_000, what: 'the Conditions page (river-page)' });
         await d.sleep(4000);
+        // (T2196) the Flow | Level switch is on the gauge's own page, in its detailed chart
+        ctx.flow('scroll-to-id', { ID: 'more-from-gauge' }); ctx.flow('tap-id', { ID: 'more-from-gauge' }); await d.sleep(3000);
+        ctx.flow('scroll-to-id', { ID: 'gauge-detailed' }); ctx.flow('tap-id', { ID: 'gauge-detailed' }); await d.sleep(3000);
+        ctx.flow('scroll-to-id', { ID: 'chart-quantity' }); await d.sleep(1000);
         const strip = find(await look(d), 'resource-id="chart-quantity"');
         if (!strip) throw new Error('no Flow / Level control (chart-quantity) on the card');
         const before = shot('T728-1-card-opens');

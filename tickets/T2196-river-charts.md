@@ -10,10 +10,9 @@ Release: this release
 Affects: both apps
 
 ## Owner
-Picked on cards, 2027-01-01 and 2027-01-02, with real screenshots: chart "Chart 3: filled with the water's clarity"; past year "I think we need normal band plus edge
-bands."; creek days "Days 1: rows"; gauge page "Keep it, page 2: numbers first"; dams "B: warning and a wide range"; range "Yes, line with a range"; style "D: square, hard
-shadow" (in place of "B: a step closer"); clear water "A: empty drop, dash for not known"; the forecast's choice "C: compare the days"; map beside the page "New: flow colours".
-Words: "Yes, use them all", and "Yes, use that line" for "COFFEE has no forecast here."
+- [x] 2027-01-02 — Picked on cards, 2027-01-01 and 2027-01-02, with real screenshots: chart "Chart 3: filled with the water's clarity"; past year "I think we need normal band plus edge
+  bands."; creek days "Days 1: rows"; gauge page "Keep it, page 2: numbers first"; dams "B: warning and a wide range"; range "Yes, line with a range"; style "D: square, hard
+  shadow" (in place of "B: a step closer"); clear water "A: empty drop, dash for not known"; the forecast's choice "C: compare the days"; map beside the page "New: flow colours". Words: "Yes, use them all", and "Yes, use that line" for "COFFEE has no forecast here."
 
 ## What changes
 - **One head** on the river, the creek and the gauge page: the word, its numbers, the clarity's drop, a bar from low to high, what is coming, and the dam.

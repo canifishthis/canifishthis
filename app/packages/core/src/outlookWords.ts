@@ -4,13 +4,12 @@
  * until these pages are approved.
  */
 import { MONTHS } from "./calendar.generated";
-import type { Standing } from "./flow";
+import { MONTHS as FULL_MONTHS, type Standing } from "./flow";
 import { bandShort } from "./standing";
 import type { ClarityStep } from "./riverClarity";
 
 const lower = (s: Standing): string => (bandShort(s) ?? "").toLowerCase();
 /** "early January": a normal range belongs to a time of year, so the page names it */
-const FULL_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"] as const;
 export function partOfMonth(day: string): string {
   const [, m, d] = day.split("-").map(Number) as [number, number, number];
   return `${d <= 10 ? "early" : d <= 20 ? "mid" : "late"} ${FULL_MONTHS[m - 1]}`;

@@ -6,18 +6,16 @@ export const STATE = `(() => {
   const q = (id) => document.querySelector('[data-testid=' + id + ']');
   const vis = (e) => !!e && e.getBoundingClientRect().width > 0;
   const sal = [...document.querySelectorAll('*')].filter((x) => x.children.length === 0 && /^salmon \\(dfo\\)$/i.test(x.textContent.trim())).pop();
-  const pressed = (id) => { const e = q(id); return !!e && ['aria-pressed', 'aria-checked', 'aria-selected'].some((a) => e.getAttribute(a) === 'true'); };
   const leaf = (re) => [...document.querySelectorAll('*')].find((x) => x.children.length === 0 && re.test(x.textContent.trim()) && x.getBoundingClientRect().width > 0);
   const inView = (e) => { if (!e) return false; const r = e.getBoundingClientRect(), sc = q('regs-scroll')?.getBoundingClientRect(); return r.top >= (sc ? sc.top - 1 : 0) && r.bottom <= window.innerHeight + 1; };
   const stripR = q('keep-strip')?.getBoundingClientRect(), scR = q('regs-scroll')?.getBoundingClientRect();
   return { text: document.body.innerText,
     tableHeadInView: inView(leaf(/^Keep \\d+ trout and char today/)), tableRowsInView: ['Brook trout', 'Brown trout'].filter((n) => inView(leaf(new RegExp('^' + n)))),
     stripInView: !!stripR && !!scR && stripR.bottom > scR.top && stripR.top < window.innerHeight, ids: [...new Set([...document.querySelectorAll('[data-testid]')].map((e) => e.dataset.testid))],
-    vis: Object.fromEntries(['map-day', 'keep-strip', 'keep-trout', 'salmon-block', 'gauge-card', 'water-map-step-up', 'water-title', 'chart-model-CLEVER'].map((id) => [id, vis(q(id))])),
+    vis: Object.fromEntries(['map-day', 'keep-strip', 'keep-trout', 'salmon-block', 'water-now', 'next-days-chart', 'next-days-look', 'water-map-step-up', 'water-title'].map((id) => [id, vis(q(id))])),
     keepTop: q('keep-strip')?.getBoundingClientRect().top ?? null, salmonHeadTop: sal?.getBoundingClientRect().top ?? null, salmonBlockTop: q('salmon-block')?.getBoundingClientRect().top ?? null,
-    clever: pressed('chart-model-CLEVER'), canvas: !!document.querySelector('canvas.maplibregl-canvas'), scale: document.querySelector('.maplibregl-ctrl-scale')?.textContent.replace(/\\s+/g, ' ').trim() ?? null,
-    waterTitle: q('water-title')?.innerText.trim() ?? '',
-    modelsOff: ['CLEVER', 'COFFEE', 'ELF'].filter((m) => q('chart-model-' + m)?.getAttribute('aria-checked') === 'false') }; })()`;
+    canvas: !!document.querySelector('canvas.maplibregl-canvas'), scale: document.querySelector('.maplibregl-ctrl-scale')?.textContent.replace(/\\s+/g, ' ').trim() ?? null,
+    waterTitle: q('water-title')?.innerText.trim() ?? '' }; })()`;
 
 const BAD = /still loading|slow connection|something went wrong|couldn.t load|could not load|no data to show/i;
 const need = (cond, msg) => (cond ? [] : [msg]);
@@ -40,7 +38,8 @@ export const CHECKS = {
   '19-regs-salmon': (s) => [...need(s.salmonHeadTop !== null, 'no "Salmon (DFO)" block on the Vedder'), ...need(s.keepTop !== null, 'no game-fish calendar on the page'),
     ...need(s.salmonHeadTop !== null && s.keepTop !== null && s.salmonHeadTop < s.keepTop, `salmon is not above the game-fish calendar (salmon top ${s.salmonHeadTop}, game fish top ${s.keepTop}): the site serving the shots predates 0cba57a73`),
     ...need(/Open|Closed/.test(s.text), 'no open/closed answer on the page')],
-  '11-cond-chart': (s) => [...need(s.vis['gauge-card'], 'no gauge card'), ...need(!(s.modelsOff ?? []).length, `forecast models left off on the chart: ${(s.modelsOff ?? []).join(', ')}`), ...need(s.clever, 'the CLEVER forecast is not switched on the chart (no forecast series; off season or feed empty)'),
+  // (T2196) the chart's look switch is there only where a forecast is drawn
+  '11-cond-chart': (s) => [...need(s.vis['water-now'] && s.vis['next-days-chart'], 'no chart of the next days'), ...need(s.vis['next-days-look'], 'no forecast on the chart (off season or feed empty)'),
     ...need(/\d+(\.\d+)?\s*\n?\s*m³\/s/.test(s.text) || /m³\/s/.test(s.text), 'no flow reading on the card')],
   // RETIRED (T1189): no Change control exists to shoot any more (`play-shots.mjs` refuses the scene); this judge stays until the owner re-shoots or drops the scene
   '12-cond-change': (s, facts = {}) => [...need(s.scale === '20 km', `map scale ${s.scale}, not 20 km`), ...need(/reaches coloured/.test(s.text), 'no coloured reaches (watershed days not loaded)'), ...need(s.ids.includes('map-horizons-change'), 'no Change control on the map'),

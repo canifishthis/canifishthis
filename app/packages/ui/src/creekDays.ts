@@ -3,7 +3,7 @@
  * A WATER WITH NO GAUGE OF ITS OWN: the likely word for now and each of the next days, what else it could be, and the gauge that says most about
  * it. The words come from the panel's own answers (`usePanelAsk`, the map's colours), so the page and the map agree. No number is made up here.
  */
-import { aboutKm, BAND_SHORT_ORDER, donorCounted, interval, localDate, metresApart, now as clockNow, standing, type ClarityStep, type Standing } from "@app/core";
+import { aboutKm, BAND_SHORT_ORDER, donorCounted, donorState, interval, localDate, metresApart, now as clockNow, standing, type ClarityStep, type Standing } from "@app/core";
 import type { DonorRow, PanelAnswer, SectionId, WaterSource } from "@app/data";
 import { alongKm } from "./panel/donor";
 import type { PanelFeed } from "./panel/feed";
@@ -90,7 +90,7 @@ export function useGaugesOnWater(source: WaterSource, feed: PanelFeed | undefine
 const NONE: readonly GaugeOnWater[] = [];
 
 function bestDonor(rows: readonly DonorRow[], here: { lat: number; lon: number } | null): { gauge: BestGauge; km: number } | null {
-  const on = rows.filter((r) => donorCounted(r) && r.percentile !== null);
+  const on = rows.filter((r) => donorCounted(r) && donorState(r).kind === "reads");
   const system = on.filter((r) => r.near === undefined), from = system.length ? system : on;
   const r = from.reduce<DonorRow | null>((m, x) => (!m || x.weight > m.weight ? x : m), null);
   if (!r) return null;

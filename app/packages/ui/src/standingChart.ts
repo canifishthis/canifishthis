@@ -55,6 +55,8 @@ export interface RangeAhead {
 }
 
 export interface NextDays {
+  /** the slanted stripes over the days ahead */
+  readonly stripes: string;
   readonly width: number; readonly height: number; readonly plot: Plot;
   /** the five ranges as the first day on the chart has them, for their names at the side */
   readonly rows: readonly StandingRow[];
@@ -105,6 +107,12 @@ interface Pt { readonly t: number; readonly v: number }
 const SIDE = 84;
 
 const f1 = (n: number) => n.toFixed(1);
+const STRIPE = { step: 9, width: 3.5 } as const;
+function stripesOver(p: Plot, from: number, to: number): string {
+  const base = p.y + p.height, d: string[] = [];
+  for (let x = from - p.height; x < to; x += STRIPE.step) d.push(`M${f1(x)} ${base}L${f1(x + p.height)} ${p.y}h${STRIPE.width}L${f1(x + STRIPE.width)} ${base}Z`);
+  return d.join("");
+}
 const pathOf = (pts: readonly (readonly [number, number])[]) => pts.map(([x, y], i) => `${i ? "L" : "M"}${f1(x)} ${f1(y)}`).join("");
 const areaOf = (pts: readonly (readonly [number, number])[], base: number) =>
   (pts.length < 2 ? "" : `${pathOf(pts)}L${f1(pts[pts.length - 1]![0])} ${f1(base)}L${f1(pts[0]![0])} ${f1(base)}Z`);
@@ -226,6 +234,7 @@ export function buildNextDays(i: NextDaysInput): NextDays | null {
     range: fan.length ? rangeAhead(fan, newest, x, y) : null,
     midnights: mids.map(x),
     now: { x: x(newest.t), y: y(newest.v) },
+    stripes: stripesOver(plot, x(newest.t), i.width),
     peak: peakAt ? { x: peakAt[0], y: peakAt[1], value: peak!.v, top: fan.length ? topAt(peak!.t, newest, fan, y) : peakAt[1] } : null,
     days, clarityRuns, fill,
   };

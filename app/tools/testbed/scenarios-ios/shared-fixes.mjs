@@ -124,7 +124,8 @@ export const sharedFixesIos = {
           await ctx.until(() => has(ctx, 'water-back'), { ms: 20_000, what: 'the Vedder River page' });
           if (has(ctx, 'water-view-conditions')) ctx.flow('tap-id', { ID: 'water-view-conditions' });
           await sleep(3000);
-          try { ctx.flow('scroll-to', { TEXT: 'Level' }); } catch { /* said below */ }
+          // (T2196) the switch is on the gauge's own page, in its detailed chart
+          try { for (const ID of ['more-from-gauge', 'gauge-detailed']) { ctx.flow('scroll-to-id', { ID }); ctx.flow('tap-id', { ID }); await sleep(2500); } ctx.flow('scroll-to-id', { ID: 'chart-quantity' }); } catch { /* said below */ }
           await sleep(1000);
           shot('t728-card-level');
           if (!has(ctx, 'chart-quantity')) { await pageBack(ctx); ctx.skip('no Flow / Level chart (chart-quantity) on the card, scrolled'); }
