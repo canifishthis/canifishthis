@@ -1,10 +1,10 @@
 # T2217 — The Facts page's map is lower on a small phone
 
-Status: DONE (aa68f315e) — PR 1644
+Status: PARTIAL (ef3c090c8, aa68f315e) — PR 1644; owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2217 | The Facts page's map is lower on a small phone | DONE | ef3c090c8, aa68f315e | |
+| T2217 | The Facts page's map is lower on a small phone | PARTIAL | ef3c090c8, aa68f315e | The new find under Owner: a yes or no |
 
 Release: this release
 Affects: both apps
