@@ -13,9 +13,11 @@ Source: the screens audit of 2027-01-02, card `hunt3-screens-only-rising`.
 
 ## Owner
 - [x] 2027-01-02 — "Yes rivers keep color after flood", on: "after you press \"rivers rise a lot\", rivers lose their colour on the days after their peak, which looks like \"No forecast\". Should they keep their colour on every day?"
+- [x] 2027-01-02 — on the card "Choose how the forecast list shows its days with large text": "A: text stops growing" (the last part of `hunt3-screens-own-forecast`, T2213)
 
 ## What changed
 - A press on "4 rivers rise a lot, most Wed" remembers the gauges it picked. Their rivers stay in colour on every day until the cross is pressed, or until none of them is in view. Before, each
   day asked anew which rivers still had their change ahead: on Vancouver Island 52 rivers in colour at the press, 2 on Thursday.
 - While picked, the line counts the rivers in colour on every day and keeps its cross, since it is the only way back. The arrows under the days are of what is still ahead.
 - A river with an arrow is always in colour, also one that was not among those picked (picked on Friday, then back to Now).
+- **The forecast list with large text:** the names and the days' letters stop growing at 1.3 times, the size that labels stop at everywhere, so the seven days keep their room.
