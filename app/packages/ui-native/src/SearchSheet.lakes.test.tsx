@@ -63,6 +63,18 @@ describe("(T2200) a group of lakes in the sheet", () => {
     const closed = { selected: { ...pick.selected, lakes: ["wbk:2", "wbk:3", "wbk:1"] }, town: null } as unknown as SearchPick;
     expect(keyStops(sheetRows(closed, session()), closed)).toEqual(["g:wbk:2", "go:g:wbk:2", "lakes:wbk:2", "w:wbk:4"]);
   });
+  it("a lake picked before its group was known stays picked, with its Open, among the group's lakes", () => {
+    const pick = { selected: { kind: "water", item: "wbk:3", name: "Jennings Lakes" }, town: null } as unknown as SearchPick, rows = sheetRows(pick, session());
+    expect(keyStops(rows, pick)).toEqual(["g:wbk:2", "w:wbk:2", "w:wbk:3", "go:w:wbk:3", "w:wbk:1", "w:wbk:4"]);
+  });
+  it("the list is the same one as a group is picked and opened, so it does not go back to its top", () => {
+    render(<Sheet />);
+    const list = screen.getByTestId("search-list");
+    press(/^Show Jennings Lakes, 3 lakes/);
+    fireEvent.click(screen.getByTestId("search-all-lakes"));
+    press(/^Show Jennings Lakes, 36 ha/);
+    expect(screen.getByTestId("search-list")).toBe(list);
+  });
   it("no group known: every lake has its row", () => {
     const g = resultGroups({ waters: LAKES as never, places: [] })[0]!;
     expect(g.kind === "waters" && [g.title, g.waters.length]).toEqual(["4 named waters", 4]);

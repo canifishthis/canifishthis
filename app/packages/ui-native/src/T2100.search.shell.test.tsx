@@ -185,3 +185,22 @@ describe("(T2100) the arrow keys", () => {
     expect(stops.map((s) => leavesSearch(stops, s))).toEqual([false, true, true, false]);
   });
 });
+
+describe("(T2200) lakes of one name in the real Shell", () => {
+  it("are one row once the map's colouring has said the same of them: the Shell hands search what it read", async () => {
+    const twin = (await fixture.searchIndex()).waters[0]!, two = ["wbk:91", "wbk:92"].map((item) => ({ ...twin, item: item as ItemId, name: "Twin Lakes", kind: "lake" as const }));
+    const source: WaterSource = { ...fixture, searchIndex: async () => ({ ...await fixture.searchIndex(), waters: two }),
+      itemPoints: async () => new Map(two.map((w, i) => [w.item, [-122, 49 + i * 0.001] as const])) as never,
+      lakeRules: async (items) => new Map(items.map((i) => [i, { sections: [1], rules: "r" }])) };
+    render(<GestureHandlerRootView>
+      <Shell source={source} loader={oneChain()} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
+             tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={{ ...HOME, tab: "map" }} systemBack={() => ({ sync: () => {}, dispose: () => {} })}
+             status={{ key: "t", load: async () => ({ codeOn: () => "base", waterCodeOn: () => "base", profileCodeOn: () => "base", profileOf: () => null, access: null }) } as never}
+             feed={{ index: async () => ({ fetchedAt: new Date().toISOString(), stations: {} }) } as never} spots={[]} onSaveSpot={async () => {}} />
+    </GestureHandlerRootView>);
+    act(() => { fireEvent.focus(field()); });
+    fireEvent.change(field(), { target: { value: "Twin Lakes" } });
+    await waitFor(() => expect(screen.getAllByTestId("hit-name").map((n) => n.textContent)).toEqual(["Twin Lakes"]), { timeout: 15_000 });
+    expect(screen.getByRole("button", { name: /^Show Twin Lakes, 2 lakes/ })).toBeTruthy();
+  }, 20_000);
+});

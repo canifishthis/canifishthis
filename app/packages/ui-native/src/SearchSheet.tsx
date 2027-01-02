@@ -60,7 +60,7 @@ import { SheetRow } from "./search/SheetRow";
 import { hitProps, MIN_HIT } from "./regs/hit";
 import { CoachScrollContext, useCoachScroller } from "./coachScroll";
 import { pickedRow, stopRow } from "./search/keys";
-import { resultsProps, revealStop } from "./search/listKeys";
+import { resultsProps, revealStop, stopTop } from "./search/listKeys";
 import { useKeyboardTop } from "./keyboardTop";
 import { footRoom } from "./guideLayout";
 import { windowRect } from "./windowRect";
@@ -93,6 +93,8 @@ const FOUND_MS = 800;
 export const SHEET_MS = 240;
 /** (T2100) A tap on the same place this soon after a pick is the second tap of a quick "tap twice", wherever the row has moved to, ms. */
 export const SECOND_TAP_MS = 400;
+/** (T2200) When the scroll to the picked row is made again, ms after the pick. */
+const SETTLE_MS = [60, 200, 400];
 
 export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWater, onOpenPlace, onAddSpot, onClose, statusIndex, source, salmon = null, salmonView = false, day = null, total, recents = [], onRecent, onClearRecents, active = null }: {
   /** Search is open (route `search`). Closed: the sheet slides (or fades) away and its rows go. */
@@ -246,26 +248,36 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
   // The list keeps where each row WAS drawn, and a row that only moved is not measured again (web): the picked row then stopped behind the
   // count line. A list whose rows moved is a new list, from its top; one with rows added at its end is not (nor for a head that counts them).
   const drawn = useRef<{ keys: readonly string[]; n: number }>({ keys: [], n: 0 });
-  const keys = useMemo(() => rows.map((r) => r.key), [rows]);
+  const keys = useMemo(() => rows.map((r) => r.key), [rows]), wasUnder = useRef<ReadonlySet<string>>(new Set());
   if (drawn.current.keys !== keys) {
-    // (T2200) beside the map the list stays where it is as a group opens: only a half list goes to the picked row
-    const rowsUnder = new Set(low ? [] : rows.flatMap((r) => (r.t === "water" && r.under ? [r.key] : [])));
-    const plainKeys = (ks: readonly string[]) => (low ? ks : ks.filter((k) => !k.startsWith("lakes:") && !rowsUnder.has(k)));
+    // (T2200) a group that opens or closes is the same list, which stays where it is
+    const lakesUnder = new Set(rows.flatMap((r) => (r.t === "water" && r.under ? [r.key] : [])));
+    const plainKeys = (ks: readonly string[]) => ks.filter((k) => !k.startsWith("lakes:") && !lakesUnder.has(k) && !wasUnder.current.has(k));
     const now = plainKeys(keys), moved = plainKeys(drawn.current.keys).some((k, i) => k !== now[i] && !k.startsWith("wh:"));
     if (moved) listTop.current = 0;
     drawn.current = { keys, n: drawn.current.n + (moved ? 1 : 0) };
+    wasUnder.current = lakesUnder;
   }
   const pickedKey = picked >= 0 ? rows[picked]!.key : null;
   const pickedAt = useRef(picked);
   pickedAt.current = picked;
   // (T2200) a new list starts from its top, so it goes to the picked row too; one of a group's lakes picked in the half list was pressed in view: it stays
-  const stood = useRef<{ low: boolean; n: number }>({ low: false, n: 0 }), listNo = drawn.current.n;
+  const stood = useRef<{ low: boolean; n: number }>({ low: false, n: 0 }), listNo = drawn.current.n, goes = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const stay = useCallback(() => { goes.current.forEach(clearTimeout); goes.current = []; }, []);
   useEffect(() => {
     const was = stood.current, row = rowsNow.current[pickedAt.current];
     stood.current = { low, n: listNo };
     if (pickedKey === null || !low || (row?.t === "water" && row.under && was.low && was.n === listNo)) return;
-    list.current?.scrollToIndex({ index: pickedAt.current, viewPosition: 0, animated: false });
-  }, [pickedKey, low, listNo]);
+    const go = () => {
+      const offset = stopTop(pickedKey);
+      if (offset !== null) list.current?.scrollToOffset({ offset, animated: false });
+      else if (pickedAt.current >= 0) list.current?.scrollToIndex({ index: pickedAt.current, viewPosition: 0, animated: false });
+    };
+    go();
+    // and again once the rows are measured: a new list knows no row yet, and a phone hears late that one moved. A finger on the list ends it
+    goes.current = SETTLE_MS.map((ms) => setTimeout(go, ms));
+    return stay;
+  }, [pickedKey, low, listNo, stay]);
   /*
    * (T2100, owner 2026-12-28 "B: Tap twice") TWO QUICK TAPS. The pick lowers the sheet and moves its row to the top, so the second tap of a
    * quick pair landed on another water's row, or on the map, and opened that one. For a moment after a pick a finger's width round the tap
@@ -365,6 +377,7 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
                 // the list's own scroll runs beside the pull (neither cancels the other); `bounces` off: at the top a
                 // downward pull moves the sheet, not an iOS overscroll of the list
                 simultaneousWith={listPull} bounces={false} scrollEventThrottle={16}
+                onScrollBeginDrag={stay}
                 onScroll={(e) => { listTop.current = e.nativeEvent.contentOffset.y; coach.track(listTop.current); }}
                 // at half the sheet's lower part is below the screen's edge: the list ends where the screen does
                 contentContainerStyle={{ paddingBottom: low ? drop - short : keyboardRoom }}

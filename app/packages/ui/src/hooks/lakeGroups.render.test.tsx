@@ -23,6 +23,11 @@ const read = (source: WaterSource, waters: readonly NameHit[], map = KNOWN) => r
   useLakeGroups(source, p.waters, true, p.map), { initialProps: { map, waters } });
 
 describe("(T2200) useLakeGroups", () => {
+  it("the rules are read with the regions of every lake of the cluster, found by this query or not", async () => {
+    const all = ["a", "b", "c"].map((i) => lake(i)), far = { ...all[2]!, regions: ["3"] } as NameHit, source = sourceOf([all[0]!, all[1]!, far], { a: "1", b: "1" });
+    read(source, all.slice(0, 2));
+    await waitFor(() => expect(source.lakeRules.mock.calls[0]?.[1]).toEqual(["6", "3"]));
+  });
   const four = ["a", "b", "c", "d"].map((i) => lake(i));
   it("lakes of the same rules are one group; one with other rules, and one the release says nothing of, are not in it", async () => {
     const source = sourceOf(four, { a: "1", b: "1", c: "2" });

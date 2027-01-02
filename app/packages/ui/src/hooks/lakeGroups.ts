@@ -9,13 +9,17 @@ import { idOfSource, searchIndexOf } from "./water";
 export interface MapAnswers { readonly index: StatusIndex | null; readonly salmon: SalmonFacts | null }
 
 type Cluster = readonly string[];
-const NEAR = loadOnceFor<WaterSource, ReadonlyMap<string, Cluster>>();
+interface Near { readonly of: ReadonlyMap<string, Cluster>; readonly regions: ReadonlyMap<string, readonly string[]> }
+const NEAR = loadOnceFor<WaterSource, Near>();
 /** Every lake with a neighbour of its name, once per source. */
-const nearLakesOf = (source: WaterSource) => NEAR.get(source, async () =>
-  runSliced(nearLakesSteps((await searchIndexOf(source)).waters, await source.itemPoints()), SEARCH_SLICE_MS));
+const nearLakesOf = (source: WaterSource) => NEAR.get(source, async () => {
+  const { waters } = await searchIndexOf(source), of = await runSliced(nearLakesSteps(waters, await source.itemPoints()), SEARCH_SLICE_MS);
+  return { of, regions: new Map(waters.flatMap((w) => (of.has(w.item) ? [[w.item, w.regions] as const] : []))) };
+});
 
-/** A query that finds more groups than this is a word half typed ("la"), no lake's name: their rules are not read, and each lake keeps its row. */
-export const MOST_GROUPS = 12;
+/** A query that finds more groups than this is a word half typed ("la"), no lake's name ("twin lake" finds the most, 13; the release test counts):
+ *  their rules are not read, and each lake keeps its row. */
+export const MOST_GROUPS = 16;
 
 /** The rules read so far, by cluster: the next letter typed finds them in its first render. */
 const READ = new WeakMap<WaterSource, Map<Cluster, ReadonlyMap<string, LakeRules>>>();
@@ -26,13 +30,13 @@ export function useLakeGroups(source: WaterSource, waters: readonly NameHit[], o
   const near = useAsync(() => nearLakesOf(source), `near-lakes:${idOfSource(source)}`, open).value;
   const clusters = useMemo(() => {
     const seen = new Map<Cluster, NameHit[]>();
-    for (const w of waters) { const c = near?.get(w.item); if (c) (seen.get(c) ?? seen.set(c, []).get(c)!).push(w); }
+    for (const w of waters) { const c = near?.of.get(w.item); if (c) (seen.get(c) ?? seen.set(c, []).get(c)!).push(w); }
     const two = [...seen].filter(([, found]) => found.length > 1);
     return two.length > MOST_GROUPS ? [] : two;
   }, [near, waters]);
   const rules = useAsync(async () => {
     const had = readOf(source);
-    for (const [c, found] of clusters) if (!had.has(c)) had.set(c, await source.lakeRules(c, [...new Set(found.flatMap((w) => w.regions ?? []))]));
+    for (const [c] of clusters) if (!had.has(c)) had.set(c, await source.lakeRules(c, [...new Set(c.flatMap((i) => near?.regions.get(i) ?? []))]));
     return true;
   }, `lake-rules:${idOfSource(source)}:${clusters.map(([c]) => c[0]).join()}`, open && clusters.length > 0);
   return useMemo(() => {

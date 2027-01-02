@@ -20,9 +20,11 @@ Source: the owner, 2027-01-02, on the 72 rows of Jennings Lakes: "for jennigns l
 - One row never hides a rule. Lakes are together only where the release gives them the same answer key and note, the same DFO salmon, the same year on the map and the same no-access land (`core/src/lakeGroups.ts` `lakeRulesKey`,
   `WaterSource.lakeRules`). Dina Lakes: one row for 14 lakes, one each for the two with their own rules. What is not read yet, or cannot be read, keeps every lake its row.
 - On staging's r-320ad7c78d1a: 1,150 lakes become 290 rows; 19 names have neighbours that differ, 4 of them in salmon alone (Banks, Coquihalla and Taquat Lakes, Crane Ponds).
-- A query that finds more than 12 such groups is a word half typed: nothing is read for it and its lakes keep their rows.
+- A query that finds more than 16 such groups is a word half typed: nothing is read for it and its lakes keep their rows.
 
 ## Limits
+- Private land, reserves and permit land are not compared: 28 of the 290 groups hold lakes that differ in them. No search row says them; each lake's own page does, but the group's Open goes to the biggest lake.
+- Ponds and marshes of one name read "N lakes" too.
 - Streams are not grouped. "Water near <town>" still lists each lake.
 - A notice during the season is not compared (no search row shows one): each lake's own page does.
 - On the website the first such search reads `regs-sid` and the region's salmon file; until they are in, the lakes show one by one.

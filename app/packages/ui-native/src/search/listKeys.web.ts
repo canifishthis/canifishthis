@@ -74,4 +74,8 @@ export function revealStop(stop: string): boolean {
   el.scrollIntoView?.({ block: "nearest" });
   return true;
 }
+export function stopTop(stop: string): number | null {
+  const el = document.getElementById(stopDomId(stop)), list = el?.closest<HTMLElement>('[data-testid="search-list"]');
+  return el && list?.clientHeight ? list.scrollTop + el.getBoundingClientRect().top - list.getBoundingClientRect().top : null;
+}
 export const LIST_KEYS = true;

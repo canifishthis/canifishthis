@@ -53,8 +53,9 @@ export function* nearLakesSteps(waters: readonly NearLake[], points: ReadonlyMap
 export interface LakeRules { readonly sections: readonly number[]; readonly rules: string }
 
 /**
- * Everything that decides what a lake's row and page say, as one key: the book's answer, its year on the map, no-access land, and DFO's salmon
- * answer (which also carries its closures of all fishing). Two lakes with one key read alike on every day. Null: not known.
+ * What decides a lake's rules, as one key: the book's answer, its year on the map, no-access land, and DFO's salmon answer (which also carries
+ * its closures of all fishing). Two lakes with one key have the same rules on every day. Not in it: private land, reserves and permits, which
+ * no search row says and each lake's own page does. Null: not known.
  */
 export function lakeRulesKey(lake: LakeRules | undefined, index: StatusIndex | null, facts: SalmonFacts | null): string | null {
   if (!lake?.sections.length || !index) return null;
@@ -91,7 +92,7 @@ export const LAKE_GROUP_WORDS = {
   lakes: (n: number) => `${n} lakes`,
   all: (n: number) => `Show all ${n} lakes`,
   /** the same aloud, where several groups may be listed */
-  allOf: (name: string, n: number) => `Show all ${n} ${name}`,
+  allOf: (name: string, n: number) => `Show all ${n} lakes, ${name}`,
 } as const;
 
 interface RowLake { readonly name: string; readonly areaHa: number | null; readonly regions?: readonly string[]; readonly mus?: readonly string[];
@@ -105,7 +106,7 @@ export function lakeGroupWords(lakes: readonly RowLake[], same: string | null, o
   const big = lakes[0]!, whole = (line: string) => line.replace(/(\d+\.\d+) km/, (_, km: string) => `${Math.round(Number(km))} km`);
   const where = same === null ? [areaPhrase(big.regions ?? [], []), wherePhrase(big.near)].filter(Boolean).join(" · ")
     : others.some((o) => o !== null && whole(o) === whole(same)) ? same : whole(same);
-  const mus = areaPhrase([], [...new Set(lakes.flatMap((l) => l.mus ?? []))]);
+  const mus = areaPhrase([], [...new Set(lakes.flatMap((l) => l.mus ?? []))].sort((a, b) => a.localeCompare(b, "en", { numeric: true })));
   const parts = [LAKE_GROUP_WORDS.lakes(lakes.length), where, mus].filter(Boolean);
   return { sub: parts.join(" · "), spoken: [big.name, ...parts].join(", ").replace(/ · /g, ", ") };
 }

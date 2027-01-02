@@ -583,7 +583,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 84. T2200, lakes of one name as one search result. BEFORE MERGE, a build of its branch's last commit on an Android phone or emulator and the iPhone simulator, on staging's data. Search "jennings lakes": one row,
     "72 lakes · Skeena · 126 km W of Lower Post · MU 6-25". Tap it: all the lakes are lit and in view, the row has Open, and under it "Show all 72 lakes". Press that: the lakes by size (897 ha, 36 ha, 31 ha), the list still at the group's row.
     Tap "36 ha": the map goes to that lake alone and the list does not jump; its Open opens it. Back, search again, tap the group twice quickly: the biggest lake opens. Scroll to the last of the 72 and tap it: it is lit and stays in view.
-    Search "dina lakes": three rows, one of them "14 lakes". Search "banks lakes" with the map on Salmon: two rows (14 and 3 lakes). With the largest text no word is cut. Say how long the 72 rows show before they become one (they should hardly be seen).
+    Search "moose lake" and then "twin lakes", and tap a "N lakes" row far down the list: that row moves to the top of the list with its Open and "Show all" in view, and the list never
+    jumps to its first row; then tap another such row lower down: the same. Search "dina lakes": three rows, one of them "14 lakes". Search "banks lakes" with the map on Salmon: two rows (14 and 3 lakes). With the largest text no word is cut. Say how long the 72 rows show before they become one (they should hardly be seen).
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

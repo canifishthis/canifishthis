@@ -22,8 +22,8 @@ describe("(T2200) which lakes lie together", () => {
 });
 
 describe("(T2200) a lake's answers as one key", () => {
-  const index = (profile: Record<number, number>, shut: number[] = []) => ({ profileOf: (s: number) => profile[s] ?? null,
-    access: { of: (s: number) => (shut.includes(s) ? [{ area: { tier: "no_access", name: "Range" }, share: 1 }] : []) } }) as unknown as StatusIndex;
+  const index = (profile: Record<number, number>, shut: number[] = [], share = 1, name = "Range") => ({ profileOf: (s: number) => profile[s] ?? null,
+    access: { of: (s: number) => (shut.includes(s) ? [{ area: { tier: "no_access", name }, share }] : []) } }) as unknown as StatusIndex;
   const salmon = (chain: Record<number, number>) => ({ chainOf: (s: number) => chain[s] ?? 0, payload: {} }) as unknown as SalmonFacts;
   const lake = (section: number, rules = "r") => ({ sections: [section], rules });
   const same = (a: Parameters<typeof lakeRulesKey>, b: Parameters<typeof lakeRulesKey>) => lakeRulesKey(...a) === lakeRulesKey(...b);
@@ -34,7 +34,14 @@ describe("(T2200) a lake's answers as one key", () => {
     expect(same([lake(1, "a"), index({}), null], [lake(2, "b"), index({}), null])).toBe(false);
     expect(same([lake(1), index({ 1: 4 }), null], [lake(2), index({ 1: 4 }), null])).toBe(false);
     expect(same([lake(1), index({}, [1]), null], [lake(2), index({}, [1]), null])).toBe(false);
+    const inside = (share: number, name: string) => [lake(1), index({}, [1], share, name), null] as const;
+    expect(same([...inside(1, "Range")], [...inside(0.2, "Range")])).toBe(false);              // mostly inside, or its edge
+    expect(same([...inside(1, "Range")], [...inside(1, "Watershed")])).toBe(false);
     expect(same([lake(1), index({}), salmon({ 1: 3 })], [lake(2), index({}), salmon({ 1: 3 })])).toBe(false);
+  });
+  it("a salmon place of one bank beside one lake alone keeps them apart", () => {
+    const bank = { chainOf: () => 0, payload: { p: { b: { bk: { 1: 1 } } }, unmapped: [{ chain: 0 }], chains: [{ l: ["b"] }] } } as unknown as SalmonFacts;
+    expect(same([lake(1), index({}), bank], [lake(2), index({}), bank])).toBe(false);
   });
   it("not known is null: no rules read, no stretches, no status index", () => {
     expect([lakeRulesKey(undefined, index({}), null), lakeRulesKey({ sections: [], rules: "r" }, index({}), null), lakeRulesKey(lake(1), null, null)]).toEqual([null, null, null]);
@@ -71,6 +78,6 @@ describe("(T2200) the words", () => {
     expect(lakeOfGroupWords(lake(null, { name: "Atlin", km: 7.9 }), null)).toEqual({ name: "Jennings Lakes", sub: "near Atlin · 8 km away", spoken: "Jennings Lakes, near Atlin, 8 km away" });
   });
   it("the lines that list them", () => {
-    expect([LAKE_GROUP_WORDS.all(72), LAKE_GROUP_WORDS.allOf("Jennings Lakes", 72)]).toEqual(["Show all 72 lakes", "Show all 72 Jennings Lakes"]);
+    expect([LAKE_GROUP_WORDS.all(72), LAKE_GROUP_WORDS.allOf("Jennings Lakes", 72)]).toEqual(["Show all 72 lakes", "Show all 72 lakes, Jennings Lakes"]);
   });
 });

@@ -79,7 +79,9 @@ export function sheetRows(pick: SearchPick, s: SearchSession, recents: readonly 
           const others = g.waters.filter((o) => o !== w && nameKey(o.hit.name) === nameKey(w.hit.name)).map((o) => same(o.hit));
           const group: Row = { ...row, key: `g:${w.hit.item}`, lakes: w.lakes, words: lakeGroupWords(w.lakes, row.same, others) };
           rows.push(group);
-          if (pick.openLakes === w.hit.item)
+          // its lakes are listed once asked for, and while one of them is the pick: it may have been picked before the group was known
+          const one = pick.selected?.kind === "water" && !pick.selected.lakes ? pick.selected.item : null;
+          if (pick.openLakes === w.hit.item || w.lakes.some((h) => h.item === one))
             for (const h of w.lakes) rows.push({ t: "water", key: `w:${h.item}`, hit: h, dup: true, same: same(h), under: true });
           else if (isSelected(pick, waterTarget(group)))
             rows.push({ t: "lakes", key: `lakes:${w.hit.item}`, item: w.hit.item, name: w.hit.name, n: w.lakes.length });

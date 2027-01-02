@@ -8,7 +8,7 @@ import type { Row } from "../db";
 const BLOCK = 4096;
 /** [item, stretches with their answer key] */
 const LAKES: [string, [sid: number, akey: number][]][] = [
-  ["a", [[1, 7]]], ["b", [[BLOCK + 2, 7]]], ["c", [[3, 300]]], ["d", [[4, 7], [5, 300]]], ["e", [[6, 0]]], ["noted", [[8, 7]]], ["salmon", [[9, 7]]]];
+  ["a", [[1, 7]]], ["b", [[BLOCK + 2, 7]]], ["c", [[3, 300]]], ["d", [[4, 7], [5, 300]]], ["e", [[6, 0]]], ["noted", [[8, 7]]], ["salmon", [[9, 7]]], ["bank", [[10, 7]]]];
 function source(notes = true) {
   const core = new DatabaseSync(":memory:"), sid = new DatabaseSync(":memory:");
   core.exec("CREATE TABLE item (ord INTEGER PRIMARY KEY, item_id TEXT); CREATE TABLE item_section (sid INTEGER, ord INTEGER)");
@@ -28,14 +28,14 @@ function source(notes = true) {
                                       get: async (sql: string, ...p: unknown[]) => db.prepare(sql).get(...p as never[]) as Row | undefined });
   const regions: unknown[] = [];
   const loader = { release: "r-1", manifest: { files: { core: {}, "regs-sid": {} } }, db: async (n: string) => on(n === "core" ? core : sid),
-    shippedSalmon: async (r: unknown) => { regions.push(r); return { chainOf: (s: number) => (s === 9 ? 5 : 0), payload: {} }; } } as unknown as ReleaseLoader;
+    shippedSalmon: async (r: unknown) => { regions.push(r); return { chainOf: (s: number) => (s === 9 ? 5 : 0), payload: { p: { x: { bk: { 10: 1 } } }, unmapped: [{ chain: 0 }], chains: [{ l: ["x"] }] } }; } } as unknown as ReleaseLoader;
   return { source: makeReleaseSource(loader), regions };
 }
 
-it("lakes under the same rules read the same; another rule, a note, or other salmon rules alone make them differ", async () => {
+it("lakes under the same rules read the same; another rule, a note, other salmon rules or a salmon place of one bank alone make them differ", async () => {
   const { source: s, regions } = source(), got = await s.lakeRules(LAKES.map(([i]) => i), ["7A"]), rules = (i: string) => got.get(i)!.rules;
   expect(rules("a")).toBe(rules("b"));                                        // in two blocks of the file
-  expect(new Set(["a", "c", "d", "noted", "salmon"].map(rules)).size).toBe(5);
+  expect(new Set(["a", "c", "d", "noted", "salmon", "bank"].map(rules)).size).toBe(6);
   expect([got.get("d")!.sections, got.has("e"), got.has("gone")]).toEqual([[4, 5], false, false]);   // no key: the release does not say
   expect(regions).toEqual([["7a"]]);
 });
