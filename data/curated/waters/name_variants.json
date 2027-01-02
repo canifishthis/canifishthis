@@ -53684,14 +53684,16 @@
  {
   "target": {
    "wbks": [
-    "329461300"
+    "329459288"
    ]
   },
   "names": [
    {
     "name": "INKANEEP",
     "source": "stocking",
-    "note": ""
+    "note": "T2204: this name stood on lake 329461300, a 0.3 ha pond on Inkaneep Creek at 1,302 m, 14 km to the east. The 1957 survey and depth map of Inkaneep Lake (EcoCat 35734) say 49 08, 119 31, 1,200 to 1,300 ft and 38 ft deep, and draw the outline of Water Dog Lake (414 m). Proof: stocking/matches.json, 01691OKAN. A search name only: the lake keeps its official name.",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
    }
   ]
  },
