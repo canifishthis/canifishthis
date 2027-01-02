@@ -76,7 +76,7 @@ describe("every screen, page and panel is mounted through a ScreenBoundary", () 
 
   it("the shell draws exactly these screen-like components, each inside a boundary but the listed ones", () => {
     expect(drawn(shell).sort()).toEqual([
-      "AddSpot", "AppUpdatePopup", "BrowseHost", "DataUpdatePopup", "DaySheet", "FirstRunNotice", "GaugeScreen", "InSeasonNotice", "LayersSheet", "NotFishingSheet",
+      "AddSpot", "AppUpdatePopup", "BrowseHost", "DataUpdatePopup", "DaySheet", "FirstRunNotice", "GaugeScreen", "InSeasonNotice", "LayersSheet", "LocationNotice", "NotFishingSheet",
       "ObstacleSheet", "PdfViewer", "SearchSheet", "ShellSheets", "SpotHost", "SpotLinkSheet", "SyncErrorSheet", "WaterModeHost"]);
     expect(uncovered(shell).sort(), "a screen, sheet or popup is mounted in Shell.tsx outside screen(…)").toEqual(Object.keys(OUTSIDE));
   });
