@@ -73,7 +73,7 @@ describe("the panel beside the map", () => {
     await tab("Conditions");
     expect(layout()).toEqual(SIDE);
     await tab("Facts");
-    expect(layout()).toEqual(SIDE);
+    expect(layout()).toEqual({ ...SIDE, panel: false });   // its room is kept; the card in it is empty, as this source has no run timing
     size(360, 740);
     await settle();
     expect(layout()).toMatchObject({ panel: false, beside: false, field: "0px" });

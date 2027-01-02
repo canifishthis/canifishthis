@@ -15,7 +15,8 @@
     "./imagery-status": "./src/native/mapbox/imageryStatus.ts",
     "./back-exclusion": "./src/native/mapbox/BackExclusion.tsx",
     "./corridor-picture": "./src/native/mapbox/CorridorPicture.tsx",
-    "./geometry": "./src/geometry.ts"
+    "./geometry": "./src/geometry.ts",
+    "./info-marks": "./src/info-marks.ts"
   },
   "dependencies": {
     "@app/core": "workspace:*",

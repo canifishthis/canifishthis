@@ -14,7 +14,6 @@ import { pentadOf, restoreRunSpecies, runSpecies, saveRunSpecies, slotsFor, type
 import type { RunTimingData, RunTimingSource } from "@app/data";
 import { useAskAgain, useRetried } from "./askAgain";
 import { useAsync } from "./async";
-import { frontInterval } from "./frontTimer";
 
 /** What the map is handed (`MapProps.runs`): the facts, the slots painted and the pentad (0..72). */
 export interface RunsFeedVM {
@@ -43,18 +42,15 @@ export interface RunTimingVM {
   /** (T2120) that species alone; every species again (T367) */
   readonly only: (name: string) => void;
   readonly all: () => void;
-  /** the pentad the slider holds (0..72), today's, and the year it is read in (pink's brood line) */
+  /** the pentad the map shows (0..72), today's, and the year it is read in (pink's brood line) */
   readonly pentad: number;
   readonly today: number;
   readonly year: number;
   readonly setPentad: (p: number) => void;
-  readonly playing: boolean;
-  readonly setPlaying: (on: boolean) => void;
 }
 
-/** How often a moving slider repaints the map (ms), and how long one step of Play holds. */
+/** How often a day that keeps changing repaints the map (ms). */
 export const RUNS_PAINT_MS = 140;
-export const RUNS_PLAY_MS = 650;
 
 /**
  * `wanted`: the reader is on the Runs tab (the first time asks the feed; later it is kept). `tiles` the drawn tiles'
@@ -130,18 +126,10 @@ export function useRunTiming(i: { source: RunTimingSource | null | undefined; wa
   // (T1673) null: the reader has not moved it, so it follows today (an app left open for a week said the week before)
   const [held, setHeld] = useState<number | null>(null);
   const pentad = held ?? today;
-  const [playing, setPlaying] = useState(false);
   const setPentad = useCallback((p: number) => {
-    setPlaying(false);
     const to = Math.max(0, Math.min(72, Math.round(p)));
     setHeld(to === today ? null : to);
   }, [today]);
-  // PLAY: a pentad a step, round the year, until the reader touches the slider or presses Pause
-  useEffect(() => {
-    if (!playing) return;
-    // (T1402) only at the front: the play holds in the background and goes on at the return
-    return frontInterval(() => setHeld((p) => ((p ?? today) + 1) % 73), RUNS_PLAY_MS);
-  }, [playing, today]);
   const painted = useThrottled(pentad, RUNS_PAINT_MS);
 
   const ours = facts !== null && i.paired && handles === facts.handles;
@@ -156,7 +144,7 @@ export function useRunTiming(i: { source: RunTimingSource | null | undefined; wa
   // the source answers null, never rejects, when it could not be read. (T2005) asked again by itself; `lost` stands while it is
   const lost = useRetried(ask, problem === "failed" ? "failed" : got.state === "ready" ? "ready" : "loading", i.tiles ?? "");
   return { feed, facts, loading, problem: lost ? "failed" : problem, again: ask.again, captured: data?.from === "capture", species, chosen, only, all,
-           pentad, today, year, setPentad, playing, setPlaying };
+           pentad, today, year, setPentad };
 }
 
 /** The value, but changed at most every `ms` while it keeps moving — the last change always lands. */

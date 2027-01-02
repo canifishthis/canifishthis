@@ -283,7 +283,7 @@ describe("back, everywhere: every surface registers a back layer", () => {
       "packages/ui-native/src/corridors/PickSave.native.tsx#PickSaveCard: takes onCancel",
       // (T1910) the depth charts' menu at the foot of a lake's Facts map: it registers; back shuts it, the chart stays on
       "packages/ui-native/src/info/DepthChartMenu.tsx#DepthChartMenu: draws DepthChartMenu",
-      "packages/ui-native/src/info/HatchPage.tsx#HatchPage: takes onBack",
+      "packages/ui-native/src/info/FactsPage.tsx#TopicPage: takes onBack",
       "packages/ui-native/src/menu/GlossaryPage.tsx#GlossaryPage: draws GlossaryPage",
       "packages/ui-native/src/menu/HelpPage.tsx#HelpPage: draws HelpPage",
       "packages/ui-native/src/menu/InfoPages.tsx#AboutPage: draws AboutPage",

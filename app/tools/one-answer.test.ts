@@ -63,14 +63,14 @@ describe("one water, one day, one status on every surface", () => {
 
 describe("Runs has its own day, named from the one B.C. clock (T624)", () => {
   const src = (rel: string) => readFileSync(new URL(rel, import.meta.url), "utf8");
-  it("the map's day never reaches Runs' slider, and Runs' caption is core's label", () => {
+  it("the map's day never reaches Runs' months, which are marked from B.C.'s today", () => {
     const timing = src("../packages/ui/src/runTiming.ts");
     expect(timing).not.toMatch(/mapDay/);
     // (T1673) no day held until the reader moves it: it opens on today's pentad and follows it
     expect(timing).toMatch(/const \[held, setHeld\] = useState<number \| null>\(null\);\n\s*const pentad = held \?\? today;/);
     const colouring = src("../packages/ui-native/src/shell/useMapColouring.ts");
     expect(/useRunTiming\(\{[^}]*\bmapDay\b/s.test(colouring)).toBe(false);
-    expect(src("../packages/ui-native/src/RunsControls.tsx")).toMatch(/DAY_LABELS\.runs\(pentad, today\)/);
+    expect(src("../packages/ui-native/src/info/FactsMapCard.tsx")).toMatch(/month = monthOfPentad\(r\.pentad\), now = monthOfPentad\(r\.today\)/);
   });
   it("it says which day it shows, and 'today' only for B.C.'s today", () => {
     const now = day("2026-11-10"), later = day("2026-12-02");

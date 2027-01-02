@@ -7,7 +7,7 @@
  * colouring. Plain water needs no key. Whether it is shown is the Shell's call; what it says is here.
  *
  * T1189: THIS FILE IS A DISPATCHER NOW. Each map tab's foot is its own file, so a lane that changes one never opens this one or the
- * Shell: `RulesFoot.tsx` (the Rules floating line and its key), `ConditionsFoot.tsx`, `InfoFoot.tsx`. What stays here is what is
+ * Shell: `RulesFoot.tsx`, `ConditionsFoot.tsx`, `InfoFoot.tsx`. What stays here is what is
  * the map's whatever the tab: the foot's inset and the pair banner.
  */
 import { View } from "react-native";
@@ -28,20 +28,18 @@ export function mapFootInset(tabsRail: boolean, tab: string, footH: number): num
 }
 
 /** The Rules or Conditions map's foot (the Info map's is `InfoFoot`, drawn by the Shell's `MapFoot`). */
-export function MapLegend({ col, conditions, palette, theme, mapDay, look, onLine }: {
+export function MapLegend({ col, conditions, palette, theme, mapDay, look }: {
   col: MapColouring;
-  /** The Conditions tab's foot (a ramp), else the Rules tab's (the floating line and its key, or the water colouring's key). */
+  /** The Conditions tab's foot (a ramp), else the Rules tab's (its card, or the water colouring's key). */
   conditions: boolean;
   palette: Palette; theme: string;
   /** The day shown: the legend says "Closed on Oct 10" for it. */
   mapDay: Date | null;
   look?: HeldLookStore<unknown>;
-  /** the floating line's own height */
-  onLine?: (h: number) => void;
 }) {
   return conditions
     ? <ConditionsFoot col={col} palette={palette} theme={theme} />
-    : <RulesFoot col={col} palette={palette} theme={theme} mapDay={mapDay} look={look} onLine={onLine} />;
+    : <RulesFoot col={col} palette={palette} theme={theme} mapDay={mapDay} look={look} />;
 }
 
 /**

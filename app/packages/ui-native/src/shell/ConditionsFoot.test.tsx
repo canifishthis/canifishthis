@@ -14,7 +14,7 @@ import { LayoutWidthContext } from "@app/ui";
 import { hitArea } from "../regs/hit";
 import { LIGHT } from "../theme";
 import { ConditionsFoot } from "./ConditionsFoot";
-import { KeyRoomContext } from "./FootLine";
+import { KeyRoomContext } from "./mapRoom";
 import { useMapRoom } from "./useMapRoom";
 import { SidePanelContext } from "../sidePanel";
 
@@ -69,47 +69,49 @@ describe("the days", () => {
 describe("the key", () => {
   it("with no clarity file there is no word of clarity; a day ahead says what grey means there", () => {
     draw();
-    expect(text("conditions-key")).toBe("LowNormalHighNo estimateKey");
+    expect(text("map-key-row")).toBe("LowNormalHighNo estimateKey");
     cleanup();
     draw(col({ day: 2 }));
-    expect(text("conditions-key")).toBe("LowNormalHighNo forecastKey");
+    expect(text("map-key-row")).toBe("LowNormalHighNo forecastKey");
   });
   it("with it, the three drops and the dash; past its last day, when it ends", () => {
     draw(col({ clarity: "shown" }));
-    expect(text("conditions-key")).toBe("LowNormalHighClearStainedDirtyNot knownKey");
+    expect(text("map-key-row")).toBe("LowNormalHighKey");
+    expect(text("conditions-clarity")).toBe("ClearStainedDirtyNot known");
     cleanup();
     draw(col({ clarity: { ends: "Mon" }, day: 6 }));
-    expect(text("conditions-key")).toBe("LowNormalHighNo forecastClarity forecast ends MonKey");
-    expect(screen.getByTestId("conditions-key").getAttribute("aria-label")).toBe("Map key. Clarity forecast ends Mon");
+    expect(text("map-key-row")).toBe("LowNormalHighNo forecastKey");
+    expect([screen.queryByTestId("conditions-clarity"), text("conditions-card")!.includes("Clarity forecast ends Mon")]).toEqual([null, true]);
+    expect(screen.getByTestId("map-key-chip").getAttribute("aria-label")).toBe("Map key. Clarity forecast ends Mon");
   });
-  it("opens the whole key in the card, and shuts it", () => {
+  it("opens the whole key over its button, and shuts it", () => {
     draw(col({ clarity: "shown" }));
-    const key = screen.getByTestId("conditions-key");
+    const key = screen.getByTestId("map-key-chip");
     expect([key.getAttribute("aria-expanded"), key.getAttribute("aria-label")]).toEqual(["false", "Map key"]);
     fireEvent.click(key);
-    const open = screen.getByTestId("conditions-opened");
+    const open = screen.getByTestId("map-key-card");
     for (const said of ["Flow, compared with past years on this date", "A big change is coming. The colour is the flow it will reach.", "Gauge on this river", "No gauge, estimated from other rivers", "How clear the water is: not known"])
       expect(open.textContent).toContain(said);
-    expect([key.getAttribute("aria-expanded"), screen.getByTestId("conditions-card").contains(open)]).toEqual(["true", true]);
+    expect(key.getAttribute("aria-expanded")).toBe("true");
     fireEvent.click(key);
-    expect(screen.queryByTestId("conditions-opened")).toBeNull();
+    expect(screen.queryByTestId("map-key-card")).toBeNull();
   });
   it("(T636) the gauges' ring only while the dots are drawn, in their colour; the warm colours only while the temperatures are on", () => {
     draw();
-    fireEvent.click(screen.getByTestId("conditions-key"));
-    expect(text("conditions-opened")).toContain(LEVEL_RING_KEY);
-    expect(text("conditions-opened")).not.toContain("°C");
+    fireEvent.click(screen.getByTestId("map-key-chip"));
+    expect(text("map-key-card")).toContain(LEVEL_RING_KEY);
+    expect(text("map-key-card")).not.toContain("°C");
     const ring = gaugeOnlyColours("light").ring, want = `rgb(${[1, 3, 5].map((i) => parseInt(ring.slice(i, i + 2), 16)).join(", ")})`;
-    expect([...screen.getByTestId("conditions-opened").querySelectorAll<HTMLElement>("*")].some((e) => getComputedStyle(e).borderTopColor === want && getComputedStyle(e).borderTopWidth === "2.5px")).toBe(true);
+    expect([...screen.getByTestId("map-key-card").querySelectorAll<HTMLElement>("*")].some((e) => getComputedStyle(e).borderTopColor === want && getComputedStyle(e).borderTopWidth === "2.5px")).toBe(true);
     cleanup();
     draw(col({ layers: { gauges: false, temperature: true } }));
-    fireEvent.click(screen.getByTestId("conditions-key"));
-    expect(text("conditions-opened")).not.toContain(LEVEL_RING_KEY);
-    expect(text("conditions-opened")).toMatch(/18.*°C/);
+    fireEvent.click(screen.getByTestId("map-key-chip"));
+    expect(text("map-key-card")).not.toContain(LEVEL_RING_KEY);
+    expect(text("map-key-card")).toMatch(/18.*°C/);
     cleanup();
     draw(col({ day: 2, layers: { gauges: false, temperature: true } }));   // none is drawn on a day ahead
-    fireEvent.click(screen.getByTestId("conditions-key"));
-    expect(text("conditions-opened")).not.toContain("°C");
+    fireEvent.click(screen.getByTestId("map-key-chip"));
+    expect(text("map-key-card")).not.toContain("°C");
   });
 });
 
@@ -132,7 +134,7 @@ describe("the last line", () => {
   });
   it("names the forecast, and its list and the key are never open together", () => {
     draw(col({ from: null }));
-    const from = screen.getByTestId("conditions-from"), key = screen.getByTestId("conditions-key"), open = () => [from, key].map((e) => e.getAttribute("aria-expanded"));
+    const from = screen.getByTestId("conditions-from"), key = screen.getByTestId("map-key-chip"), open = () => [from, key].map((e) => e.getAttribute("aria-expanded"));
     expect([from.textContent, from.getAttribute("aria-label")]).toEqual(["ForecastB.C. blend", "Forecast from B.C. blend"]);
     fireEvent.click(key); expect(open()).toEqual(["false", "true"]);
     fireEvent.click(from); expect(open()).toEqual(["true", "false"]);
@@ -141,14 +143,14 @@ describe("the last line", () => {
   it("on a small phone, or with large text, the words that only name a control go and the spoken names stay", () => {
     phone(320);
     draw(col({ line: LINE, from: null }), 320);
-    expect([text("conditions-big"), text("conditions-from"), text("conditions-key")]).toEqual([LINE.short, "B.C. blend", "LowNormalHighNo estimate"]);
+    expect([text("conditions-big"), text("conditions-from"), text("map-key-row")]).toEqual([LINE.short, "B.C. blend", "LowNormalHighKey"]);
     expect(screen.getByTestId("conditions-big").getAttribute("aria-label")).toBe(LINE.text);
   });
 });
 
 describe("the card", () => {
   it("(T904) 1280 px: 400 wide with its own border; 1279: as wide as the map", () => {
-    const style = (w: number) => { cleanup(); draw(col(), w); const s = getComputedStyle(screen.getByTestId("conditions-card")); return [s.width, s.borderTopWidth]; };
+    const style = (w: number) => { cleanup(); draw(col(), w); const c = screen.getByTestId("conditions-card"); return [getComputedStyle(c.parentElement!).width, getComputedStyle(c).borderTopWidth]; };
     expect(style(1280)).toEqual(["400px", "1.5px"]);
     expect(style(1279)[0]).not.toBe("400px");
   });
@@ -161,24 +163,15 @@ describe("the card", () => {
   });
 });
 
-describe("what the card covers of the map", () => {
-  it("is its height with nothing open, measured apart from the key, so opening the key never changes which rivers it counts", () => {
-    draw(col({ line: LINE }));
-    fireEvent.click(screen.getByTestId("conditions-key"));
-    const shut = screen.getByTestId("conditions-shut");
-    expect([shut.contains(screen.getByTestId("conditions-days")), shut.contains(screen.getByTestId("conditions-big")), shut.contains(screen.getByTestId("conditions-opened"))]).toEqual([true, true, false]);
-  });
-});
-
-it("(T2004) beside the map what is opened stands under the row that shuts it; over the map, above the days", () => {
-  const first = (side: boolean) => {
+it("(T2004) beside the map what is opened takes the place of the days, over the key's row; over the map the days stay under it", () => {
+  const seen = (side: boolean) => {
     render(<LayoutWidthContext.Provider value={390}><SidePanelContext.Provider value={side}><ConditionsFoot col={col()} palette={LIGHT} theme="light" /></SidePanelContext.Provider></LayoutWidthContext.Provider>);
-    fireEvent.click(screen.getByTestId("conditions-key"));
-    const under = !!(screen.getByTestId("conditions-key").compareDocumentPosition(screen.getByTestId("conditions-opened")) & Node.DOCUMENT_POSITION_FOLLOWING);
+    fireEvent.click(screen.getByTestId("map-key-chip"));
+    const over = !!(screen.getByTestId("map-key-card").compareDocumentPosition(screen.getByTestId("map-key-row")) & Node.DOCUMENT_POSITION_FOLLOWING), days = screen.queryByTestId("conditions-days") !== null;
     cleanup();
-    return under;
+    return [over, days];
   };
-  expect([first(true), first(false)]).toEqual([true, false]);
+  expect([seen(true), seen(false)]).toEqual([[true, false], [true, true]]);
 });
 
 /**
@@ -189,7 +182,7 @@ describe("the open key and the map's room", () => {
   const SHUT = 226, WHOLE = 640;
   let room: ReturnType<typeof useMapRoom>, told: number[] = [], last = 0;
   const drawn = () => {
-    const open = screen.queryByTestId("conditions-opened"), now = open ? Math.min(WHOLE, parseFloat(open.style.maxHeight)) + 1 : 0;
+    const open = screen.queryByTestId("map-popup"), now = open ? Math.min(WHOLE, parseFloat(open.style.maxHeight)) + 1 : 0;
     if (now !== last) told.push(last = now);
   };
   const Roomed = () => {
@@ -205,7 +198,7 @@ describe("the open key and the map's room", () => {
       const now = told.shift()!;
       seen.push(now);
       act(() => {
-        const part = screen.queryByTestId("conditions-opened")?.parentElement as unknown as { __reactLayoutHandler: (e: object) => void } | undefined;
+        const part = screen.queryByTestId("map-popup-room") as unknown as { __reactLayoutHandler: (e: object) => void } | null;
         if (now) part?.__reactLayoutHandler({ nativeEvent: { layout: { x: 0, y: 0, width: 360, height: now } } });
         room.onFoot({ width: 390, height: SHUT + now });
       });
@@ -217,29 +210,21 @@ describe("the open key and the map's room", () => {
     render(<LayoutWidthContext.Provider value={390}><Roomed /></LayoutWidthContext.Provider>);
     act(() => { room.onArea({ width: 390, height: 700 }); room.onFoot({ width: 390, height: SHUT }); });
     for (let i = 0; i < 2; i++) {
-      fireEvent.click(screen.getByTestId("conditions-key"));
+      fireEvent.click(screen.getByTestId("map-key-chip"));
       const seen = layOut();
       expect([seen.length <= 3, seen.at(-1)! > 200, room.keyOpen], seen.join()).toEqual([true, true, true]);
-      fireEvent.click(screen.getByTestId("conditions-key"));
+      fireEvent.click(screen.getByTestId("map-key-chip"));
       expect([layOut(), room.keyOpen]).toEqual([[0], false]);
     }
   });
-  it("with no room for four lines of it (large text and a notice on the map), the key takes the place of the days; shut, they are back", () => {
+  it("what the card covers of the map is told apart from the key, so opening the key never changes which rivers it counts", () => {
     told = []; last = 0;
     render(<LayoutWidthContext.Provider value={390}><Roomed /></LayoutWidthContext.Provider>);
-    const body = () => act(() => (screen.getByTestId("conditions-shut") as unknown as { __reactLayoutHandler: (e: object) => void })
-      .__reactLayoutHandler({ nativeEvent: { layout: { x: 0, y: 0, width: 360, height: SHUT - 20 } } }));
-    const shown = () => ["conditions-days", "conditions-key", "conditions-opened"].map((id) => screen.queryByTestId(id) !== null);
-    for (const [height, over] of [[700, [true, true, true]], [420, [false, true, true]]] as const) {
-      act(() => { room.onArea({ width: 390, height }); room.onFoot({ width: 390, height: SHUT }); });
-      body();
-      fireEvent.click(screen.getByTestId("conditions-key"));
-      expect([height, shown()]).toEqual([height, over]);
-      const cover = room.footCover;
-      body();   // the folded rest tells no height: what the card covers of the map stays what it was
-      expect(room.footCover).toBe(cover);
-      fireEvent.click(screen.getByTestId("conditions-key"));
-      expect(shown()).toEqual([true, true, false]);
-    }
+    act(() => { room.onArea({ width: 390, height: 700 }); room.onFoot({ width: 390, height: SHUT }); });
+    act(() => (screen.getByTestId("conditions-card") as unknown as { __reactLayoutHandler: (e: object) => void }).__reactLayoutHandler({ nativeEvent: { layout: { x: 0, y: 0, width: 360, height: SHUT - 10 } } }));
+    const cover = room.footCover;
+    fireEvent.click(screen.getByTestId("map-key-chip"));
+    layOut();
+    expect([cover, room.footCover]).toEqual([SHUT, SHUT]);
   });
 });

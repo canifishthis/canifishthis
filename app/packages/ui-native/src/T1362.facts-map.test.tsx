@@ -1,7 +1,7 @@
 /**
  * (T1362, owner 2026-12-04 "A: all four ideas") A LAKE'S FACTS MAP, ON A PHONE: the name is a framed chip on the map (the page's
  * heading) and the title row above the map is gone; an expand button (44 px, "Open the big map") opens this water's Map tab; the
- * map's height is the lake's shape (core `factsMapFrame`, 160-320) and its camera the frame's; the map is handed the lake as the
+ * map's height is the lake's shape (core `factsMapFrame`, 160-330) and its camera the frame's; the map is handed the lake as the
  * lit water (`highlight`, the ring) and the other waters grey (T1570: `focus`, as the Map tab), and the © is lifted above the button. The wide split keeps its two columns and
  * its title row, with the grey others and the framing on the right-hand map. A stream keeps its map card. The map renderer is a stub
  * (the focus paint on both engines is `packages/map` `focus` tests; the props reach them in `web/WebMap.tsx` / `native/PhoneMap.tsx` of `@app/map`).
@@ -75,13 +75,13 @@ describe("(T1362) the Facts map on a phone", () => {
     expect(p).toEqual({ camera: frame.camera, height: frame.height, highlight: [12], focus: true, selection: "dim" });
   });
 
-  it("a tall lake gets a tall map, a long one the least, 160", async () => {
+  it("a tall lake gets a tall map, a long one the least, 250", async () => {
     open(390, TALL);
     const tall = (await handed()).height!;
     cleanup();
     open(390, LONG);
     const long = (await handed()).height!;
-    expect([tall, long]).toEqual([320, 160]);
+    expect([tall, long]).toEqual([330, 250]);
   });
 
   it("a stream has no lake map: its title row stays and its stream map card is as it was", async () => {
@@ -123,7 +123,7 @@ describe("(T1817) a low window", () => {
     cleanup();
     tall(844);
     open(390);
-    expect([narrow, await seen()]).toEqual([[160, true], [320, false]]);
+    expect([narrow, await seen()]).toEqual([[160, true], [330, false]]);
   });
 });
 

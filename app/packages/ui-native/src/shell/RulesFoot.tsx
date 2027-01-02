@@ -1,11 +1,8 @@
 /**
- * (T1189) THE RULES MAP'S FOOT: the floating line (the Trout & char | Salmon picker, the Map key chip, and on a phone the © last, see
- * `FootLine`) while the regulations are drawn; and, while another water colouring is chosen in the Layers sheet, that colouring's key bar.
- * PROPOSAL (desktop): the key is the same chip at every width (the desktop's centred key card is gone), and the line stacks with the legend
- * bar over the map's foot. The key chip's rows are the bar's own (T396), moved here unchanged out of `MapLegend.tsx` with the chip (T1211): the opened key
- * stands over the line. The picker is the strip that was the desktop's top-row switch (T856): one switch for every width now.
+ * (T1189, T2197) THE RULES MAP'S FOOT: the one card of every map (`MapCard`) with Game fish | Salmon and the key, while the regulations are drawn; and, while another
+ * water colouring is chosen in the Layers sheet, that colouring's key bar.
  */
-import { closedKey, GEAR_LEGEND, MAP_KEY, OBSTACLE_ICON_KINDS, salmonLegend, WATER_STATUS_LINE, WATER_STATUSES,
+import { AGE_CLOSED_WORDS, closedKey, GEAR_LEGEND, MAP_KEY, OBSTACLE_ICON_KINDS, salmonLegend, WATER_STATUS_LINE, WATER_STATUSES,
          type WaterStatus } from "@app/core";
 import { closedCueColour, gearEdgeColour, issueStripeColours, notFishingColours, regionEdgeStyle, salmonCasingColour, salmonStatusColour } from "@app/map/colours";
 import { useMemo } from "react";
@@ -14,63 +11,36 @@ import { tabsAsRail, useLayoutClass, type HeldLookStore } from "@app/ui";
 import { ObstacleIcon } from "../icons";
 import { Text } from "../Text";
 import { LegendCount, LegendStrip } from "../Chrome";
+import { KeyBar, MapCard } from "./MapCard";
+import { KeyBody, landGroup, type KeyEntry } from "./KeyBody";
 import { legendColour } from "../LayersSheet";
-import { LEGEND_TEXT, TYPE } from "../type";
-import { onSatellite, satelliteKeyEdge, type Palette } from "../theme";
+import { Pressable } from "../Pressable";
+import { MIN_HIT } from "../regs/hit";
+import { LABEL_PROPS, LEGEND_TEXT, TYPE } from "../type";
+import { onSatellite, satelliteKeyEdge, SPACE, type Palette } from "../theme";
 import type { MapColouring } from "./useMapColouring";
-import { FootLine, KeyOver } from "./FootLine";
-import { rulesLead } from "./keyLead";
-import { MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
+import { useMapKey } from "./MapKey";
 import { useHeldStep } from "../heldMap";
 import { RegsLayerStrip } from "./RegsLayerStrip";
 import { DepthBandKey } from "./DepthBandKey";
-import { AgeClosedKeyRow, LandKeyGroup } from "./LandKey";
 import { ObstaclesFarRow } from "./ObstacleKey";
 import { PrivateLandKeyGroup } from "./PrivateLandKey";
 import { RiverPlaceKeyRow } from "./RiverPlaceKey";
 import { CorridorKeyGroup } from "./CorridorKey";
 
-export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onLine }: {
+export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look }: {
   col: MapColouring; palette: Palette; theme: string;
   /** The day shown: the key says "Closed on Oct 10" for it. */
   mapDay: Date | null;
   /** (T566) the key held until the map draws the chosen colouring: the picker's chosen cell is busy meanwhile */
   look?: HeldLookStore<unknown>;
-  onLine?: (h: number) => void;
 }) {
   const { layers, mm } = col;
   // (T940) over satellite the key's status swatches are the satellite set the map paints there
   const sat = mm.waterOnImagery;
   const palette = useMemo(() => (sat ? onSatellite(drawnPalette, theme) : drawnPalette), [drawnPalette, theme, sat]);
-  const edgeOf = (colour: string) => (sat ? satelliteKeyEdge(palette, colour) : undefined);
   const phone = !tabsAsRail(useLayoutClass());
-  const key = useMapKey(!phone);   // (T1189 PROPOSAL) a desktop's key is open by default, as main's is
-  // (T396) the regulations key's entries, laid in rows below (`LegendRows`)
-  const gearRows = col.gearMarked ? GEAR_LEGEND.map((m) => (
-    <LegendCount key={m} palette={palette} colour={gearEdgeColour(theme)} edge={m === "fly" ? "solid" : "dashed"} tight
-                 label={MAP_KEY.gear[m]} />
-  )) : [];
-  // (T759) THE ISSUE STRIPE'S ENTRY: only while the Salmon key is up and the feed has a water the stripe can mark
-  const issueRow = col.issueFeed ? [
-    <LegendCount key="issue" palette={palette} colour={palette.sub} line tight issue={issueStripeColours(theme)} label={MAP_KEY.issue} />,
-  ] : [];
-  // (T377) A CLASS IS TAPPABLE while the map draws it: a tap shows it alone, again (or the one shown) shows all
-  const tap = (cls: string) => (col.statusOk
-    ? { onPress: () => col.isolate(cls), alone: col.isolated === cls, faded: col.isolated != null && col.isolated !== cls }
-    : {});
-  // (T937) one entry per status, No access too: Salmon's key wears that very entry (not tappable there: no salmon class)
-  const statusRow = (s: WaterStatus, tapped: boolean) => (
-    <LegendCount key={s} palette={palette} colour={palette.waterStatus[s]} outline={edgeOf(palette.waterStatus[s])} tight
-                 line dotted={WATER_STATUS_LINE[s] === "dotted"} striped={s === "closed" ? closedCueColour(theme) : undefined}
-                 label={s === "closed" ? closedKey(mapDay) : MAP_KEY.status[s]} {...(tapped ? tap(s) : {})} />
-  );
-  const statusRows = WATER_STATUSES.map((s) => statusRow(s, true));
-  const salmonRows = salmonLegend().map((r) => (
-    <LegendCount key={r.status} palette={palette} colour={salmonStatusColour(theme, r.status, sat)} outline={edgeOf(salmonStatusColour(theme, r.status, sat))} line tight
-                 striped={r.status === "closed" ? closedCueColour(theme) : undefined}
-                 cased={r.status === "open" ? salmonCasingColour(theme) ?? undefined : undefined}
-                 label={MAP_KEY.salmon[r.status]} {...tap(r.status)} />
-  ));
+  const key = useMapKey();
   // (T300) FISH OBSTACLES ON: their marks join the key, one icon and a word each (the same drawings the map wears)
   const obstacles = layers.effective.groups.obstacles !== true ? null : col.obstaclesFar ? <ObstaclesFarRow key="obstacles" palette={palette} /> : (
     <View key="obstacles" testID="legend-obstacles" style={{ width: "100%", flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 12, rowGap: 4 }}>
@@ -107,44 +77,70 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
   const held = useHeldStep() !== null;   // (T1537) a held map has no fish switch
   const strip = col.salmonOffered && !held ? <RegsLayerStrip col={col} palette={palette} look={look} /> : null;
   if (!col.statusOk) return null;
-  const off = <LegendCount key="off" palette={palette} colour={notFishingColours(theme).fill} tight
-                           rim={notFishingColours(theme).edge} label={MAP_KEY.notFishing} />;
-  const salmon = col.regsLayer === "salmon";
-  const region = regionEdgeStyle(theme);
-  // the opened key's rows are the bar's own (T396): the three classes, then where nobody may go or fishing is not the question,
-  // then the gear marks and Salmon's issue entry: three rows in both, each no wider than a 390 px phone (T2125's longer words)
-  const rows = salmon ? [salmonRows.slice(0, 3), [...salmonRows.slice(3), statusRow("no_access", false)], [...gearRows, ...issueRow]]
-                      : [statusRows.filter((s) => s.key !== "no_access"), [...statusRows.filter((s) => s.key === "no_access"), off], gearRows];
-  // then the map's other marks: the region boundary (both modes draw it) and the obstacles while on
-  const lines = <>
-    {/* (T2008) only where the release says which lakes: the map draws no stripes for another. Not in Salmon, whose map has none */}
-    {!salmon && col.mapStatus?.index.age && <AgeClosedKeyRow palette={palette} />}
-    <LegendCount palette={palette} colour={region.colour} line boundary={region.dash} entryId="legend-region" tight label={MAP_KEY.region} />
-    {obstacles}
-    <RiverPlaceKeyRow col={col} palette={palette} />
-    <LandKeyGroup palette={palette} theme={theme} />
-    {layers.effective.groups.ownership === true && <PrivateLandKeyGroup palette={palette} far={col.landFar} />}
-    {/* (T1411) a phone's saved satellite corridors on screen */}
-    <CorridorKeyGroup palette={palette} corridors={col.corridors} />
-    {depthLines}
-  </>;
-  // (T377) the class shown alone, said on the chip (open or closed) with its one-tap way back
-  const cls = col.isolated;
-  const showAll = () => { if (cls != null) col.isolate(cls); };
-  const isolated = cls == null ? null : salmon
-    ? { label: MAP_KEY.salmon[cls as keyof typeof MAP_KEY.salmon] ?? cls, colour: salmonStatusColour(theme, cls as never, sat) }
-    : { label: cls === "closed" ? closedKey(mapDay) : MAP_KEY.status[cls as keyof typeof MAP_KEY.status] ?? cls,
-        colour: palette.waterStatus[cls as WaterStatus] };
-  // (T1498) the map's lead colours, the Key button's bars: the first three of the salmon key, or the three water statuses
-  const lead = rulesLead(palette, theme, salmon, sat);
+  const salmon = col.regsLayer === "salmon", region = regionEdgeStyle(theme), cue = closedCueColour(theme), shut = notFishingColours(theme), W = MAP_KEY.groups;
+  const closed = closedKey(mapDay), statusWords = (s: WaterStatus) => (s === "closed" ? closed : MAP_KEY.status[s]);
+  // (T377) a tap on a class shows it alone, again (or "Show all") shows all
+  const cls = col.isolated, showAll = () => { if (cls != null) col.isolate(cls); };
+  const alone = (c: string) => ({ press: () => col.isolate(c), on: cls === c, off: cls != null && cls !== c });
+  // (T940) the satellite set is pale: on the key's ground a colour that needs it has an outline
+  const outlined = (c: string) => { const o = sat ? satelliteKeyEdge(palette, c) : undefined; return { line: c, ...(o ? { outline: o } : {}) }; };
+  const statusRow = (s: WaterStatus): KeyEntry => ({ key: s, words: statusWords(s), mark: { ...outlined(palette.waterStatus[s]), w: 5, ...(s === "closed" ? { on: cue } : WATER_STATUS_LINE[s] === "dotted" ? { dash: "4 4" } : {}) } });
+  const waters: KeyEntry[] = salmon ? [
+    ...salmonLegend().map((r) => ({ key: r.status, words: MAP_KEY.salmon[r.status], ...alone(r.status),
+                                    mark: { ...outlined(salmonStatusColour(theme, r.status, sat)), w: 5, ...(r.status === "closed" ? { on: cue } : {}), ...(r.status === "open" && !sat && salmonCasingColour(theme) ? { edge: salmonCasingColour(theme)! } : {}) } })),
+    statusRow("no_access"),   // (T937) not tappable there: no salmon class
+    // (T759) only while the feed has a water the stripe can mark
+    ...(col.issueFeed ? [{ key: "issue", words: MAP_KEY.issue, mark: { line: palette.sub, w: 6, on: issueStripeColours(theme).casing } }] : []),
+  ] : [
+    ...WATER_STATUSES.map((s) => ({ ...statusRow(s), ...alone(s) })),
+    { key: "off", words: MAP_KEY.notFishing, mark: { area: shut.fill, rim: shut.edge, rimDash: "4 3" } },
+    // (T2008) only where the release says which lakes: the map draws no stripes for another. Not in Salmon, whose map has none
+    ...(col.mapStatus?.index.age ? [{ key: "age", words: AGE_CLOSED_WORDS.key, mark: { area: palette.waterStatus.own, hatch: palette.waterStatus.closed, rim: palette.waterStatus.closed } }] : []),
+  ];
+  const sheet = (
+    <KeyBody palette={palette} theme={theme} groups={[
+      { title: W.waters, rows: waters },
+      { title: W.gear, rows: [
+        ...(col.gearMarked ? GEAR_LEGEND.map((m) => ({ key: m, words: MAP_KEY.gear[m], mark: { line: palette.waterStatus.own, edge: gearEdgeColour(theme), ...(m === "fly" ? {} : { edgeDash: "5 4" }) } })) : []),
+        { key: "region", words: MAP_KEY.region, mark: { line: region.colour, w: 2, dash: region.dash.map((d) => d * 2).join(" ") } }] },
+      landGroup(theme),
+      { body: <>
+        {obstacles}
+        <RiverPlaceKeyRow col={col} palette={palette} />
+        {layers.effective.groups.ownership === true && <PrivateLandKeyGroup palette={palette} far={col.landFar} />}
+        {/* (T1411) a phone's saved satellite corridors on screen */}
+        <CorridorKeyGroup palette={palette} corridors={col.corridors} />
+        {depthLines}
+      </> }]} />
+  );
+  // the bar: the first three of the salmon key, or the three water statuses
+  const parts = salmon ? salmonLegend().slice(0, 3).map((r) => ({ colour: salmonStatusColour(theme, r.status, sat), word: MAP_KEY.salmon[r.status] }))
+    : WATER_STATUSES.filter((s) => s !== "no_access").map((s) => ({ colour: palette.waterStatus[s], word: statusWords(s), flex: s === "base" ? 1.4 : 1 }));
+  // (T1211) a class shown alone is never unexplained: with the key shut the card says it, with the one-tap way back. (T2120) Inside the open key the way
+  // back has its own row, always there, so its rows never move under a second tap
+  const showing = cls == null ? null : salmon ? MAP_KEY.salmon[cls as keyof typeof MAP_KEY.salmon] ?? cls : WATER_STATUSES.includes(cls as WaterStatus) ? statusWords(cls as WaterStatus) : cls;
+  if (held) return null;
   return (
-    <>
-    <KeyOver card={key.open ? <MapKeyCard palette={palette} rows={rows} lines={lines} showAll={{ on: cls != null, press: showAll }} /> : undefined} />
-    <FootLine onHeight={onLine} palette={palette}>
-      <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle} lead={lead}
-                  isolated={isolated} onShowAll={showAll} />
-      {strip}
-    </FootLine>
-    </>
+    <MapCard testID="rules-map-card" palette={palette}
+             bar={<KeyBar palette={palette} parts={parts} open={key.open} toggle={key.toggle} said={!key.open && showing !== null ? MAP_KEY.chip.showingAloud(showing) : undefined} />}
+             popup={key.open ? { title: MAP_KEY.chip.chipLabel, onShut: key.toggle, body: sheet, foot: <ShowAll palette={palette} on={cls != null} press={showAll} line /> } : null}>
+      {strip && <View style={{ flexDirection: "row", overflow: "hidden" }}>{strip}</View>}
+      {!key.open && showing !== null && (
+        <View testID="map-key-alone" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", paddingLeft: SPACE.s3, borderTopWidth: strip ? 1 : 0, borderTopColor: palette.line }}>
+          <Text testID="map-key-word" style={{ ...TYPE.bodyStrong, color: palette.ink, flexShrink: 1 }}>{MAP_KEY.chip.showing(showing)}</Text>
+          <ShowAll palette={palette} on press={showAll} />
+        </View>
+      )}
+    </MapCard>
+  );
+}
+
+/** every class again; `line`: the open key's last row, faded with nothing to undo */
+function ShowAll({ palette, on, press, line = false }: { palette: Palette; on: boolean; press: () => void; line?: boolean }) {
+  return (
+    <Pressable testID="map-key-show-all" accessibilityRole="button" accessibilityLabel={MAP_KEY.chip.showAll} accessibilityHint={MAP_KEY.chip.showAllHint} disabled={!on} aria-disabled={!on} onPress={press}
+               style={{ minHeight: MIN_HIT, flexShrink: 0, justifyContent: "center", paddingHorizontal: SPACE.s3, borderTopWidth: line ? 1 : 0, borderTopColor: palette.line, opacity: on ? 1 : 0.45 }}>
+      <Text {...LABEL_PROPS} style={{ ...TYPE.bodyStrong, color: on ? palette.accent : palette.sub }}>{MAP_KEY.chip.showAll}</Text>
+    </Pressable>
   );
 }

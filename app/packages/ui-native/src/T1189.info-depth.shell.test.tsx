@@ -129,7 +129,7 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
             screen.queryByRole("radio", { name: /Stocked/ })]).toEqual(["true", "false", null]);
     // Runs is today's Info map: the species row, and the runs key in the key card the one Key chip opens (T1401)
     act(() => { fireEvent.click(screen.getByTestId("map-key-chip")); });
-    expect([!!screen.queryByTestId("runs-key-card"), !!screen.queryByTestId("run-species"), !!screen.queryByTestId("info-depth-credit")]).toEqual([true, true, false]);
+    expect([/Coming in/.test(screen.queryByTestId("map-key-card")?.textContent ?? ""), !!screen.queryByTestId("facts-card-pick"), !!screen.queryByTestId("info-depth-credit")]).toEqual([true, true, false]);
   });
 
   it("Depth chosen: the lakes are handed the tint and the depth lines, the rest quiet grey (T2144); the foot shows the depth key and NO credit line of its own; Runs puts the runs back", async () => {
@@ -151,10 +151,12 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
     expect([screen.getAllByTestId("legend-depth-band").length, !!screen.queryByTestId("legend-depth-uncharted")]).toEqual([13, true]);
     // "© only" (owner 2026-11-28): the foot carries no second copy of the credit; the map's © list does, while depth is drawn
     expect([!!screen.queryByTestId("info-depth-credit"), foot.includes("Province of British Columbia"), depthLines(), creditsDepth()]).toEqual([false, false, true, true]);
-    expect([!!screen.queryByTestId("runs-key-card"), !!screen.queryByTestId("run-species")]).toEqual([false, false]);
+    expect([/Coming in/.test(screen.queryByTestId("map-key-card")?.textContent ?? ""), !!screen.queryByTestId("facts-card-pick")]).toEqual([false, false]);
     act(() => { fireEvent.click(cell("Runs: when fish come in from the sea")); });
     await waitFor(() => expect(modes()).toBe("runs runs"));
-    expect([!!screen.queryByTestId("runs-key-card"), !!screen.queryByTestId("run-species"), !!screen.queryByTestId("info-depth-credit")]).toEqual([true, true, false]);
+    expect(screen.queryByTestId("map-key-card")).toBeNull();               // another map shuts the key: it was the last one's
+    act(() => { fireEvent.click(screen.getByTestId("map-key-chip")); });
+    expect([/Coming in/.test(screen.queryByTestId("map-key-card")?.textContent ?? ""), !!screen.queryByTestId("facts-card-pick"), !!screen.queryByTestId("info-depth-credit")]).toEqual([true, true, false]);
   });
 
   it("Depth on Info is the Info tab's OWN state: the saved layer choice is never written, the Rules and Conditions maps are never tinted, Info keeps it for the session", async () => {
@@ -242,7 +244,7 @@ describe("the Info picker's Depth segment (T1189 lane ii)", () => {
     openInfo();
     await waitFor(() => expect(asked.n).toBe(1));
     await waitFor(() => expect(screen.getByTestId("info-show").textContent).toBe("Runs"));
-    expect([screen.queryByRole("radio"), screen.queryByTestId("info-depth-fault")]).toEqual([null, null]);
+    expect([screen.queryByTestId("info-show-runs"), screen.queryByTestId("info-depth-fault")]).toEqual([null, null]);
   });
 
   it("a release with no lake file and an old saved Depth: the picker is Runs, nothing is tinted", async () => {
@@ -271,11 +273,13 @@ describe("a lake's Info view: the depth block (T1189 lane ii)", () => {
   it("(T1297) a lake whose depth lines are drawn: its Depth chart section says what the file carries (metres AND feet), a value it lacks is no row", async () => {
     const CHARTED = decodeLakeFacts(Uint8Array.from([0x42, 0x43, 0x4c, 0x4b, 2, ...HANDLES, 0, 1, 12, 2, 0, 0xd0, 0x2f, 0xb3, 0x0f, 2]), H);
     await view(asLake([12]), "ready", CHARTED);
+    fireEvent.click(await screen.findByTestId("info-more-toggle"));
     await waitFor(() => expect(screen.getByTestId("info-depth-deepest").textContent).toBe("Deepest chart line61 m"));
     expect([screen.getByTestId("info-depth-year").textContent, screen.getByTestId("info-depth-units").textContent])
       .toEqual(["Chart dated1971", "Chart depths are inFeet"]);
     cleanup();
-    await view(asLake([12]), "ready", FILE);    // digitised, the chart says nothing of its depth, year or units: no rows, never "unknown"
+    await view(asLake([12]), "ready", FILE);
+    fireEvent.click(await screen.findByTestId("info-more-toggle"));    // digitised, the chart says nothing of its depth, year or units: no rows, never "unknown"
     await waitFor(() => expect(screen.getByTestId("info-depth")).toBeTruthy());
     expect([screen.queryByTestId("info-depth-deepest"), screen.queryByTestId("info-depth-year"), screen.queryByTestId("info-depth-units")]).toEqual([null, null, null]);
   });
@@ -314,13 +318,14 @@ describe("(T1297) a card's Show on map frames the KEPT browse map on the water",
     await screen.findByTestId("map-fit");
     openInfo();                                  // the Info map, the browse map stays mounted under what opens
     await waitFor(() => expect(screen.getByRole("radiogroup", { name: "Facts on the map" })).toBeTruthy());
-    await screen.findByTestId("run-species");      // the run timing is in: a tap on the Info map opens a card
+    await screen.findByTestId("facts-run-chart");      // the run timing is in: a tap on the Info map opens a card
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "tap the map" })); });
     await waitFor(() => {
       act(() => { for (const el of document.querySelectorAll("div")) for (const t of ["animationend", "webkitAnimationEnd"]) el.dispatchEvent(new Event(t, { bubbles: true })); });
       expect(screen.getByTestId("water-info")).toBeTruthy();
     }, { timeout: 4000 });
-    const show = await screen.findByTestId("info-show-on-map", undefined, { timeout: 4000 });
+    fireEvent.click(await screen.findByTestId("info-more-toggle", undefined, { timeout: 4000 }));
+    const show = await screen.findByTestId("info-show-on-map");
     expect(screen.getByTestId("map-fit").textContent).toBe("null");
     act(() => { fireEvent.click(show); });
     await waitFor(() => expect(JSON.parse(screen.getByTestId("map-fit").textContent!).bbox).toEqual(BOX));

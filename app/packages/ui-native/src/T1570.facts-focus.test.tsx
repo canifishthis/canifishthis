@@ -1,15 +1,13 @@
 /**
- * (T1570, owner 2026-12-14 "A: grey others (Recommended)"; T1571 "Under the name (Recommended)") THE FACTS MAP'S LOOK AND KEY PLACE, a stream's:
+ * (T1570, owner 2026-12-14 "A: grey others (Recommended)") THE FACTS MAP'S LOOK, a stream's:
  * the map is handed this stream lit (`highlight`), every other water grey (`focus`, dimmed selection) and the plain colouring (so the
- * browse map's rule colours never show in a card), the reach line stays; the Key stands UNDER the name box, in the name's column, with its
- * card below the chip (never the bottom-left); with no name box (the wide split) it keeps the bottom. The renderer is a stub.
+ * browse map's rule colours never show in a card), the reach line stays. The renderer is a stub.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { Text, View } from "react-native";
 import { mainStem, streamMapView, type WaterFactsOf } from "@app/core";
 import type { StreamMapModel } from "@app/ui";
-import { layersRoom, MINI_LAYERS_SIZE } from "./shell/MapLayersMini";
 import { LIGHT } from "./theme";
 
 type Stub = { highlight?: readonly number[]; focus?: boolean; selection?: string; modes?: unknown; info?: { reach?: unknown } };
@@ -18,7 +16,7 @@ vi.mock("./MiniMap", () => ({
     <View><Text testID="mini-map">{JSON.stringify({ highlight: p.highlight, focus: p.focus, selection: p.selection, modes: p.modes, reach: !!p.info?.reach })}</Text></View>
   ),
 }));
-const { StreamPinnedMap } = await import("./info/StreamMapCard");
+const { StreamPinnedMap } = await import("./info/StreamPinnedMap");
 afterEach(cleanup);
 
 const facts = (over: Partial<WaterFactsOf>): WaterFactsOf => ({
@@ -48,32 +46,5 @@ describe("(T1570) a stream's Facts map: this water lit, every other water grey",
     render(<StreamPinnedMap model={model(ENGLISHMAN)} tiles={{} as never} theme="light" palette={LIGHT} width={360} name="Englishman River" />);
     expect(map()).toEqual({ highlight: [56957, 56958, 56959, 56960, 56961, 349], focus: true, selection: "dim",
                             modes: expect.objectContaining({ stream: "plain", lake: "plain" }), reach: true });
-  });
-});
-
-describe("(T1571) a stream's Facts map: the Key under the name box", () => {
-  it("with a name box the Key is in the name's column and its card opens under the chip", () => {
-    render(<StreamPinnedMap model={model(ENGLISHMAN)} tiles={{} as never} theme="light" palette={LIGHT} width={360} name="Englishman River" />);
-    const name = screen.getByTestId("stream-pinned-map-name"), key = screen.getByTestId("stream-pinned-map-map-key");
-    expect(key.parentElement).toBe(name.parentElement!.parentElement);   // (T2050) the name in its own row, clear of the layers button
-    fireEvent.click(screen.getByTestId("map-key-chip"));
-    const card = screen.getByTestId("map-key-card");
-    expect(key.contains(card)).toBe(true);
-    // the chip first, the card after it (under it)
-    const chip = screen.getByTestId("map-key-chip");
-    expect(chip.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(key.textContent).toContain("salmon and steelhead");
-  });
-  // MUTATION: the name as wide as the map -> at the largest text it lay over the layers button (320 px: "Campbell River")
-  it("(T2050) the name ends before the layers button", () => {
-    render(<StreamPinnedMap model={model(ENGLISHMAN)} tiles={{} as never} theme="light" palette={LIGHT} width={320} name="Englishman River" />);
-    const row = getComputedStyle(screen.getByTestId("stream-pinned-map-name").parentElement!);
-    expect([row.paddingRight, row.width, layersRoom(false) - MINI_LAYERS_SIZE]).toEqual([`${layersRoom(false)}px`, "100%", 8]);
-  });
-  it("the Key is not at the bottom-left in the name's column case, and keeps the bottom without a name box", () => {
-    render(<StreamPinnedMap model={model(ENGLISHMAN)} tiles={{} as never} theme="light" palette={LIGHT} width={360} name={null} />);
-    const key = screen.getByTestId("stream-pinned-map-map-key");
-    expect(screen.queryByTestId("stream-pinned-map-name")).toBeNull();
-    expect(JSON.stringify(key.getAttribute("style"))).toContain("bottom");
   });
 });

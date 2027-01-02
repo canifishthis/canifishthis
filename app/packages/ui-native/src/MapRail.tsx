@@ -24,7 +24,7 @@ import { useLowWindow } from "./lowWindow";
 import { useCoachRefs } from "./CoachMarks";
 import { useZoomButtonsSetting, useWindowClass, type LayoutClass } from "@app/ui";
 import { OpenSettings, refusalSaid } from "./OpenSettings";
-import { MapTopContext } from "./shell/FootLine";
+import { MapTopContext } from "./shell/mapRoom";
 
 /** One button of the stack: 44 px square (T258, owner 2026-10-29: grown from 40 so the web reaches the 44 target as drawn). */
 const SIZE = 44;

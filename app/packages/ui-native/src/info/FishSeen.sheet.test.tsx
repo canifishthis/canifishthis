@@ -16,12 +16,12 @@ const sheets: Record<string, SheetVM> = {
 };
 const page = { sheet: (k: SheetKey) => { asked.push(k); return sheets[k] ?? null; } } as unknown as RegsPage;
 vi.mock("./useFishSheets", () => ({ useFishSheets: () => page }));
-const { FishSeenSection } = await import("./FishSeen");
+const { FishHere } = await import("./FishSeen");
 
 afterEach(() => { cleanup(); asked.length = 0; });
 
 const fish = fishSeen([{ sp: "RB", last_year: 2016, spawn: true }, { sp: "BB", last_year: 2010, spawn: false }])!;
-const mount = () => render(<FishSeenSection fish={fish} palette={LIGHT} source={makeFixtureSource() as never} item={"gnis:w" as ItemId}
+const mount = () => render(<FishHere fish={fish} palette={LIGHT} source={makeFixtureSource() as never} item={"gnis:w" as ItemId}
                                             section={12 as unknown as SectionId} part={null} loader={null} />);
 
 describe("Fish seen here rows", () => {

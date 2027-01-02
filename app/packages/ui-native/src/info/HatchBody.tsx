@@ -1,23 +1,18 @@
 /**
- * (T2172, owner 2027-01-01) THE HATCH PAGE behind the small chart, over the Facts page: the year as bars (a month is a button), the insect groups (a
- * press shows one alone) and the insects of the month, each with its own year as a band; a press opens what is known of it. Back (the row at the
- * top, Android's, the browser's) goes to Facts. Core's `hatches.ts` gives every word, count and date.
+ * (T2172, owner 2027-01-01) THE INSECT HATCHES behind their card on the Facts page (`FactsPage.tsx` `TopicPage`): the year as bars (a month is a button), the insect groups (a
+ * press shows one alone) and the insects of the month, each with its own year as a band; a press opens what is known of it. Core's `hatches.ts` gives every word, count and date.
  */
 import { useState } from "react";
 import { View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { HATCH_WORDS, hatchAt, hatchBars, hatchLines, hatchList, hatchToday, type Hatch, type HatchDay, type Hatches, type HatchGroup, type HatchLevel } from "@app/core";
-import { useBackLayer } from "@app/ui";
 import { Chevron } from "../Chevron";
 import { Divider } from "../Divider";
-import { PageScroll } from "../PageScroll";
 import { Pressable } from "../Pressable";
 import { Text } from "../Text";
-import { WaterInset } from "../WaterFrame";
 import { MIN_HIT } from "../regs/hit";
 import { SPACE, type Palette } from "../theme";
 import { TYPE } from "../type";
-import { usePageName } from "../useSay";
 import { BugArt, hatchColour } from "./BugArt";
 import { HatchBars } from "./HatchBars";
 
@@ -69,44 +64,31 @@ function InsectRow({ hatches, hatch, level, day, palette }: { hatches: Hatches; 
   );
 }
 
-export function HatchPage({ hatches, day, palette, onBack }: { hatches: Hatches; day: HatchDay; palette: Palette; onBack: () => void }) {
-  useBackLayer(true, onBack);
-  const heading = usePageName(HATCH_WORDS.title);
+export function HatchBody({ hatches, day, palette }: { hatches: Hatches; day: HatchDay; palette: Palette }) {
   const [month, setMonth] = useState(day.month), [only, setOnly] = useState<HatchGroup | null>(null);
   const rows = only ? hatches.rows.filter((r) => r.group === only) : hatches.rows, list = hatchList(rows, month, day);
   return (
-    <View testID="hatch-page" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: palette.card }}>
-      <PageScroll testID="hatch-scroll" style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
-        <WaterInset style={{ paddingTop: SPACE.s1, paddingBottom: 32, gap: SPACE.s3 }}>
-          <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <Pressable testID="hatch-back" accessibilityRole="button" accessibilityLabel={HATCH_WORDS.back} onPress={onBack}
-                       style={{ width: MIN_HIT, height: MIN_HIT, marginLeft: -SPACE.s3, alignItems: "center", justifyContent: "center" }}>
-              <Chevron kind="back" colour={palette.accent} />
+    <View style={{ gap: SPACE.s3 }}>
+      <HatchBars bars={hatchBars(rows)} month={month} height={96} onPick={setMonth} palette={palette} />
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: SPACE.s2 }}>
+        {hatches.groups.map((g) => {
+          const on = only === g;
+          return (
+            <Pressable key={g} testID={`hatch-group-${g}`} accessibilityRole="button" accessibilityLabel={HATCH_WORDS.groups[g]} aria-pressed={on} onPress={() => setOnly(on ? null : g)}
+                       style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s1, minHeight: MIN_HIT, paddingHorizontal: SPACE.s2,
+                                borderWidth: on ? 2 : 1, borderColor: on ? palette.accent : palette.line2, borderRadius: palette.r.chip }}>
+              <View style={{ width: 12, height: 12, backgroundColor: hatchColour(g, palette) }} />
+              <Text style={{ ...TYPE.small, color: palette.ink, fontWeight: on ? "700" : "400" }}>{HATCH_WORDS.groups[g]}</Text>
             </Pressable>
-            <Text ref={heading} accessibilityRole="header" style={{ ...TYPE.screen, color: palette.ink, flex: 1, minWidth: 0 }}>{HATCH_WORDS.title}</Text>
-          </View>
-          <HatchBars bars={hatchBars(rows)} month={month} height={96} onPick={setMonth} palette={palette} />
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: SPACE.s2 }}>
-            {hatches.groups.map((g) => {
-              const on = only === g;
-              return (
-                <Pressable key={g} testID={`hatch-group-${g}`} accessibilityRole="button" accessibilityLabel={HATCH_WORDS.groups[g]} aria-pressed={on} onPress={() => setOnly(on ? null : g)}
-                           style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s1, minHeight: MIN_HIT, paddingHorizontal: SPACE.s2,
-                                    borderWidth: on ? 2 : 1, borderColor: on ? palette.accent : palette.line2, borderRadius: palette.r.chip }}>
-                  <View style={{ width: 12, height: 12, backgroundColor: hatchColour(g, palette) }} />
-                  <Text style={{ ...TYPE.small, color: palette.ink, fontWeight: on ? "700" : "400" }}>{HATCH_WORDS.groups[g]}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-          <View>
-            <Text testID="hatch-heading" accessibilityRole="header" style={{ ...TYPE.sectionHead, color: palette.ink, paddingBottom: SPACE.s1 }}>{list.heading}</Text>
-            {list.rows.map((r) => <InsectRow key={r.hatch.id} hatches={hatches} hatch={r.hatch} level={r.level} day={day} palette={palette} />)}
-            <Divider palette={palette} />
-          </View>
-          <Text testID="hatch-note" style={{ ...TYPE.small, color: palette.sub }}>{`${HATCH_WORDS.key} ${hatches.note}`}</Text>
-        </WaterInset>
-      </PageScroll>
+          );
+        })}
+      </View>
+      <View>
+        <Text testID="hatch-heading" accessibilityRole="header" style={{ ...TYPE.sectionHead, color: palette.ink, paddingBottom: SPACE.s1 }}>{list.heading}</Text>
+        {list.rows.map((r) => <InsectRow key={r.hatch.id} hatches={hatches} hatch={r.hatch} level={r.level} day={day} palette={palette} />)}
+        <Divider palette={palette} />
+      </View>
+      <Text testID="hatch-note" style={{ ...TYPE.small, color: palette.sub }}>{`${HATCH_WORDS.key} ${hatches.note}`}</Text>
     </View>
   );
 }

@@ -34,12 +34,12 @@ export const tabContent = {
         if (!cond) throw new Error('no Conditions tab on screen');
         tap(d, cond);
         await ctx.until(() => ctx.hasId('conditions-card'), { ms: 15_000, what: 'the Conditions foot (conditions-card)' });
-        if (!ctx.hasId('conditions-opened')) {   // the Key may still be open from the round before
-          const chip = find(await look(d), 'resource-id="conditions-key"');
-          if (!chip) throw new Error('no key (conditions-key) on the Conditions map');
+        if (!ctx.hasId('map-key-card')) {   // the Key may still be open from the round before
+          const chip = find(await look(d), 'resource-id="map-key-chip"');
+          if (!chip) throw new Error('no key (map-key-chip) on the Conditions map');
           tap(d, chip);
         }
-        await ctx.until(() => ctx.hasId('conditions-opened'), { ms: 5000, what: 'the open key (conditions-opened)' });
+        await ctx.until(() => ctx.hasId('map-key-card'), { ms: 5000, what: 'the open key (map-key-card)' });
         const facts = await tabNode(d, FACTS);
         if (!facts) throw new Error(`no ${FACTS} tab on screen`);
         tap(d, facts);

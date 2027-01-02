@@ -21,7 +21,7 @@ afterEach(cleanup);
 
 const vm = groundOnly(layersVM("info", LAYER_DEFAULTS, { carries: { stocked: false }, online: true, corridors: false }));
 const ground = (over: Record<string, unknown> = {}) => ({
-  basemap: "satellite" as const, onImageryError: vi.fn(), corridors: null, open: vi.fn(), noteCamera: vi.fn(), pick: vi.fn(), ...over });
+  basemap: "satellite" as const, onImageryError: vi.fn(), corridors: null, open: vi.fn(), noteCamera: vi.fn(), pick: vi.fn(), satellite: true, choose: vi.fn(), ...over });
 const PROPS = { palette: LIGHT, tiles: { atlas: "a", basemap: "b" } as never, theme: "light", camera: { lon: -122, lat: 49, zoom: 8 } as never,
                 point: null, onPoint: () => {}, onUse: () => {}, onCancel: () => {} };
 

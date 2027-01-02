@@ -1,5 +1,5 @@
 /**
- * T300 — the map key in few words, the fish obstacles' marks in it when that layer is on, the Runs map's vertical key,
+ * T300 — the map key in few words, the fish obstacles' marks in it when that layer is on (the Runs map's key: `T1189.foot.test.tsx`),
  * and the More tab's copy of the map's sync button.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -9,7 +9,6 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MAP_KEY, OBSTACLE_ICON_KINDS, syncVM, type DataInput } from "@app/core";
 import { LayoutWidthContext } from "@app/ui";
 import { MapLegend } from "./shell/MapLegend";
-import { RunsKeyGroups } from "./shell/InfoKey";
 import { MiniMap } from "./MiniMap";
 import { MoreScreen } from "./menu/MoreScreen";
 import { LIGHT } from "./theme";
@@ -36,13 +35,8 @@ describe("the map key (T300)", () => {
     for (const w of ["Closed", MAP_KEY.status.own, MAP_KEY.status.base, MAP_KEY.status.no_access, MAP_KEY.gear.fly, MAP_KEY.gear.bait, MAP_KEY.notFishing])
       expect(t).toContain(w);
     expect(t).not.toContain("regulations");
-    // (T1822) the land's own group stands under the waters' rows, each area in a few words too
-    const land = screen.getByTestId("legend-land").textContent!;
-    expect(land).toBe("LandParkIndigenous landNo entry or no fishingPermission needed");
-    // (T2120) and the card's one button is no row of it
-    const all = screen.getByTestId("map-key-show-all").textContent!;
-    expect(all).toBe("Show all");
-    expect(t.replace(land, "").replace(all, "").length).toBeLessThan(105);
+    // (T2120) the card's one button is no row of it
+    expect(screen.getByTestId("map-key-show-all").textContent).toBe("Show all");
   });
   it("lists the fish obstacles' marks, one icon and a word each, only while that layer is on", () => {
     expect(legend(false).querySelector('[data-testid="legend-obstacles"]')).toBeNull();
@@ -50,45 +44,6 @@ describe("the map key (T300)", () => {
     const row = legend(true).querySelector('[data-testid="legend-obstacles"]')!;
     expect(row.textContent).toBe(OBSTACLE_ICON_KINDS.map((k) => MAP_KEY.obstacle[k]).join(""));
     expect(row.querySelectorAll("svg").length).toBe(OBSTACLE_ICON_KINDS.length);
-  });
-});
-
-describe("the Runs map's key (T300, T1401)", () => {
-  it("is the four states in the key card, each a line swatch and its plain label, named aloud", () => {
-    render(<RunsKeyGroups theme="light" palette={LIGHT} today />);
-    const key = screen.getByTestId("runs-key-card");
-    expect(key.textContent).toBe(MAP_KEY.runs.rows.map((r) => r.label).join("") + "Far from the sea, fish get here later." + MAP_KEY.runsMore.stopTap);
-    expect(key.getAttribute("aria-label")).toBe(`${MAP_KEY.runs.describe}. ${MAP_KEY.runsMore.stopTap}`);
-    expect(screen.getAllByTestId("runs-key-row")).toHaveLength(MAP_KEY.runs.rows.length);
-  });
-
-  it("(T1674) on another day of the slider it says that day, never now", () => {
-    render(<RunsKeyGroups theme="light" palette={LIGHT} today={false} />);
-    const key = screen.getByTestId("runs-key-card");
-    expect(screen.getAllByTestId("runs-key-row").map((e) => e.textContent))
-      .toEqual(["Coming in from the sea on this day, or counted here", "Passing through", "A run here, not coming in on this day", "None recorded"]);
-    expect(key.getAttribute("aria-label")).toBe("What the colours mean: coming in from the sea on this day or counted here, passing through, a run here but not coming in on this day, none recorded. Falls and dams can stop the fish. Tap a water to see.");
-  });
-
-  it("(T2125) far out the rows are squares, and it says that one river can colour a whole area; close they are lines", () => {
-    const seen = [true, false].map((areas) => {
-      const { unmount } = render(<RunsKeyGroups theme="light" palette={LIGHT} today areas={areas} />);
-      const got = [screen.queryByTestId("runs-key-areas")?.textContent, screen.getByTestId("runs-key-dams").textContent,
-                   screen.getByTestId("runs-key-card").getAttribute("aria-label")!.includes(MAP_KEY.runsMore.areas),
-                   new Set(screen.getAllByTestId("runs-key-row").map((e) => (e.firstElementChild as HTMLElement).innerHTML.replace(/rgb\([^)]*\)|#[0-9a-f]{6}/gi, ""))).size === 1];
-      unmount();
-      return got;
-    });
-    expect(seen).toEqual([[MAP_KEY.runsMore.areas, MAP_KEY.runsMore.stop, true, true], [undefined, MAP_KEY.runsMore.stopTap, false, false]]);
-  });
-
-  it("(T1553) only 'Passing through' is the dashed line swatch, as the map draws that stream; the others stay solid", () => {
-    render(<RunsKeyGroups theme="light" palette={LIGHT} today />);
-    const rows = screen.getAllByTestId("runs-key-row");
-    MAP_KEY.runs.rows.forEach((r, i) => {
-      expect(rows[i]!.querySelectorAll('[data-testid="swatch-dotted"]')).toHaveLength(r.state === "pass" ? 1 : 0);
-      expect(rows[i]!.querySelectorAll('[data-testid="swatch-line"]')).toHaveLength(r.state === "pass" ? 0 : 1);
-    });
   });
 });
 

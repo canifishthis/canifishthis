@@ -1,4 +1,4 @@
-/** (T1910) A LAKE'S DEPTH CHARTS ON ITS FACTS MAP: the icon, the menu of small pictures, a chart laid on the map, its paper, and opening it. */
+/** (T1910) A LAKE'S DEPTH CHARTS ON ITS FACTS MAP: "Depth chart" on the map's bar, the menu of small pictures, a chart laid on the map, its paper, and opening it. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Text } from "react-native";
@@ -30,37 +30,24 @@ const lake = (list: readonly DepthChart[] | null = LIST, asked = 0) => (
 );
 const mount = (list?: readonly DepthChart[] | null) => render(lake(list));
 const map = () => JSON.parse(screen.getByTestId("mini-map").textContent!);
-const press = (id: string) => act(async () => { fireEvent.click(screen.getByTestId(`depth-charts-${id}`)); });
+const press = (id: string) => act(async () => { fireEvent.click((screen.queryByTestId(`depth-charts-${id}`) ?? screen.getByTestId("facts-map-chart"))); });
 const name = (id: string) => screen.getByTestId(`depth-charts-${id}`).getAttribute("aria-label");
 
 describe("the depth charts' menu", () => {
   it("a lake with no chart shows nothing of it", () => {
     mount(null);
-    expect(screen.queryByTestId("depth-charts-open")).toBeNull();
+    expect(screen.queryByTestId("facts-map-chart")).toBeNull();
     expect(map()).toEqual({ scan: null, fit: null, lock: LOCK, info: true, height: 240 });
   });
 
-  it("the icon, and the bar of a chart that is on, stand under the Layers button at the map's right, never over the logo at its foot", async () => {
+  it("\"Chart\" on the bar opens it: the map takes the page's height and leaves the lake's hold; Done puts both back", async () => {
     mount();
-    const at = () => { let e: HTMLElement | null = screen.getByTestId("depth-charts-open"); while (e && getComputedStyle(e).position !== "absolute") e = e.parentElement; const s = getComputedStyle(e!); return [s.top, s.right, s.left, s.bottom]; };
-    const shut = at();
-    expect(parseInt(shut[0]!, 10)).toBeGreaterThanOrEqual(44);
-    expect([parseInt(shut[1]!, 10) > 0, shut[2], shut[3]]).toEqual([true, "auto", "auto"]);
-    await press("open"); await press("00000002"); await press("done");
-    expect(at()).toEqual(shut);
-  });
-  it("(T2104) the small icon is drawn before the name and its Key, so an open Key that reaches it covers it", async () => {
-    mount();
-    expect(screen.getByTestId("depth-charts-open").compareDocumentPosition(screen.getByTestId("info-depth-map-name")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-  it("the icon opens it: the map takes the page's height and leaves the lake's hold; Done puts both back", async () => {
-    mount();
-    expect(name("open")).toBe("Depth charts");
+    expect(screen.getByTestId("facts-map-chart").textContent).toBe("Chart");
     expect(map().fit).toBeNull();                                  // nothing moves before the reader asks
     await press("open");
     expect(screen.getByTestId("depth-charts-menu").textContent).toBe("Depth chartsDoneMap onlyno scan1987metres1960file only");
     expect(map()).toMatchObject({ scan: null, height: 600, lock: { minZoom: 5 }, fit: { bbox: [-120, 50, -119.98, 50.01] } });
-    expect(screen.queryByTestId("info-depth-map-map-key")).toBeNull();
+    expect(screen.queryByTestId("facts-map-bar")).toBeNull();      // the menu has its place
     await press("done");
     expect(map()).toMatchObject({ height: 240, lock: LOCK, fit: { bbox: null, camera: { zoom: 12 } } });
   });
@@ -90,7 +77,7 @@ describe("the depth charts' menu", () => {
     // (T2104) Done with a chart on: the map is its own height again, the chart still on it
     expect([name("open"), map().height, map().scan === null]).toEqual(["Depth charts: 1987, metres", 240, false]);
     await press("off");
-    expect([map().scan, name("open")]).toEqual([null, "Depth charts"]);
+    expect([map().scan, screen.queryByTestId("depth-charts-open"), !!screen.getByTestId("facts-map-chart")]).toEqual([null, null, true]);
   });
 
   it("\"Open the chart\" opens the whole chart; one that does not come is said", async () => {

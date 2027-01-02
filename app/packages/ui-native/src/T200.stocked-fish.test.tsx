@@ -1,6 +1,6 @@
 /**
  * (T200) THE STOCKED FISH ON A LAKE'S FACTS PAGE, through the real page (`WaterInfo`) and the real read (`useStocking`):
- *   - no stocking file yet (the server answers 404), or a lake it does not list: the page is as it was, no section and no "not stocked";
+ *   - no stocking file yet (the server answers 404), or a lake it does not list: the page is as it was, no tile and no "not stocked";
  *   - a listed lake: the calendar, the key of the colours and sizes, the source; the dates and numbers after a press;
  *   - a likely lake carries its note; a copy on the device is drawn with no line.
  */
@@ -37,10 +37,12 @@ function Page({ source }: { source: ReturnType<typeof httpStocking> }) {
 async function page(answer: () => Promise<Response>, kept: string | null = null) {
   const asked = vi.fn(answer);
   render(<Page source={httpStocking("https://x.test/feeds/stocking", { read: () => kept, write: () => {} }, asked as unknown as typeof fetch)} />);
-  await screen.findByTestId("info-runs");   // the body under the tiles is drawn
+  await screen.findByTestId("facts-flat-runs");   // the tiles are drawn
   await waitFor(() => expect(asked).toHaveBeenCalled());
 }
-const section = () => screen.queryByTestId("info-stocked");
+const section = () => screen.queryByTestId("facts-open-stocked");
+/** the lake's own page of stocked fish, behind its tile */
+const openStocked = async () => { fireEvent.click(await screen.findByTestId("facts-open-stocked")); };
 
 let reported: unknown[] = [];
 let undo = () => {};
@@ -54,56 +56,45 @@ describe("(T200) the stocked fish on the Facts page", () => {
       expect([section(), screen.queryByText(/stocked/i), reported]).toEqual([null, null, []]);
     });
 
-  it("a stocked lake: the last stocking, a calendar mark that is read out, the key and the source", async () => {
+  it("a stocked lake: how long ago, each fish of that day, the usual months, every stocking and the source", async () => {
     await page(async () => new Response(FEED()));
+    await openStocked();
     const s = within(await screen.findByTestId("info-stocked"));
-    expect(s.getByTestId("info-stocked-last").textContent).toBe("Last stocked: Dec 7, 2026");
-    expect(s.getAllByRole("button").map((e) => e.getAttribute("aria-label")).filter((l) => /^[A-Z][a-z]{2} 20/.test(l ?? ""))).toEqual([
-      "Dec 2026: 845 rainbow trout, catchable size", "May 2024: 5,000 kokanee, very small"]);
-    expect([...s.getByTestId("info-stocked-key").children].map((e) => e.textContent)).toEqual(["Now4 months1 year3 years10 years", "Catchable sizeSmallVery small"]);
-    // each time stands under the line between two colours: four bands, the last a quarter longer
-    const at = [...s.getByLabelText(/^Last 4 months, 4/).lastElementChild!.children].map((e) => (e as HTMLElement).style.left);
-    expect(at.slice(1, 4).map((x) => Math.round(parseFloat(x)))).toEqual([24, 47, 71]);
-    expect(s.getByLabelText("Last 4 months, 4–12 months ago, 1–3 years ago, 3–10 years ago")).toBeTruthy();
+    expect(s.getByTestId("info-stocked-last").parentElement!.textContent).toBe("Last stocked2 weeks agoDec 7, 2026");
+    expect(s.getAllByText("845")[0]!.parentElement!.textContent).toBe("Rainbow trout845Catchable size, about 260 g each");
+    expect(s.getAllByTestId("info-stocked-line").map((e) => e.textContent)).toEqual([
+      "Rainbow troutDec 7, 2026Catchable size, about 260 g each845", "KokaneeMay 2, 2024Very small, under 1 g each5,000"]);
     expect(s.getByTestId("info-stocked-source").textContent).toBe(
       "Source: GoFishBC (Freshwater Fisheries Society of BC). Records to Dec 7, 2026. The fish may be gone now.");
     expect(s.queryByTestId("info-stocked-note")).toBeNull();
-    fireEvent.click(s.getByTestId("info-stocked-all"));
-    expect(s.getAllByTestId("info-stocked-line").map((e) => e.textContent)).toEqual([
-      "Rainbow troutDec 7, 2026, Catchable size845 fishabout 260 g each", "KokaneeMay 2, 2024, Very small5,000 fishunder 1 g each"]);
   });
 
-  // (T2123, owner 2026-12-28)
-  it("(T2123) a tap on a square writes its answer under the calendar, and the next tap writes the next one's", async () => {
+  it("each size of fish has its own years: a press on a size shows that size's", async () => {
     await page(async () => new Response(FEED()));
-    await screen.findByTestId("info-stocked");
-    expect(screen.queryByTestId("info-stocked-answer")).toBeNull();
-    for (const said of ["May 2024: 5,000 kokanee, very small", "Dec 2026: 845 rainbow trout, catchable size"]) {
-      fireEvent.click(screen.getByRole("button", { name: said }));
-      expect(screen.getByTestId("info-stocked-answer").textContent).toBe(said);
-    }
+    await openStocked();
+    const years = () => screen.getAllByTestId("stocked-year").map((e) => e.textContent).filter((t) => !/None( yet)?$/.test(t!));
+    const before = years();
+    fireEvent.click(screen.getByRole("radio", { name: /^Very small/ }));
+    expect([before, years()]).toEqual([["2026845"], ["20245,000"]]);
   });
-  it("(T2123) a long list opens at its newest 10 lines, then all, and shuts again; a short one has no Show all", async () => {
+  it("(T2123) a long list opens at its newest 5 lines, then all; a short one has no such button", async () => {
     const rows = Array.from({ length: 12 }, (_, i) => [`2025-${String(12 - i).padStart(2, "0")}-01`, "RB", "Catchable 1yo", 100 + i, 260, "2026-12-08"]);
     const long = JSON.parse(FEED()) as { lakes: Record<string, { rows: unknown[] }> };
     long.lakes[LAKE] = { rows };
     await page(async () => new Response(JSON.stringify(long)));
-    await screen.findByTestId("info-stocked");
-    const press = screen.getByTestId("info-stocked-all"), shown = () => [press.textContent, screen.queryAllByTestId("info-stocked-line").length, screen.queryByTestId("info-stocked-more")?.textContent ?? null];
-    const seen = [shown()];
-    fireEvent.click(press); seen.push(shown());
-    fireEvent.click(screen.getByTestId("info-stocked-more")); seen.push(shown());
-    fireEvent.click(press); seen.push(shown());
-    expect(seen).toEqual([["Show dates and numbers", 0, null], ["Hide dates and numbers", 10, "Show all 12"],
-                          ["Hide dates and numbers", 12, null], ["Show dates and numbers", 0, null]]);
+    await openStocked();
+    const shown = () => [screen.queryAllByTestId("info-stocked-line").length, screen.queryByTestId("info-stocked-more")?.textContent ?? null], first = shown();
+    fireEvent.click(screen.getByTestId("info-stocked-more"));
+    expect([first, shown()]).toEqual([[5, "All 12"], [12, null]]);
   });
 
   it("a likely lake says whose name it most likely is", async () => {
     await page(async () => new Response(FEED({ called: "Allen Meadows" })));
     const note = "This is most likely the lake GoFishBC calls Allen Meadows. It is not confirmed.";
-    expect((await screen.findByTestId("info-stocked-note")).textContent).toBe(note);
-    fireEvent.click(screen.getByTestId("info-stocked-toggle"));
-    expect(section()!.textContent).toBe(`Stocked fish${note}`);   // folded, it still says so
+    const tile = await screen.findByTestId("facts-open-stocked");
+    expect([within(tile).getByTestId("facts-stocked-note").textContent, tile.getAttribute("aria-label")]).toEqual([note, `Stocked fish. Last stocked: 2 weeks ago. 845 rainbow trout, catchable size. ${note}`]);
+    await openStocked();
+    expect(screen.getByTestId("info-stocked-note").textContent).toBe(note);
   });
 
   it("the pane is held for the first stocking file, so nothing moves in later, and no longer than a moment", async () => {
@@ -112,7 +103,7 @@ describe("(T200) the stocked fish on the Facts page", () => {
     render(<PaneReadyContext.Provider value={hold}>
       <Page source={httpStocking("https://x.test", { read: () => null, write: () => {} }, (() => new Promise(() => {})) as unknown as typeof fetch)} />
     </PaneReadyContext.Provider>);
-    await screen.findByTestId("info-runs");
+    await screen.findByTestId("facts-flat-runs");
     await act(async () => { await new Promise((r) => setTimeout(r, 400)); });
     expect(waits).toBe(1);
     await waitFor(() => expect(waits).toBe(0), { timeout: 3000 });
@@ -121,7 +112,8 @@ describe("(T200) the stocked fish on the Facts page", () => {
 
   it("with no line the copy on the device is drawn", async () => {
     await page(NO_LINE, FEED());
-    expect((await screen.findByTestId("info-stocked-last")).textContent).toBe("Last stocked: Dec 7, 2026");
+    await openStocked();
+    expect((await screen.findByTestId("info-stocked-last")).textContent).toBe("2 weeks ago");
   });
 });
 
@@ -132,16 +124,17 @@ describe("(T200) the alert switch in Stocked fish", () => {
     render(<NotifyRoot controls={c}><Page source={httpStocking("https://x.test", { read: () => null, write: () => {} }, (async () => new Response(FEED())) as unknown as typeof fetch)} /></NotifyRoot>);
     return settings;
   }
-  const flip = async () => { const s = await screen.findByTestId("stock-alert"); await act(async () => { fireEvent.click(s); }); };
+  const flip = async () => { if (!screen.queryByTestId("facts-page")) await openStocked(); const s = await screen.findByTestId("stock-alert"); await act(async () => { fireEvent.click(s); }); };
 
   it("the web has no notifications, so no switch", async () => {
     await page(async () => new Response(FEED()));
-    await screen.findByTestId("info-stocked");
+    await openStocked();
     expect(screen.queryByTestId("stock-alert")).toBe(null);
   });
 
   it("on: the phone asks, the lake is kept with what the page shows as known, and it says where to find it; off again", async () => {
     const settings = phone("granted");
+    await openStocked();
     const s = await screen.findByTestId("stock-alert");
     expect([s.textContent, s.getAttribute("aria-checked")]).toEqual(
       ["Alert me when this lake is stockedThe soonest is the next morning. Some records are posted days later.Off", "false"]);
@@ -156,16 +149,19 @@ describe("(T200) the alert switch in Stocked fish", () => {
 
   it("an alert that is on, and a phone that blocks it since: said when the page opens, with no press", async () => {
     phone("denied", "denied", JSON.stringify({ v: 3, on: true, stocking: [{ item: LAKE, name: "Test Lake", on: true, since: "2026-12-01", known: [] }] }));
+    await openStocked();
     expect(await screen.findByTestId("alert-me-denied")).toBeTruthy();
   });
 
   it("(T2041) only stocked lakes are turned off in the phone's settings: said here too; gauge alerts alone are not this switch's", async () => {
     const on = JSON.stringify({ v: 3, on: true, stocking: [{ item: LAKE, name: "Test Lake", on: true, since: "2026-12-01", known: [] }] });
     phone("granted", "granted", on, ["stocking"]);
+    await openStocked();
     expect((await screen.findByTestId("notify-kind-off-stocking")).textContent)
       .toBe("Stocked lake alerts are turned off in the phone's settings, so none can be shown.Open the phone's settings");
     cleanup();
     phone("granted", "granted", on, ["gauges"]);
+    await openStocked();
     await screen.findByTestId("stock-alert");
     expect(screen.queryByTestId(/^notify-kind-off-/)).toBe(null);
   });
@@ -173,6 +169,7 @@ describe("(T200) the alert switch in Stocked fish", () => {
   it("(T1995) said aloud once, after the phone's own question is answered; nothing on a page that only opens", async () => {
     vi.mocked(announce).mockClear();
     phone("denied", "denied", JSON.stringify({ v: 3, on: true, stocking: [{ item: LAKE, name: "Test Lake", on: true, since: "2026-12-01", known: [] }] }));
+    await openStocked();
     await screen.findByTestId("alert-me-denied");
     expect(announce).not.toHaveBeenCalled();
     cleanup();

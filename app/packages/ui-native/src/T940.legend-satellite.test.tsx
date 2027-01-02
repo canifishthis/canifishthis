@@ -26,13 +26,8 @@ const show = (basemap: "map" | "satellite", palette: Palette, theme: string, reg
   return r;
 };
 const entry = (label: string) => screen.getAllByTestId("legend-entry").find((e) => e.textContent === label)!;
-/** The colour of the status entry's swatch line: its first painted descendant. */
-const swatchColour = (label: string): string => {
-  const all = [entry(label), ...Array.from(entry(label).querySelectorAll("*"))] as HTMLElement[];
-  const hit = all.map((e) => getComputedStyle(e).backgroundColor).find((c) => /^rgb\(/.test(c));
-  return hit ?? "";
-};
-const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
+/** the colour of the entry's river */
+const swatchColour = (label: string): string | null => entry(label).querySelector('path[stroke-width="5"]')!.getAttribute("stroke");
 const THEMES = [["light", LIGHT], ["dark", DARK], ["cvd", CVD]] as const;
 
 describe("(T940) the satellite key", () => {
@@ -40,11 +35,11 @@ describe("(T940) the satellite key", () => {
     for (const [th, palette] of THEMES) {
       const t = resolveTheme(th);
       show("satellite", palette, th);
-      expect([th, swatchColour(MAP_KEY.status.base)]).toEqual([th, rgb(String(t["color.imagery.status.base"]))]);
-      expect([th, swatchColour(MAP_KEY.status.own)]).toEqual([th, rgb(String(t["color.imagery.status.own"]))]);
+      expect([th, swatchColour(MAP_KEY.status.base)]).toEqual([th, String(t["color.imagery.status.base"])]);
+      expect([th, swatchColour(MAP_KEY.status.own)]).toEqual([th, String(t["color.imagery.status.own"])]);
       cleanup();
       show("map", palette, th);
-      expect([th, swatchColour(MAP_KEY.status.base)]).toEqual([th, rgb(String(t["color.status.base"]))]);
+      expect([th, swatchColour(MAP_KEY.status.base)]).toEqual([th, String(t["color.status.base"])]);
       expect(screen.queryAllByTestId("legend-outline")).toHaveLength(0);
       cleanup();
     }
@@ -63,7 +58,7 @@ describe("(T940) the satellite key", () => {
     show("satellite", LIGHT, "light", "salmon");
     const want = { [MAP_KEY.salmon.open]: "open", [MAP_KEY.salmon.release]: "restricted", [MAP_KEY.salmon.closed]: "closed" } as const;
     for (const [label, status] of Object.entries(want)) {
-      expect([label, swatchColour(label)]).toEqual([label, rgb(String(t[`color.imagery.status.${status}`]))]);
+      expect([label, swatchColour(label)]).toEqual([label, String(t[`color.imagery.status.${status}`])]);
       // closed (#FF3B6D) reaches 3:1 on the white card by itself: no outline; keep and release are pale: outlined
       expect([label, within(entry(label)).queryAllByTestId("legend-outline").length]).toEqual([label, status === "closed" ? 0 : 1]);
     }
@@ -73,7 +68,7 @@ describe("(T940) the satellite key", () => {
     cleanup();
     show("map", LIGHT, "light", "salmon");
     expect(screen.queryAllByTestId("legend-outline")).toHaveLength(0);
-    expect([swatchColour(MAP_KEY.salmon.release)]).toEqual([rgb(String(t["color.salmon.release"]))]);
+    expect([swatchColour(MAP_KEY.salmon.release)]).toEqual([String(t["color.salmon.release"])]);
   });
 
   it("the other water keys (stocked, depth) are not status colours: no outline, whatever the ground", () => {

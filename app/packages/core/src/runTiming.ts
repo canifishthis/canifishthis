@@ -340,6 +340,8 @@ export function slotsFor(f: Pick<RunTimingFacts, "slots">, chosen: readonly RunS
  */
 export const RUN_SPECIES_CODE: Readonly<Record<string, string>> =
   { Chinook: "CH", Chum: "CM", Coho: "CO", Pink: "PK", Sockeye: "SK", Steelhead: "ST" };
+/** the species of a fish code ("CH": Chinook); a code it does not know, as it is */
+export function runSpeciesName(code: string): string { return Object.entries(RUN_SPECIES_CODE).find(([, c]) => c === code)?.[0] ?? code; }
 
 /** The species kept between visits (`openRunSpeciesStore`): the names, as JSON. */
 export function saveRunSpecies(names: readonly string[]): string { return JSON.stringify([...names]); }

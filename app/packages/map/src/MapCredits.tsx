@@ -9,13 +9,12 @@
  * carries it credits the data.
  *
  * THE OPEN CARD is a Modal (T729), centred over everything, never under the legend.
- * (T1497, T1504, owner 2026-12-10 "B's fold, with a better i") THE WORDS SHOW WHEN THE MAP OPENS, THEN FOLD into a one-tone square "i"
+ * (T1497, T1504, owner 2026-12-10 "B's fold, with a better i") THE WORDS SHOW WHEN THE MAP OPENS, THEN FOLD into a small round "i"
  * (after `CREDITS_FOLD_MS` or the first press on the page, where the page has a document; OpenStreetMap's rule allows both, and "the user
  * must still be able to find the licence information"): the "i" opens the words again. The "i" is DRAWN (a dot over a stem).
- * (T1542, owner 2026-12-11 "A: white card everywhere") it stands on the theme's card (`chrome.card`) with the ink frame and ink "i", like the
- * map's rail buttons, on every map and ground, satellite included (dark theme: the dark card, the light "i"). The row stands UNDER the key and
+ * (T1542, owner 2026-12-11 "A: white card everywhere") it stands on the theme's card (`chrome.card`) with an ink line and ink "i", on every map and ground, satellite included (dark theme: the dark card, the light "i"). The row stands UNDER the key and
  * the switch (`GEOMETRY.creditRow`).
- * The map UI rule: square corners, a card, our type, no loose text.
+ * The map UI rule: square corners (but for a true circle), a card, our type, no loose text.
  */
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
@@ -103,13 +102,12 @@ export function MapCredits({ look, chrome, row, insetLeft = 0, words, mapWidth, 
                    onPress={() => setFolded(false)}
                    style={{ position: "absolute", right: row.wordsRight - (44 - G.chip) / 2, bottom: row.badgeBottom, width: 44, height: 44,
                             alignItems: "center", justifyContent: "flex-end" }}>
-          {/* (T1497, T1542) a square card with the ink frame and a drawn "i"; drawn, so it is centred by its own sizes, not a font's line box */}
+          {/* (T2197, jasij 2027-01-02 "1: small circle") drawn, so it is centred by its own sizes, not a font's line box */}
           <View aria-hidden pointerEvents="none" style={{ width: G.chip, height: G.chip, alignItems: "center", justifyContent: "center" }}>
-            <View testID="map-credits-fold-card" style={{ position: "absolute", width: G.chip - G.foldInset, height: G.chip - G.foldInset, borderWidth: G.foldFrame, borderColor: chrome.ink,
-                                                          backgroundColor: chrome.card }} />
-            <View style={{ width: G.foldStem, height: G.foldI }}>
-              <View testID="map-credits-fold-dot" style={{ position: "absolute", top: 0, width: G.foldStem, height: G.foldStem, backgroundColor: chrome.ink }} />
-              <View style={{ position: "absolute", top: G.foldStem + G.foldDotGap, width: G.foldStem, height: G.foldI - G.foldStem - G.foldDotGap, backgroundColor: chrome.ink }} />
+            <View testID="map-credits-fold-card" style={{ width: G.foldDisc, height: G.foldDisc, borderRadius: G.foldDisc / 2, borderWidth: G.foldLine, borderColor: chrome.ink, backgroundColor: chrome.card,
+                                                          alignItems: "center", justifyContent: "center" }}>
+              <View testID="map-credits-fold-dot" style={{ width: G.foldDot, height: G.foldDot, borderRadius: G.foldDot / 2, backgroundColor: chrome.ink }} />
+              <View style={{ marginTop: G.foldDotGap, width: G.foldLine, height: G.foldI - G.foldDot - G.foldDotGap, backgroundColor: chrome.ink }} />
             </View>
           </View>
         </Pressable>

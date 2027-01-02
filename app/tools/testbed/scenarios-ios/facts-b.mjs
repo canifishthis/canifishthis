@@ -29,12 +29,12 @@ export const factsBIos = {
       await ctx.until(() => d.hasId('water-back'), { ms: 30_000, what: 'the water page' });
       ctx.flow('tap-id', { ID: 'water-view-info' }); await d.sleep(9000);
     });
-    await ctx.step('T1555: the key open', async () => {
-      ctx.flow('tap-id', { ID: 'map-key-chip' }); await d.sleep(1500); shot('key');
-      ctx.flow('tap-id', { ID: 'map-key-chip' }); await d.sleep(800);
+    await ctx.step('T1555: the key in sight', async () => {
+      await d.sleep(1500); shot('key');   // the small map's key is always in sight, on the bar under it
     });
     await ctx.step('T1557: a fish row opens the sheet; Done returns to Facts', async () => {
-      ctx.flow('scroll-low'); ctx.flow('scroll-to-id', { ID: `info-fish-${FISH}` });
+      ctx.flow('scroll-low'); ctx.flow('scroll-to-id', { ID: 'info-fish-all' }); ctx.flow('tap-id', { ID: 'info-fish-all' }); await d.sleep(1500);   // the rest of the fish
+      ctx.flow('scroll-to-id', { ID: `info-fish-${FISH}` });
       ctx.flow('tap-id', { ID: `info-fish-${FISH}` }); await d.sleep(2500); shot('fish');
       ctx.flow('tap-point', { POINT: '91%,27%' }); await d.sleep(1500); shot('done');   // the sheet's Done, by point (a text tap left the app for the home screen); T1784 took the sheet's tabs away: look at `done`, and move the point if the sheet still stands
     });

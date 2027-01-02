@@ -2,7 +2,7 @@
  * (T1401, UI-SPEC 6.7) THE KEY'S PARTS, drawn once: `LegendRow` is `[swatch cell 24 fixed][words, their own width, wrap at the edge]`, the words at
  * `LEGEND_TEXT` with no `numberOfLines` (a legend sentence is never cut: it wraps). `Swatch` copies the map's line (24 x 4) and
  * area (16 x 16 square); `MarkSwatch` the square, diamond or ring the map's marks are. Colours are tokens passed in; the
- * words are props (rule 25). `Chrome.tsx`'s `LegendCount` still draws today's keys; the screens move here in the sweep.
+ * words are props (rule 25).
  */
 import type { ReactNode } from "react";
 import { View } from "react-native";
@@ -40,7 +40,7 @@ export function LegendRow({ palette, swatch, children, testID, cell = SWATCH_CEL
       <View style={{ width: cell, minHeight: 22, flexShrink: 0, alignItems: "center", justifyContent: "center" }}>{swatch}</View>
       {/* (T1533) the words take their own width and wrap only at the card's edge: `flex: 1` (a zero basis) measured them at width 0 inside the
           map key card, which is as wide as its rows, so on the phone (Yoga) each word went on its own line and the card came out
-          shorter than its rows (the Facts and Conditions keys; the Rules key's rows are `LegendRows`, never `flex: 1`) */}
+          shorter than its rows */}
       {/* (owner 2026-12-11 "Very low" on two lines) on Android the words draw a few px wider than Yoga measured them (measured on the
           Mapbox phone: "Very low" given 167 px wrapped at text 1 and lost its second word at 1.3; "Ring: gauge reports level" wrapped
           with room left; the card had room, and the simple line breaker did not help). So the words also grow into the row's free

@@ -214,39 +214,33 @@ describe("boxWithMarks (T1829)", () => {
 });
 
 describe("factsMapFrame (T1362)", () => {
-  it("(T2123, owner 2026-12-28) the Key's room: a long water stays under the button, a tall one beside it", () => {
-    const o = { width: 390, edge: 16, maxZoom: 15 };
-    const long = factsMapFrame([-124.6, 49.2, -124.26, 49.25], { ...o, key: 52 }), tall = factsMapFrame([-122, 49, -121.9, 49.6], { ...o, key: 52 });
-    expect([long.room, tall.room]).toEqual([{ top: 112, right: 16, bottom: 60, left: 16 }, { top: 60, right: 16, bottom: 60, left: 68 }]);
-    expect(long.camera.zoom).toBe(factsMapFrame([-124.6, 49.2, -124.26, 49.25], o).camera.zoom);   // drawn no smaller: the map is taller
-  });
   // a box `dlon` wide and `dlat` tall at about 49 N: Mercator stretches it by 1 / cos(lat), so a square-looking lake is dlat = dlon * cos(49 N)
   const at = (dlon: number, dlat: number) => [-122, 49, -122 + dlon, 49 + dlat] as const;
   const SQUARE = Math.cos((49 * Math.PI) / 180);
   const o = { width: 360, edge: 16, maxZoom: 15 };
 
-  it("a tall lake gets a tall map: the greatest, 320", () => {
-    expect(factsMapFrame(at(0.02, 0.04), o).height).toBe(320);
+  it("a tall lake gets a tall map: the greatest, 330", () => {
+    expect(factsMapFrame(at(0.02, 0.04), o).height).toBe(330);
   });
-  it("a long lake gets a short map: the width left inside the edges times its shape, plus the chip's and the button's room", () => {
-    const h = factsMapFrame(at(0.1, 0.01), o).height;
-    expect(h).toBeGreaterThan(165);
-    expect(h).toBeLessThan(175);
+  it("a long lake gets a short map: the width left inside the edges times its shape, plus the chip's and the credits' room", () => {
+    const wide = { ...o, width: 1000 }, h = factsMapFrame(at(0.1, 0.01), wide).height;
+    expect(h).toBeGreaterThan(270);
+    expect(h).toBeLessThan(280);
   });
   it("a round lake on a narrow map is in between: its width plus the room", () => {
-    const h = factsMapFrame(at(0.02, 0.02 * SQUARE), { ...o, width: 200 }).height;
-    expect(h).toBe(200 - 32 + 120);
+    const h = factsMapFrame(at(0.02, 0.02 * SQUARE), { ...o, width: 160 }).height;
+    expect(h).toBe(160 - 32 + 128);
   });
-  it("a round lake on a wide phone is held at 320, a thread of a lake at 160", () => {
-    expect(factsMapFrame(at(0.02, 0.02 * SQUARE), o).height).toBe(320);
-    expect(factsMapFrame(at(0.2, 0.0005), o).height).toBe(160);
+  it("a round lake on a wide phone is held at 330, a thread of a lake at 250", () => {
+    expect(factsMapFrame(at(0.02, 0.02 * SQUARE), o).height).toBe(330);
+    expect(factsMapFrame(at(0.2, 0.0005), o).height).toBe(250);
   });
   it("(T1817) in a low window every lake's map is the least, 160", () => {
     expect([at(0.02, 0.04), at(0.1, 0.01), at(0.2, 0.0005)].map((b) => factsMapFrame(b, { ...o, low: true }).height)).toEqual([160, 160, 160]);
   });
   it("(T1817) in a low window the water stands beside the name, not between it and the button: closer, and inside the room left", () => {
     const wide = { ...o, width: 844 };
-    for (const b of [at(0.5, 1), at(1, 1 * SQUARE), at(2, 0.1)]) {
+    for (const b of [at(0.5, 1), at(1, 1 * SQUARE), at(2, 0.3)]) {
       const low = factsMapFrame(b, { ...wide, low: true });
       expect(low.room).toEqual({ top: 22, right: 82, bottom: 22, left: 186 });
       const px = 512 * 2 ** low.camera.zoom;
@@ -257,12 +251,12 @@ describe("factsMapFrame (T1362)", () => {
     }
   });
   it("(T1817) a low window too narrow for that (a phone at 200% zoom) keeps the room above and below", () => {
-    expect(factsMapFrame(at(0.02, 0.04), { ...o, width: 195, low: true }).room).toEqual({ top: 60, right: 16, bottom: 60, left: 16 });
+    expect(factsMapFrame(at(0.02, 0.04), { ...o, width: 195, low: true }).room).toEqual({ top: 60, right: 16, bottom: 38, left: 16 });
   });
   it("a point or a line (no shape) is taken as round, never NaN", () => {
-    expect(factsMapFrame([-122, 49, -122, 49], o).height).toBe(320);
+    expect(factsMapFrame([-122, 49, -122, 49], o).height).toBe(330);
   });
-  it("the lake lies inside the room the chip, the button and the edges leave, at both clamps and between", () => {
+  it("the lake lies inside the room the chip, the credits and the edges leave, at both clamps and between", () => {
     const merc = (lat: number) => (1 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / Math.PI) / 2;
     for (const b of [at(0.02, 0.04), at(0.1, 0.01), at(0.2, 0.0005), at(0.02, 0.02 * SQUARE)]) {
       const f = factsMapFrame(b, o);

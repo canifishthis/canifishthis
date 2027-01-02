@@ -1,6 +1,6 @@
 /**
  * (T1332 stage C, M2 + R3) A STREAM'S MAP CARD, as data (AGENTS 24/25: no element; the card is `@app/ui-native`
- * `StreamMapCard`): the water's MAIN STEM read from what the release holds — its sections (`navRows`), each one's stream
+ * `StreamPinnedMap`, `RiverCard`): the water's MAIN STEM read from what the release holds — its sections (`navRows`), each one's stream
  * key and route measures (the `lines` file, `LineReads.sectionLine`; `LINE_OPEN` is an open end) and its length
  * (`partLengths`) — then core's `mainStem` and `streamMapView` over the water's facts. Nothing new is fetched beyond the
  * release's own files; a release without `lines` has no stem: the words and the list are still said, nothing is placed.

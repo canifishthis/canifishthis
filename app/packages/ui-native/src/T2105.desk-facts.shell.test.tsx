@@ -68,8 +68,8 @@ it("Facts has one map, its own, in the pane; a change of tab shows the other and
   await waitFor(() => expect(pane().queryByTestId("stub-facts")).not.toBeNull(), { timeout: 20_000 });
   await settle();
   expect([live("stub-rules"), live("stub-facts"), card().queryByTestId("stub-facts")]).toEqual([0, 1, null]);
-  expect(pane().queryByTestId("stream-pinned-map-map-key")).not.toBeNull();   // its Key, on the map
-  expect(card().queryByText("Along the river")).not.toBeNull();               // what the numbers stand for, in the card
+  expect(pane().queryByTestId("facts-map-keys")).not.toBeNull();   // its key, on the map
+  expect(card().queryByTestId("facts-river")).not.toBeNull();               // what the numbers stand for, in the card
   await tab("Rules");
   expect([live("stub-rules"), live("stub-facts")]).toEqual([1, 0]);
   await tab("Facts");

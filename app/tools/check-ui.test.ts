@@ -24,7 +24,7 @@ describe("each rule catches its offence and passes its clean form", () => {
     ["U5", `<Text numberOfLines={1}>{w}</Text>`, `<Text {...LABEL_PROPS}>{w}</Text>`],
     ["U6", `{ borderStyle: "dashed" }`, `{ borderStyle: "solid" }`],
     ["U7", `<Text>{"Flows into X ›"}</Text>`, `<Icon name="next" size={20} />`],
-    ["U8", `<LegendStrip palette={p}>{x}</LegendStrip>`, `<MapKeyCard palette={p} />`],
+    ["U8", `<LegendStrip palette={p}>{x}</LegendStrip>`, `<KeyBody palette={p} groups={g} theme={t} />`],
     ["U9", `<Pressable onPress={go}>\n<Text>x</Text>\n</Pressable>`, `<Pressable {...hitProps} onPress={go}>\n</Pressable>`],
     ["U10", `{ position: "absolute", right: 14 }`, `{ position: "absolute", right: MAP_EDGE }`],
   ])("%s", (rule, bad, good) => {
