@@ -39,3 +39,13 @@ Nothing on production. No parser. No guard skipped. New bugs need the owner's ye
 - Staging has the clarity bundle v3 (f9613d5e) and RIFFLE's bundle with ice (ce6e6548, format 3). The copies of the older bundles are in
   ~/dev/personal/rc5-tools/staging-clarity. One feeds deploy from main follows PR 1614, when the coordinator asks.
 - PR 1612 (Conditions map) looked at twice on both test phones; at b543b6823 the iPhone Key crash is gone. Report sent.
+
+## Update, 2027-01-02 01:15 MST
+- Staging feeds worker be2ff4af (from main 87eb9ae04, PR 1620: ice). Still no staging feeds deploy from release/1.1.0.
+- Looked at on both test phones and right: PR 1616 (615cca804), PR 1617 (212dd1167), PR 1619 (4cb0425f1, merged), PR 1621 (9e6875874).
+  PR 1617's one oddity: on the iPhone Back from a nearby water comes to the top of Rules, on Android to the box.
+- PR 1623 (clarity question) is on hold until the coordinator sends a new commit and presses.
+- PR 1622's corrected scripts on main: shared-fixes (SHARED_ITEMS=t728), t836-ios and gestures pass. t1575-proof and notify-fire: see the thread.
+- Add to the next build's phone pass, on the Conditions pages (left open by PR 1616's look): switching the forecast, the dam warning,
+  the "Try again" button, and the iPhone without signal where the simulator allows it.
+- Trap: start session-ios.sh only after build-ios-sim.sh has ended, or it installs the old app. Its log names the commit it installed.
