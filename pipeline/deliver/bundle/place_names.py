@@ -602,7 +602,7 @@ class PlaceNamer:
             return None
         # (T2207) THE ROW'S OWN WHOLE WATER BESIDE ANOTHER PLACE: naming the other one alone says the rule holds only there
         # ("No powered boats — Nemes Oxbow and Lougheed Oxbow", the Okanagan River's own row). No place is named. A place ON the
-        # row's own water stays ("downstream of Seton Lake", whose row holds the lake whole and the river below it).
+        # row's own water stays ("downstream of Seton Lake", whose row holds the Seton Canal whole and the river below the lake).
         if A_ROWS_OWN_WATER_IS_NOT_LEFT_OUT and any(g is False for g in got) and any(
                 g and _off_the_row(x, matched) for g, x in zip(got, (x for x in extents if isinstance(x, dict)))):
             return None

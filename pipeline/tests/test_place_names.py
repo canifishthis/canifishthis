@@ -72,7 +72,7 @@ def test_the_entry_s_own_water_beside_another_names_no_place(monkeypatch):
     from pipeline.deliver.bundle import place_names as PN
     both = [{"op": "whole"}, {"op": "whole", "item_id": "wbk:-20"}]
     assert N(both, ("gnis:1",)) is None
-    # Seton River: the row holds the lake whole and the river "downstream of Seton Lake": that place is the row's own, and said
+    # Seton River: the row holds the Seton Canal whole and the river "downstream of Seton Lake": that place is the row's own, and said
     assert N([{"op": "whole", "item_id": "wbk:-20"}, {"op": "downstream_of", "splits": ["m_d100"]}], ("gnis:1", "wbk:-20")) == (
         "downstream of 100 m downstream of the Morrison Creek confluence")
     monkeypatch.setattr(PN, "A_ROWS_OWN_WATER_IS_NOT_LEFT_OUT", False)

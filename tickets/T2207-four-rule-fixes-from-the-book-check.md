@@ -39,5 +39,6 @@ licence (T28), and the licence now also sleeps under the Atnarko row's steelhead
 - **Sowerby Lake**: "only 1" on the rainbow trout, as on Whitetail Lake.
 
 ## What the answers diff should show
-Only the waters above. Read with care: the old channel of the Kootenay at Creston (line 356457399), which the East Branch's walk now
-reaches through Wynndel's ditch and which the burbot release already covers from the other side. Anything else is read before the release.
+Only the waters above. Read with care: the old channel of the Kootenay at Creston (line 356457399, 7 km, not a
+piece of the app in r-320ad7c78d1a). The East Branch's walk now reaches it through Wynndel's ditch; if the new atlas keeps the line, it may get the
+burbot release and Duck Lake's rules too. Anything else is read before the release.
