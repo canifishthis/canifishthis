@@ -134,7 +134,9 @@ def as_file(b: Bundle, f: model.Forecast, height: np.ndarray, off: tuple[np.ndar
         if b["unsure"][i] or gap[i] > gaps.UNSURE:
             row["unsure"] = True
         elif gap[i] == 0:
-            row["from"], row["to"] = (told(e[:, place[i]] if i in place else x + o[:, i]) for e, o in zip(ends, off, strict=True))
+            low, top = (told(e[:, place[i]] if i in place else x + o[:, i]) for e, o in zip(ends, off, strict=True))
+            line = row.get("level") or row["flow"]  # rounded each by itself, an end can come out a hair on the wrong side: the worker refuses that file whole
+            row["from"], row["to"] = [min(a, v) for a, v in zip(low, line)], [max(a, v) for a, v in zip(top, line)]
         stations[s] = row
     return {
         "format": FEED_FORMATS["riffle_run"],
