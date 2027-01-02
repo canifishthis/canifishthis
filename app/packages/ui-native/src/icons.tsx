@@ -14,9 +14,10 @@
  *
  * react-native-svg draws them on the web and on a phone alike; the colour is always a palette token, passed in.
  */
+import { useId } from "react";
 import { View, type TextStyle } from "react-native";
 import { Text } from "./Text";
-import Svg, { Circle, Ellipse, Path, Polygon, Polyline, Rect } from "react-native-svg";
+import Svg, { Circle, ClipPath, Defs, Ellipse, Path, Polygon, Polyline, Rect } from "react-native-svg";
 import { LAKE_RINGS, OBSTACLE_ICON_GRID, OBSTACLE_ICON_HALO, OBSTACLE_ICON_SHAPES, obstacleIconKind, type IconShape, type ObstacleIconKind } from "@app/core";
 
 export type IconName =
@@ -317,4 +318,24 @@ export function LakeRings({ colour, size }: { colour: string; size: number }) {
       {LAKE_RINGS.map((l, i) => <Polyline key={i} points={l.map((p) => p.join(",")).join(" ")} stroke={colour} strokeWidth={2.2} fill="none" />)}
     </Svg>
   );
+}
+
+/** where the water stands in the drop, in its picture's own units */
+const WATER_TOP = { clear: 22, stained: 12, dirty: 0 } as const;
+/** (T2192) How clear a river is, as the Conditions map draws it (`@app/map` `conditions-marks.ts`): an empty drop is clear, half full stained, full dirty. */
+export function WaterDrop({ step, water, edge, paper }: { step: keyof typeof WATER_TOP; water: string; edge: string; paper: string }) {
+  const id = `drop${useId().replace(/\W/g, "")}`, d = "M9 2C6.2 6.5 3 9.8 3 14a6 6 0 0 0 12 0C15 9.8 11.8 6.5 9 2z";
+  return (
+    <Svg aria-hidden width={14} height={17} viewBox="2 1 14 20">
+      <Defs><ClipPath id={id}><Path d={d} /></ClipPath></Defs>
+      <Path d={d} fill={paper} />
+      <Rect x={2} y={WATER_TOP[step]} width={14} height={22} fill={water} clipPath={`url(#${id})`} />
+      <Path d={d} fill="none" stroke={edge} strokeWidth={1.8} />
+    </Svg>
+  );
+}
+
+/** (T2192) A stretch of river as the Conditions map draws it: `width` thick, dashed where its clarity is not known. */
+export function RiverLine({ colour, width, dashed = false, w = 32 }: { colour: string; width: number; dashed?: boolean; w?: number }) {
+  return <Svg aria-hidden width={w} height={12}><Path d={`M1 6H${w - 1}`} stroke={colour} strokeWidth={width} {...(dashed ? { strokeDasharray: "4,3" } : {})} /></Svg>;
 }

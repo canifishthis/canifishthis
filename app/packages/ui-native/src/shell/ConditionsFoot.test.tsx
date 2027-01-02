@@ -149,3 +149,12 @@ describe("the card", () => {
     }
   });
 });
+
+describe("what the card covers of the map", () => {
+  it("is its height with nothing open, measured apart from the key, so opening the key never changes which rivers it counts", () => {
+    draw(col({ line: LINE }));
+    fireEvent.click(screen.getByTestId("conditions-key"));
+    const shut = screen.getByTestId("conditions-shut");
+    expect([shut.contains(screen.getByTestId("conditions-days")), shut.contains(screen.getByTestId("conditions-big")), shut.contains(screen.getByTestId("conditions-opened"))]).toEqual([true, true, false]);
+  });
+});

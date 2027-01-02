@@ -917,12 +917,6 @@
         "reason": "before T1401: off-grid spacing; moves in the UI sweep"
       }
     },
-    "packages/ui-native/src/shell/ConditionsFoot.tsx": {
-      "U8": {
-        "count": 2,
-        "reason": "before T1401: a second key surface; folds into MapKey in the UI sweep"
-      }
-    },
     "packages/ui-native/src/shell/DepthBandKey.tsx": {
       "U3": {
         "count": 4,
@@ -930,12 +924,8 @@
       }
     },
     "packages/ui-native/src/shell/ForecastRow.tsx": {
-      "U3": {
-        "count": 1,
-        "reason": "before T1401: off-grid spacing; moves in the UI sweep"
-      },
       "U4": {
-        "count": 3,
+        "count": 2,
         "reason": "before T1401: a literal fontSize or a TYPE.pill / TYPE.chip use outside Badge; moves in the UI sweep"
       },
       "U7": {

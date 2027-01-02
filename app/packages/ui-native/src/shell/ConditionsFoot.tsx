@@ -11,11 +11,10 @@ import { BASIN_DAYS_WORDS, BAND_SHORT_ORDER, CONDITIONS_MAP_WORDS as W, dayChip,
 import { creditsRowHeight } from "@app/map";
 import { colour, gaugeOnlyColours } from "@app/map/colours";
 import { tabsAsRail, useBcToday, useLayoutClass, useUnits } from "@app/ui";
-import { useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { ScrollView, View, useWindowDimensions } from "react-native";
-import Svg, { ClipPath, Defs, Path, Rect } from "react-native-svg";
+import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { ScrollView, View, useWindowDimensions, type ViewStyle } from "react-native";
 import { ForecastFromList } from "../ForecastFrom";
-import { Icon } from "../icons";
+import { Icon, RiverLine, WaterDrop } from "../icons";
 import { Swatch } from "../Legend";
 import { Pressable } from "../Pressable";
 import { radioKeyProps } from "../radioKeys";
@@ -42,24 +41,12 @@ const SMALL = 370;
 /** the five colours' widths in the bar: normal is the middle half of the past years */
 const SHARE: Readonly<Record<StandingBand, number>> = { "much-below": 1, below: 1.1, normal: 2, above: 1.1, "much-above": 1 };
 const SAMPLE_W = 32;
+/** the card's own line */
+const EDGE = 1.5;
 
-/** where the water stands in the drop, in its picture's own units */
-const WATER_TOP = { clear: 22, stained: 12, dirty: 0 } as const;
-/** a drop as the map draws it: empty is clear, half full stained, full dirty */
-function Drop({ step, theme }: { step: keyof typeof WATER_TOP; theme: string }) {
-  const id = `drop${useId().replace(/\W/g, "")}`, { water, edge } = dropColours(theme), d = "M9 2C6.2 6.5 3 9.8 3 14a6 6 0 0 0 12 0C15 9.8 11.8 6.5 9 2z";
-  return (
-    <Svg aria-hidden width={14} height={17} viewBox="2 1 14 20">
-      <Defs><ClipPath id={id}><Path d={d} /></ClipPath></Defs>
-      <Path d={d} fill={colour(theme, "color.outside")} />
-      <Rect x={2} y={WATER_TOP[step]} width={14} height={22} fill={water} clipPath={`url(#${id})`} />
-      <Path d={d} fill="none" stroke={edge} strokeWidth={1.8} />
-    </Svg>
-  );
-}
-/** a stretch of river as the map draws it */
-function Line({ colour, width, dashed = false, w = SAMPLE_W }: { colour: string; width: number; dashed?: boolean; w?: number }) {
-  return <Svg aria-hidden width={w} height={12}><Path d={`M1 6H${w - 1}`} stroke={colour} strokeWidth={width} {...(dashed ? { strokeDasharray: "4,3" } : {})} /></Svg>;
+/** a true circle, as the map draws its arrows and its gauges */
+function Round({ size, style, children }: { size: number; style: ViewStyle; children?: ReactNode }) {
+  return <View style={{ width: size, height: size, borderRadius: round(size), alignItems: "center", justifyContent: "center", ...style }}>{children}</View>;
 }
 
 /** the key's sample and its words, side by side; `row`: a full line of the open key */
@@ -85,7 +72,7 @@ function Days({ col, palette }: { col: MapColouring; palette: Palette }) {
                      style={{ flexGrow: 1, flexShrink: 1, flexBasis: "auto", minHeight: MIN_HIT, alignItems: "center", justifyContent: "center", borderLeftWidth: i ? 1 : 0, borderLeftColor: palette.line2,
                               borderTopWidth: 3, borderTopColor: on ? palette.accent : "transparent", backgroundColor: on ? palette.card : palette.wash }}>
             <Text {...LABEL_PROPS} style={{ ...(on ? TYPE.metaBold : TYPE.metaSemi), color: on ? palette.ink : palette.sub }}>{chip}</Text>
-            <View aria-hidden style={{ flexDirection: "row", height: 14 }}>{signs.map((s) => <Icon key={s} name={s} colour={palette.ink} size={14} />)}</View>
+            <View aria-hidden style={{ flexDirection: "row", height: 16 }}>{signs.map((s) => <Icon key={s} name={s} colour={palette.ink} size={16} />)}</View>
           </Pressable>
         );
       })}
@@ -99,22 +86,22 @@ function KeyRow({ col, palette, theme, small, open, toggle }: { col: MapColourin
   const word = { ...TYPE.meta, color: palette.sub } as const;
   return (
     <Pressable testID="conditions-key" accessibilityRole="button" aria-expanded={open} accessibilityLabel={W.keySaid} onPress={toggle} {...hitProps({ w: 200, h: MIN_HIT })}
-               style={{ rowGap: 6, paddingVertical: SPACE.s2 }}>
+               style={{ rowGap: SPACE.s2, paddingVertical: SPACE.s2 }}>
       <View>
-        <View style={{ flexDirection: "row", columnGap: 2, height: 9 }}>
-          {BAND_SHORT_ORDER.map((b) => <View key={b} style={{ flex: SHARE[b], backgroundColor: palette.band[b] }} />)}
+        <View style={{ flexDirection: "row", height: 9 }}>
+          {BAND_SHORT_ORDER.map((b, i) => <View key={b} style={{ flex: SHARE[b], backgroundColor: palette.band[b], borderLeftWidth: i ? 2 : 0, borderLeftColor: palette.card }} />)}
         </View>
-        <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 2 }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: SPACE.s1 }}>
           <Text {...LABEL_PROPS} style={word}>{W.low}</Text><Text {...LABEL_PROPS} style={{ ...TYPE.metaSemi, color: palette.ink }}>{W.normal}</Text><Text {...LABEL_PROPS} style={word}>{W.high}</Text>
         </View>
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", columnGap: SPACE.s2 }}>
-        <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: small ? 10 : SPACE.s4, rowGap: 2, minHeight: 20 }}>
+        <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: small ? SPACE.s2 : SPACE.s4, rowGap: SPACE.s1, minHeight: 20 }}>
           {clarity === "shown" ? <>
-            {(["clear", "stained", "dirty"] as const).map((s) => <Entry key={s} palette={palette} mark={<Drop step={s} theme={theme} />}>{W[s]}</Entry>)}
-            <Entry palette={palette} mark={<Line w={16} width={4} dashed colour={palette.band.normal} />}>{W.unknown}</Entry>
+            {(["clear", "stained", "dirty"] as const).map((s) => <Entry key={s} palette={palette} mark={<WaterDrop step={s} paper={colour(theme, "color.outside")} {...dropColours(theme)} />}>{W[s]}</Entry>)}
+            <Entry palette={palette} mark={<RiverLine w={16} width={4} dashed colour={palette.band.normal} />}>{W.unknown}</Entry>
           </> : <>
-            <Entry palette={palette} mark={<Line w={16} width={4} colour={ungaugedColour(theme)} />}>{col.dayAhead > 0 ? W.noForecast : W.noEstimate}</Entry>
+            <Entry palette={palette} mark={<RiverLine w={16} width={4} colour={ungaugedColour(theme)} />}>{col.dayAhead > 0 ? W.noForecast : W.noEstimate}</Entry>
             {ends !== null && <Text style={{ ...word, flexShrink: 1 }}>{W.clarityEnds(ends)}</Text>}
           </>}
         </View>
@@ -133,12 +120,12 @@ function WholeKey({ col, palette, theme }: { col: MapColouring; palette: Palette
     <>
       <Text style={{ ...TYPE.metaSemi, color: palette.ink }}>{W.flow}</Text>
       <View style={{ rowGap: SPACE.s2 }}>
-        <Entry row palette={palette} mark={<View style={{ width: 20, height: 20, borderRadius: round(20), backgroundColor: high, alignItems: "center", justifyContent: "center" }}><Icon name="moveUp" colour={inkOn(high, palette)} size={14} /></View>}>{W.sign}</Entry>
-        <Entry row palette={palette} mark={<Line width={6} colour={flow} />}>{W.own}</Entry>
-        <Entry row palette={palette} mark={<Line width={3} colour={flow} />}>{W.estimated}</Entry>
-        {col.over.clarity === "shown" && <Entry row palette={palette} mark={<Line width={3} dashed colour={flow} />}>{W.clarityUnknown}</Entry>}
-        <Entry row palette={palette} mark={<Line width={3} colour={ungaugedColour(theme)} />}>{W.noEstimate}</Entry>
-        {on.layers.gauges === true && <Entry row palette={palette} mark={<View style={{ width: 14, height: 14, borderRadius: round(14), borderWidth: 2.5, borderColor: ring.ring, backgroundColor: ring.fill }} />}>{LEVEL_RING_KEY}</Entry>}
+        <Entry row palette={palette} mark={<Round size={20} style={{ backgroundColor: high }}><Icon name="moveUp" colour={inkOn(high, palette)} size={16} /></Round>}>{W.sign}</Entry>
+        <Entry row palette={palette} mark={<RiverLine width={6} colour={flow} />}>{W.own}</Entry>
+        <Entry row palette={palette} mark={<RiverLine width={3} colour={flow} />}>{W.estimated}</Entry>
+        {col.over.clarity === "shown" && <Entry row palette={palette} mark={<RiverLine width={3} dashed colour={flow} />}>{W.clarityUnknown}</Entry>}
+        <Entry row palette={palette} mark={<RiverLine width={3} colour={ungaugedColour(theme)} />}>{W.noEstimate}</Entry>
+        {on.layers.gauges === true && <Entry row palette={palette} mark={<Round size={14} style={{ borderWidth: 2.5, borderColor: ring.ring, backgroundColor: ring.fill }} />}>{LEVEL_RING_KEY}</Entry>}
         {on.layers.temperature === true && warm.map((b) => <Entry row key={b.band} palette={palette} mark={<Swatch kind="area" colour={palette.temp[b.band]} />}>{b.label}</Entry>)}
       </View>
       {on.groups.obstacles === true && <ObstacleKeyGroup palette={palette} far={col.obstaclesFar} />}
@@ -154,7 +141,7 @@ function WholeKey({ col, palette, theme }: { col: MapColouring; palette: Palette
 function LastRow({ col, palette, small, open, toggle }: { col: MapColouring; palette: Palette; small: boolean; open: boolean; toggle: () => void }) {
   const { line, only, setOnly } = col.over, from = col.forecastFrom, name = forecastFromName(from?.use ?? null);
   if (!line && !from) return null;
-  const words = { ...TYPE.metaSemi, color: palette.ink, flexShrink: 1 } as const, cell = { flexDirection: "row", alignItems: "center", columnGap: 5, minHeight: MIN_HIT } as const;
+  const words = { ...TYPE.metaSemi, color: palette.ink, flexShrink: 1 } as const, cell = { flexDirection: "row", alignItems: "center", columnGap: SPACE.s1, minHeight: MIN_HIT } as const;
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", columnGap: SPACE.s2, borderTopWidth: 1, borderTopColor: palette.line }}>
       {line && (
@@ -180,11 +167,10 @@ export function ConditionsFoot({ col, palette, theme }: { col: MapColouring; pal
   const small = !desktop && width / useCappedScale() < SMALL;
   const key = useMapKey(), from = useMapKey(), row = col.forecastRow;
   const room = useContext(KeyRoomContext), opened = key.open || (from.open && col.forecastFrom !== null);
-  // the card's own height without what is opened in it: what it covers of the map, so its key never changes which rivers it counts
-  const [openH, setOpenH] = useState(0), whole = useRef(0), told = useRef(room);
+  // what the card covers of the map is its height WITHOUT what is opened in it, measured on that part alone, so its key never changes which rivers it counts
+  const [openH, setOpenH] = useState(0), told = useRef(room), foot = desktop ? creditsRowHeight() + FOOT_ROW_GAP : FOOT_ROW_GAP + 2;
   told.current = room;
-  const say = () => { if (whole.current > 0) told.current.onBody?.(whole.current - (opened ? openH : 0)); };
-  useEffect(() => { told.current.onOver?.(opened ? openH : null); say(); });
+  useEffect(() => { told.current.onOver?.(opened ? openH : null); });
   useEffect(() => () => { told.current.onOver?.(null); }, []);
   // the map's data is not a proven pair: it draws no colour, its banner says why, and there is nothing to key
   if (row === null) return null;
@@ -198,19 +184,20 @@ export function ConditionsFoot({ col, palette, theme }: { col: MapColouring; pal
   );
   const card = (
     <View testID="conditions-card" style={{ width: desktop ? DESK_WIDTH : undefined, maxWidth: "100%", backgroundColor: palette.card, borderRadius: palette.r.box, paddingHorizontal: SPACE.s3, paddingTop: opened ? 0 : SPACE.s3,
-                                           ...(side ? {} : { borderWidth: 1.5, borderColor: palette.ink, ...palette.lift }) }}>
+                                           ...(side ? {} : { borderWidth: EDGE, borderColor: palette.ink, ...palette.lift }) }}>
       {part}
-      {row.state === "failed" ? <PartPending palette={palette} what={BASIN_DAYS_WORDS.part} state="failed" onRetry={row.again} testID="conditions-failed" />
-        : row.state === "ready" && row.vm.offline ? <Text testID="conditions-offline" style={{ ...TYPE.small, color: palette.ink }}>{row.vm.sentence}</Text>
-        : <Days col={col} palette={palette} />}
-      <KeyRow col={col} palette={palette} theme={theme} small={small} open={key.open} toggle={one(key, from)} />
-      <LastRow col={col} palette={palette} small={small} open={from.open} toggle={one(from, key)} />
+      <View testID="conditions-shut" onLayout={(e) => told.current.onBody?.(Math.round(e.nativeEvent.layout.height + SPACE.s3 + 2 * EDGE + foot))}>
+        {row.state === "failed" ? <PartPending palette={palette} what={BASIN_DAYS_WORDS.part} state="failed" onRetry={row.again} testID="conditions-failed" />
+          : row.state === "ready" && row.vm.offline ? <Text testID="conditions-offline" style={{ ...TYPE.small, color: palette.ink }}>{row.vm.sentence}</Text>
+          : <Days col={col} palette={palette} />}
+        <KeyRow col={col} palette={palette} theme={theme} small={small} open={key.open} toggle={one(key, from)} />
+        <LastRow col={col} palette={palette} small={small} open={from.open} toggle={one(from, key)} />
+      </View>
     </View>
   );
   if (side) return <ScrollView testID="side-panel" style={{ flex: 1 }}>{card}</ScrollView>;
   return (
-    <View pointerEvents="box-none" onLayout={(e) => { whole.current = Math.round(e.nativeEvent.layout.height); say(); }}
-          style={desktop ? { paddingHorizontal: MAP_EDGE, paddingBottom: creditsRowHeight() + FOOT_ROW_GAP, alignItems: "flex-start" } : { paddingHorizontal: FOOT_ROW_GAP + 2, paddingBottom: FOOT_ROW_GAP + 2 }}>
+    <View pointerEvents="box-none" style={desktop ? { paddingHorizontal: MAP_EDGE, paddingBottom: foot, alignItems: "flex-start" } : { paddingHorizontal: FOOT_ROW_GAP + 2, paddingBottom: foot }}>
       {card}
     </View>
   );
