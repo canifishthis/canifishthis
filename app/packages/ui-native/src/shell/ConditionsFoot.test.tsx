@@ -16,6 +16,7 @@ import { LIGHT } from "../theme";
 import { ConditionsFoot } from "./ConditionsFoot";
 import { KeyRoomContext } from "./FootLine";
 import { useMapRoom } from "./useMapRoom";
+import { SidePanelContext } from "../sidePanel";
 
 const phone = (width: number) => vi.spyOn(Dimensions, "get").mockReturnValue({ width, height: 800, scale: 1, fontScale: 1 });
 beforeEach(() => { phone(390); });
@@ -165,6 +166,17 @@ describe("what the card covers of the map", () => {
   });
 });
 
+it("(T2004) beside the map what is opened stands under the row that shuts it; over the map, above the days", () => {
+  const first = (side: boolean) => {
+    render(<LayoutWidthContext.Provider value={390}><SidePanelContext.Provider value={side}><ConditionsFoot col={col()} palette={LIGHT} theme="light" /></SidePanelContext.Provider></LayoutWidthContext.Provider>);
+    fireEvent.click(screen.getByTestId("conditions-key"));
+    const under = !!(screen.getByTestId("conditions-key").compareDocumentPosition(screen.getByTestId("conditions-opened")) & Node.DOCUMENT_POSITION_FOLLOWING);
+    cleanup();
+    return under;
+  };
+  expect([first(true), first(false)]).toEqual([true, false]);
+});
+
 /**
  * THE CARD IN THE SHELL'S OWN ROOM, LAID OUT AS AN IPHONE DOES IT: every drawing that moves a height is laid out, and tells what it measured afterwards, one
  * drawing after the other, the opened part and the foot in one go. (Pressing Key closed the app there, 2027-01-02: "Maximum update depth exceeded".)
@@ -206,6 +218,24 @@ describe("the open key and the map's room", () => {
       expect([seen.length <= 3, seen.at(-1)! > 200, room.keyOpen], seen.join()).toEqual([true, true, true]);
       fireEvent.click(screen.getByTestId("conditions-key"));
       expect([layOut(), room.keyOpen]).toEqual([[0], false]);
+    }
+  });
+  it("with no room for four lines of it (large text and a notice on the map), the key takes the place of the days; shut, they are back", () => {
+    told = []; last = 0;
+    render(<LayoutWidthContext.Provider value={390}><Roomed /></LayoutWidthContext.Provider>);
+    const body = () => act(() => (screen.getByTestId("conditions-shut") as unknown as { __reactLayoutHandler: (e: object) => void })
+      .__reactLayoutHandler({ nativeEvent: { layout: { x: 0, y: 0, width: 360, height: SHUT - 20 } } }));
+    const shown = () => ["conditions-days", "conditions-key", "conditions-opened"].map((id) => screen.queryByTestId(id) !== null);
+    for (const [height, over] of [[700, [true, true, true]], [420, [false, true, true]]] as const) {
+      act(() => { room.onArea({ width: 390, height }); room.onFoot({ width: 390, height: SHUT }); });
+      body();
+      fireEvent.click(screen.getByTestId("conditions-key"));
+      expect([height, shown()]).toEqual([height, over]);
+      const cover = room.footCover;
+      body();   // the folded rest tells no height: what the card covers of the map stays what it was
+      expect(room.footCover).toBe(cover);
+      fireEvent.click(screen.getByTestId("conditions-key"));
+      expect(shown()).toEqual([true, true, false]);
     }
   });
 });

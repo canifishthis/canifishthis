@@ -4,7 +4,7 @@ Status: IN PROGRESS — the pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2195 | The Conditions map shows flow and clarity together, with the big changes coming and one card | IN PROGRESS | | The look on a phone below; the second review; the merge of its pull request; the clarity file itself, which the feed does not offer yet |
+| T2195 | The Conditions map shows flow and clarity together, with the big changes coming and one card | IN PROGRESS | | The merge of its pull request; the clarity file itself, which the feed does not offer yet |
 
 Release: this release
 Affects: both apps
@@ -37,5 +37,6 @@ map's own `temps` channel, are left for a follow-up.
 ## Test
 `core/src/bigChange.test.ts`, `core/src/conditionsMap.test.ts`, `map/src/conditions-marks.test.ts`, `ui/src/conditionsMap.render.test.tsx`, `ui-native/src/shell/ConditionsFoot.test.tsx`.
 
-On a phone, before the merge (none of it was seen on one): open Conditions, zoom from all of B.C. to one creek. The arrows, drops and labels are as large as on the website and sharp; a tap on a far arrow zooms to
-its river, a near one opens the gauge; the map moves as smoothly as before; the card clears the home bar, and with the largest text nothing in it is cut.
+Looked at on the iPhone simulator and the Android emulator on 2027-01-02 (no real phone), from two commits before the last: the map, arrows, taps, temperatures, card, key and dark mode were right, and the crash of the first look (Key on
+the iPhone) was gone in about 30 tries. Not seen there: the drops and the forecast choice (staging offers neither file yet), and the last change: with no room for four lines of it, the open key takes the place of the days.
+Sideways in a phone's browser was looked at on the web.
