@@ -309,7 +309,7 @@ def upper(day: np.datetime64) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     return lat[la].astype("f8"), (lon - 360).astype("f8"), np.stack(x).astype("f8")
 
 
-def shared(b: Bundle, state: State, day: np.datetime64, newest: np.ndarray, past: int = 7, ahead: int = 4) -> dict[str, np.ndarray]:
+def shared(b: Bundle, state: State, day: np.datetime64, newest: np.ndarray, past: int = 7, ahead: int = DAYS) -> dict[str, np.ndarray]:
     """What the next steps of the same job read (gauges below dams, river clarity), as read here and not corrected: rain and mean temperature by day on their
     own grids, the `past` days up to `day` and the `ahead` days after it, and the gauges' daily flow and their
     `newest` reading, m3/s (unknown where a gauge sends only its level: a flow told from a level is a guess; `newest` also where nothing came in the last 5 hours). Rain days run 06 to 06 UTC, and

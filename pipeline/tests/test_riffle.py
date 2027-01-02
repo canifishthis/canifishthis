@@ -321,7 +321,7 @@ def test_the_command_writes_the_forecast_the_state_and_what_the_next_step_reads(
     assert out["format"] == FEED_FORMATS["riffle_run"] and out["model"] == "RIFFLE" and datetime.fromisoformat(out["madeAt"])
     assert State.load(str(tmp_path / "out/state.npz"), b).day == DAY - ONE * 2
     with np.load(tmp_path / "out/shared.npz") as z:
-        assert z["past_rain"].shape == (7, 2, 3) and z["ahead_temp"].shape == (4, 2, 3) and z["flow"].shape == (31, N)
+        assert z["past_rain"].shape == (7, 2, 3) and z["ahead_temp"].shape == (9, 2, 3) and z["flow"].shape == (31, N)
         assert np.allclose(z["flow"][:, :-2], 8) and np.isnan(z["flow"][:, -2:]).all()  # a flow told from a level is not handed on
         assert np.allclose(z["newest"][:-2], 8) and np.isnan(z["newest"][-2:]).all()
         assert z["past_ends"][-1] == np.datetime64("2026-11-21T06") and z["ahead_ends"][0] == np.datetime64("2026-11-22T06") and z["flow_days"][-1] == DAY
