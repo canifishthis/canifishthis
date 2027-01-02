@@ -1,6 +1,7 @@
 /** The rows search's sheet draws (`sheetRows`), from what the reader picked and what search answered. Pure (a .tsx so the
  * T60 copy scan reads its words with the sheet's). */
-import { POINT_WORDS, RECENT_MAX, SEARCH_BAR, SEARCH_FIND, nearCount, watersNear, type PointResult } from "@app/core";
+import { areaPhrase, wherePhrase, POINT_WORDS, RECENT_MAX, SEARCH_BAR, SEARCH_FIND, nearCount, watersNear, type PointResult } from "@app/core";
+import PROTO from "@app/ui/protoGroups.json";
 import type { ItemId, NameHit, NearHit, PlaceHit } from "@app/data";
 import type { StreamPlace } from "@app/data/regs/place";
 import type { FromTown } from "@app/ui/searchPart";
@@ -14,7 +15,8 @@ export type Row =
   /** (T1482) the point the search text reads as */
   | { t: "point"; key: string; point: PointResult }
   /** (T1425) `same`: the water's shared-name line, where another water has its name (null: none, or not read yet) */
-  | { t: "water"; key: string; hit: NameHit; dup: boolean; same: string | null }
+  | { t: "water"; key: string; hit: NameHit; dup: boolean; same: string | null; group?: readonly NameHit[]; sub?: string; child?: boolean; open?: boolean; opens?: boolean }
+  | { t: "allof"; key: string; text: string }
   /** (T927) a boundary place on a water: where its rules change */
   | { t: "cut"; key: string; cut: CutHit }
   | { t: "near"; key: string; near: NearHit }
@@ -28,6 +30,33 @@ export type Row =
   /** (T247) the recent searches, (T730) as ONE compact block: its heading with Clear, then a small tag per search that
    *  searches it again (owner 2026-11-14: "recent searchs take up a huge amount") */
   | { t: "recents"; key: string; list: readonly string[] };
+
+/** PROTOTYPE: waters of one name, close together and with the same rules, as one row (A) or a row that opens (B). */
+export const LOOK = (globalThis as { __lakes?: string }).__lakes ?? "";
+const FIRST = 5;
+function grouped(waters: readonly { hit: NameHit; dup: boolean }[], s: SearchSession, pick: SearchPick): Row[] {
+  const of = new Map<string, NameHit[]>();
+  const g = PROTO as Record<string, string>;
+  for (const { hit } of waters) { const k = g[hit.item]; if (k) (of.get(k) ?? of.set(k, []).get(k)!).push(hit); }
+  const out: Row[] = [], done = new Set<string>();
+  for (const w of waters) {
+    const k = g[w.hit.item], all = k ? of.get(k)! : [];
+    if (all.length < 2) { out.push({ t: "water", key: `w:${w.hit.item}`, hit: w.hit, dup: w.dup, same: s.sameNames?.get(w.hit.item) ?? null }); continue; }
+    if (done.has(k!)) continue;
+    done.add(k!);
+    const by = [...all].sort((a, b) => (b.areaHa ?? 0) - (a.areaHa ?? 0)), big = by[0]!;
+    const line = s.sameNames?.get(big.item)?.replace(/(\d+)\.\d+ km/, "$1 km") ?? [areaPhrase(big.regions ?? [], []), wherePhrase(big.near)].filter(Boolean).join(" · ");
+    const mus = areaPhrase([], [...new Set(all.flatMap((h) => h.mus ?? []))]);
+    const sel = pick.selected?.kind === "water" ? pick.selected.item : null;
+    const open = (LOOK === "B" || LOOK === "C") && sel !== null && all.some((h) => h.item === sel);
+    out.push({ t: "water", key: `g:${k}`, hit: big, dup: true, same: null, group: by, sub: [`${all.length} lakes`, line, mus].filter(Boolean).join(" · "), open, opens: LOOK === "B" });
+    if (!open) continue;
+    const list = pick.allPlaces ? by : by.slice(0, LOOK === "C" ? 0 : FIRST);
+    for (const h of list) out.push({ t: "water", key: `w:${h.item}`, hit: h, dup: true, same: s.sameNames?.get(h.item) ?? null, child: true });
+    if (list.length < by.length) out.push({ t: "allof", key: "allof", text: `Show all ${by.length} lakes` });
+  }
+  return out;
+}
 
 /** The rows the sheet draws, from what the reader picked and what search answered. Pure: the render test reads it. */
 export function sheetRows(pick: SearchPick, s: SearchSession, recents: readonly string[] = []): Row[] {
@@ -62,7 +91,8 @@ export function sheetRows(pick: SearchPick, s: SearchSession, recents: readonly 
         for (const p of g.pointers) rows.push({ t: "see", key: `s:${p.hit.entry}`, line: p.line, see: p.hit.see });
       } else {
         rows.push({ t: "head", key: `wh:${g.title}`, label: g.title });
-        for (const w of g.waters) rows.push({ t: "water", key: `w:${w.hit.item}`, hit: w.hit, dup: w.dup,
+        if (LOOK) { const got = grouped(g.waters, s, pick), n = got.filter((x) => x.t === "water" && !x.child).length; const head = rows[rows.length - 1]!; if (head.t === "head") head.label = head.label.replace(/^\d+ named waters?/, `${n} named ${n === 1 ? "water" : "waters"}`); rows.push(...got); }
+        else for (const w of g.waters) rows.push({ t: "water", key: `w:${w.hit.item}`, hit: w.hit, dup: w.dup,
                                                 same: s.sameNames?.get(w.hit.item) ?? null });
       }
     }

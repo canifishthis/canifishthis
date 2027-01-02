@@ -869,7 +869,7 @@ const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as const;
 /** how far, by how fine a reading: 0 whole km, 1 tenths of a km, 2 tens of metres, 3 the metre */
 const distanceWords = (m: number, fine: 0 | 1 | 2 | 3): string =>
   fine === 0 ? (m < 500 ? "under 1 km" : `${Math.round(m / 1000)} km`)
-    : fine === 1 ? `${(m / 1000).toFixed(1)} km` : fine === 2 ? `${Math.round(m / 10) * 10} m` : `${Math.round(m)} m`;
+    : fine === 1 ? `${(m / 1000).toFixed(1)} km` : fine === 2 ? `${(m / 1000).toFixed(2)} km` : `${(m / 1000).toFixed(3)} km`;
 const NEAREST_TOWNS = 4;
 
 /** (T1835) Two points of one name nearer than this are one place, drawn twice in the source: West Kelowna's are 2.7 km apart. */

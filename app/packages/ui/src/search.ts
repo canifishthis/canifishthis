@@ -56,6 +56,7 @@ export interface Located {
   name: string;
   sections: readonly SectionId[];
   extent: Extent | null;
+  group?: boolean;
 }
 
 /** A town, and what is near it. */
@@ -120,7 +121,7 @@ export function focusFor(input: {
   }
   if (best) {
     return {
-      key: `item:${best.item}`,
+      key: `${best.group ? "group" : "item"}:${best.item}`,
       bbox: best.extent?.bbox ?? null,
       highlight: best.sections,
       // the water's own outline is already its shape; only evidence (gauges, towns) is refined against the tiles
@@ -134,10 +135,16 @@ export function focusFor(input: {
 }
 
 /** The best match's sections and extent. Idle (loading forever) when there is none. */
-export function useLocated(source: WaterSource, item: ItemId | null): Async<Located | null> {
+export function useLocated(source: WaterSource, item: ItemId | null, group?: readonly ItemId[]): Async<Located | null> {
   return useAsync(
     async () => {
       if (!item) return null;
+      if (group) {
+        const all = await Promise.all(group.map(async (g) => [await source.water(g), await source.waterBox(g)] as const));
+        const bs = all.flatMap(([, b]) => (b ? [extentOf(b, null)!.bbox] : []));
+        const bbox = [Math.min(...bs.map((b) => b[0])), Math.min(...bs.map((b) => b[1])), Math.max(...bs.map((b) => b[2])), Math.max(...bs.map((b) => b[3]))] as unknown as Bbox;
+        return { item, name: all[0]![0]!.name, sections: all.flatMap(([w]) => w?.sections ?? []), extent: { bbox, basis: "outline" } as unknown as Extent, group: true };
+      }
       // THE WATER'S OWN SHAPE (its parts' boxes) places it; the gauge-and-town evidence is asked only where the
       // source holds no geometry — it used to be all there was, and a lake with neither (Kooryet) went unplaced.
       const [water, box] = await Promise.all([source.water(item), source.waterBox(item)]);
@@ -145,7 +152,7 @@ export function useLocated(source: WaterSource, item: ItemId | null): Async<Loca
       const extent = extentOf(box, box ? null : await source.locate(item));
       return { item, name: water.name, sections: water.sections, extent };
     },
-    `located:${item}`,
+    `located:${item}:${group ? group.length : 0}`,
     item !== null,
   );
 }
@@ -190,7 +197,7 @@ export function useTown(source: WaterSource, place: PlaceHit | null): Async<Town
 
 /** Something in the results the reader can point at: a water, a town, or (T927) a boundary place on a water. */
 export type SearchTarget =
-  | { kind: "water"; item: ItemId; name: string }
+  | { kind: "water"; item: ItemId; name: string; group?: readonly ItemId[] }
   | { kind: "place"; place: PlaceHit }
   | { kind: "cut"; cut: CutHit }
   /** (T1482) a point the reader typed */
@@ -198,7 +205,7 @@ export type SearchTarget =
 
 /** The key a target's row shares with the `MapFocus` it produces — how a row knows it is lit. */
 export function targetKey(t: SearchTarget): string {
-  return t.kind === "water" ? `item:${t.item}` : t.kind === "cut" ? cutKey(t.cut) : t.kind === "point" ? `point:${t.point.text}` : `place:${t.place.place}`;
+  return t.kind === "water" ? (t.group ? `group:${t.item}` : `item:${t.item}`) : t.kind === "cut" ? cutKey(t.cut) : t.kind === "point" ? `point:${t.point.text}` : `place:${t.place.place}`;
 }
 
 /** (T927) A boundary place's key: its water and its place (stream key + metres). */
@@ -355,7 +362,7 @@ export function resultGroups(r: { waters: readonly NameHit[]; places: readonly P
 export function useSearchView(source: WaterSource, pick: SearchPick):
     { focus: MapFocus | null; town: Async<TownView | null> } {
   const subject = subjectOf(pick);
-  const located = useLocated(source, subject.item);
+  const located = useLocated(source, subject.item, pick.selected?.kind === "water" ? pick.selected.group : undefined);
   const townPlace = pick.town ?? subject.place;
   const town = useTown(source, townPlace);
   const best = located.state === "ready" ? located.value : null;

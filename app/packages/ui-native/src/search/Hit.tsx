@@ -5,6 +5,7 @@ import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { SEARCH_BAR, hitAria, type SalmonDot, type SalmonMapStatus, type WaterStatus } from "@app/core";
 import { dotWord } from "@app/ui";
+import { Chevron } from "../Chevron";
 import { Button } from "../Button";
 import { TYPE, wholeWordScale } from "../type";
 import { round, SPACE, type Palette } from "../theme";
@@ -24,7 +25,7 @@ import { stopProps } from "./listKeys";
  * down its edge so the two groups cannot be mistaken for each other at a glance.
  */
 export function Hit({ palette, tone, bar, band, name, said = name, alias, sub, strongSub, selected, label, onPress,
-               goLabel, onGo, status = null, salmon = null, day = null, stop, highlight = null }: {
+               goLabel, onGo, child = false, fold, status = null, salmon = null, day = null, stop, highlight = null }: {
   palette: Palette; tone: string; bar?: boolean;
   /**
    * On the places band. The row takes the band's warm ground, and its secondary line is drawn in the place colour,
@@ -36,7 +37,7 @@ export function Hit({ palette, tone, bar, band, name, said = name, alias, sub, s
   sub: string; strongSub?: boolean; selected?: boolean; label: string;
   onPress: (e: GestureResponderEvent) => void;
   /** The selected row's open action (a water's). Absent: the row has none (a place). */
-  goLabel?: string; onGo?: () => void;
+  goLabel?: string; onGo?: () => void; child?: boolean; fold?: boolean;
   /**
    * The water's status (`rowStatus`), a small dot in the colour the map paints it (`palette.waterStatus`), (T2100, owner
    * 2026-12-28 "A: Word per row") with the map key's own word beside it. Null — not asked: the status index has not loaded, or was refused for another atlas — draws nothing.
@@ -82,7 +83,7 @@ export function Hit({ palette, tone, bar, band, name, said = name, alias, sub, s
                  {...(stop !== undefined ? stopProps(stop) : null)}
                  style={({ pressed }) => ({
                    flex: 1, minWidth: 0,
-                   paddingLeft: 14, paddingRight: 8, paddingTop: 13, paddingBottom: 14, gap: 4,
+                   paddingLeft: child ? 32 : 14, paddingRight: 8, paddingTop: child ? 9 : 13, paddingBottom: child ? 10 : 14, gap: 4,
                    backgroundColor: pressed ? palette.tint : highlight === "row" && !selected && !band ? palette.wash : "transparent",
                    ...(focus || highlight === "row" ? ring : null),
                  })}>
@@ -90,10 +91,10 @@ export function Hit({ palette, tone, bar, band, name, said = name, alias, sub, s
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: SPACE.s3, rowGap: SPACE.s1 }}
               onLayout={(e) => setRowWidth(e.nativeEvent.layout.width)}>
           <Text testID="hit-name" maxFontSizeMultiplier={wholeWordScale(name, 20, rowWidth)}
-                style={{ ...TYPE.name, fontSize: 20, lineHeight: 23, color: palette.ink, flexShrink: 1 }}>
+                style={{ ...(child ? TYPE.bodyStrong : { ...TYPE.name, fontSize: 20, lineHeight: 23 }), color: palette.ink, flexShrink: 1 }}>
             {name}
           </Text>
-          {dots.map((d, at) => (
+          {(child ? [] : dots).map((d, at) => (
             <View key={at} testID="hit-dot" style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
               <View style={{ ...CIRCLE, backgroundColor: d.colour }} />
               {d.word !== null && <Text style={{ ...TYPE.small, color: palette.ink, flexShrink: 1 }}>{d.word}</Text>}
@@ -109,6 +110,7 @@ export function Hit({ palette, tone, bar, band, name, said = name, alias, sub, s
         <Text style={{ ...(strongSub ? TYPE.bodyStrong : TYPE.small), fontSize: 13,
                        color: band ? palette.place : palette.sub }}>{sub}</Text>
       </Pressable>
+      {fold !== undefined && <View pointerEvents="none" style={{ justifyContent: "center", paddingRight: 18 }}><Chevron kind="fold" open={fold} colour={palette.ink} /></View>}
       {/* THE OPEN ACTION — the selected water row's only: a keyboard selects with one stop and opens with the next. */}
       {opens ? (
         <View style={{ justifyContent: "center", paddingRight: 14, paddingLeft: 4 }}>

@@ -185,22 +185,31 @@ export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, onAd
            stop={r.key} highlight={highlightOf(r.key, active)} />
     );
   }
+  if (r.t === "allof")
+    return (
+      <Pressable {...hitProps({ w: 200, h: 48 })} testID="search-all-lakes" onPress={() => act({ t: "places" })} accessibilityRole="button"
+                 accessibilityLabel={r.text} style={{ minHeight: 48, flexDirection: "row", alignItems: "center", gap: SPACE.s1, paddingLeft: 36,
+                 borderTopWidth: 1, borderTopColor: palette.line }}>
+        <Text style={{ ...TYPE.bodyStrong, color: palette.accent }}>{r.text}</Text>
+        <Icon name="expand" colour={palette.accent} size={20} />
+      </Pressable>
+    );
   const h = r.hit;
   // (T1425 pick B) a water whose name another shares says the card's line, its region and town once (`waterRowWords`)
   const words = waterRowWords(h, r.dup, r.same);
   const named = words.spoken;
-  const t: SearchTarget = { kind: "water", item: h.item, name: h.name };
+  const t: SearchTarget = { kind: "water", item: h.item, name: h.name, ...(r.group ? { group: r.group.map((x) => x.item) } : null) };
   return (
-    <WaterHit palette={palette} tone={palette.accent} name={h.name} said={named}
+    <WaterHit palette={palette} tone={palette.accent} name={r.child ? `${(h.areaHa ?? 0) >= 10 ? Math.round(h.areaHa!) : (h.areaHa ?? 0) >= 0.1 ? h.areaHa!.toFixed(1) : "under 0.1"} ha` : h.name} said={named} child={r.child} fold={r.opens ? !!r.open : undefined}
          item={h.item} dots={dots}
          alias={searchNameLine(h)}
-         sub={words.sub}
-         strongSub={r.dup}
+         sub={r.child ? (r.same ?? words.sub).split(" · ").pop()! : r.sub ?? words.sub}
+         strongSub={r.dup && !r.child}
          selected={isSelected(pick, t)}
          label={SEARCH_BAR.show(named)}
          goLabel={SEARCH_BAR.open(named)}
-         onPress={(e) => act({ t: "select", target: t }, e)}
-         onGo={go}
+         onPress={(e) => act(r.opens && r.open && isSelected(pick, t) ? { t: "typed" } : { t: "select", target: t }, e)}
+         onGo={r.opens ? undefined : go}
          stop={r.key} highlight={highlightOf(r.key, active)} />
   );
 }
