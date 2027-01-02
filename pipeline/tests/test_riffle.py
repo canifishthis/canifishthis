@@ -218,6 +218,17 @@ def test_a_river_with_no_high_water_line_has_no_chance_of_it(b):
     assert out["stations"]["08AA003"]["high"] is None and out["stations"]["08AA004"]["high"][0] == 1
 
 
+def test_a_range_never_leaves_out_its_own_forecast(b):
+    """The worker refuses the whole file for one such gauge, and rounding alone can do it."""
+    f = answers(b)
+    hair = f.flow * 0 + 0.01
+    out = run.as_file(b, f, np.full((DAYS, 2), 3.12), (hair, -hair), np.zeros(N), run.When(DAY, 0, 0))
+    ranged = [r for r in out["stations"].values() if "from" in r]
+    assert any("level" in r for r in ranged) and any("flow" in r for r in ranged)
+    for r in ranged:
+        assert all(lo <= v <= hi for lo, v, hi in zip(r["from"], r.get("level") or r["flow"], r["to"], strict=True))
+
+
 # ---- a run ----
 
 

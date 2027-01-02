@@ -1,6 +1,6 @@
 /** THE MENU'S WORDS — every word its pages draw, in one table (AGENTS 33: a test pins the finished strings). */
 import { RULE_BOOK } from "../sourceNames";
-import { CREDITS, PUBLISHERS } from "../sources.generated";
+import { MENU_CREDITS, PUBLISHERS } from "../sources.generated";
 
 /**
  * (T1163 G15) THE NON-AFFILIATION SENTENCE: said on the first-run notice (`LEGAL_WORDS.firstRun`); About says
@@ -24,7 +24,7 @@ export const APP_NAME = "Can I Fish This?";
  * them on the waters they apply to; the More tab links here for the reader to check. (T1333) The in-season credit row's
  * page, from the one source registry.
  */
-export const INSEASON_URL = CREDITS.inseason.url;
+export const INSEASON_URL = MENU_CREDITS.inseason_url;
 
 /**
  * (T180) WHO PUBLISHES WHAT, named once: generated from the one source registry (T1333, `sources.generated.ts`). The
@@ -132,7 +132,7 @@ export const MENU_WORDS = {
     intro: "Who publishes the data this app reads, and on what terms.",
     // (T1333) fwa is also a credit row: its name is the registry's (pipeline/common/sources.py), typed once there
     names: {
-      synopsis: RULE_BOOK, inseason: "In-season changes", dfo: "DFO salmon", fwa: CREDITS.fwa.name,
+      synopsis: RULE_BOOK, inseason: "In-season changes", dfo: "DFO salmon", fwa: MENU_CREDITS.fwa_name,
       tiles: "Map tiles", basemap: "Basemap", hydat: "Past gauge records", feed: "Live gauge readings",
       forecast: "River forecasts", weather: "Weather", imagery: "Satellite imagery",
     },
