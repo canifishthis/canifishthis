@@ -123,26 +123,30 @@ function WholeKey({ col, palette, theme }: { col: MapColouring; palette: Palette
 /** what the grey is on the map now */
 const greyWord = (col: MapColouring): string => (col.over.only ? W.otherRivers : col.dayAhead > 0 ? W.noForecast : W.noEstimate);
 
-/** how many rivers in view change a lot, as the button that leaves only those in colour; and whose forecast it is. (T2211) On a day without that line its
- * room stays (`room`, drawn unseen: as tall as its words), or the day buttons would move under the finger that steps through them */
+/** how many rivers in view change a lot, as the button that leaves only those in colour; and whose forecast it is. (T2211) The line stands over
+ * room kept for the longest it gets (`room`, drawn unseen), or the day buttons would move under the finger that steps through them */
 function LastRow({ col, palette, small, open, toggle }: { col: MapColouring; palette: Palette; small: boolean; open: boolean; toggle: () => void }) {
   const { line, room, only, setOnly } = col.over, from = col.forecastFrom, name = forecastFromName(from?.use ?? null);
-  if (!line && !room && !from) return null;
+  if (!room && !from) return null;
   const words = { ...TYPE.metaSemi, color: palette.ink, flexShrink: 1 } as const, cell = { flexDirection: "row", alignItems: "center", columnGap: SPACE.s1, minHeight: MIN_HIT } as const;
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", columnGap: SPACE.s2 }}>
-      {line && (
-        <Pressable testID="conditions-big" accessibilityRole="button" aria-pressed={only} accessibilityLabel={line.text} onPress={() => setOnly(!only)} {...hitProps({ w: 120, h: MIN_HIT })} style={{ ...cell, flexShrink: 1 }}>
-          <Icon name={line.dir === "up" ? "moveUp" : "moveDown"} colour={palette.ink} size={16} />
-          <Text style={words}>{small ? line.short : line.text}</Text>
-          <Icon name={only ? "close" : "next"} colour={only ? palette.accent : palette.sub} size={16} />
-        </Pressable>
-      )}
-      {!line && room && (
-        <View testID="conditions-big-room" aria-hidden importantForAccessibility="no-hide-descendants" pointerEvents="none" style={{ ...cell, flexShrink: 1, opacity: 0 }}>
-          <Icon name="moveUp" colour={palette.ink} size={16} />
-          <Text style={words}>{small ? room.short : room.text}</Text>
-          <Icon name="next" colour={palette.sub} size={16} />
+      {room && (
+        <View style={{ flexShrink: 1 }}>
+          <View testID="conditions-big-room" aria-hidden importantForAccessibility="no-hide-descendants" pointerEvents="none" style={{ ...cell, opacity: 0 }}>
+            <Icon name="moveUp" colour={palette.ink} size={16} />
+            <Text style={words}>{small ? room.short : room.text}</Text>
+            <Icon name="next" colour={palette.sub} size={16} />
+          </View>
+          {line && (
+            <View pointerEvents="box-none" style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, flexDirection: "row", alignItems: "center" }}>
+              <Pressable testID="conditions-big" accessibilityRole="button" aria-pressed={only} accessibilityLabel={line.text} onPress={() => setOnly(!only)} {...hitProps({ w: 120, h: MIN_HIT })} style={{ ...cell, flexShrink: 1 }}>
+                <Icon name={line.dir === "up" ? "moveUp" : "moveDown"} colour={palette.ink} size={16} />
+                <Text style={words}>{small ? line.short : line.text}</Text>
+                <Icon name={only ? "close" : "next"} colour={only ? palette.accent : palette.sub} size={16} />
+              </Pressable>
+            </View>
+          )}
         </View>
       )}
       {from && (
@@ -186,13 +190,16 @@ export function ConditionsFoot({ col, palette, theme }: { col: MapColouring; pal
         {/* the list of forecasts opens over this */}
         <View style={{ paddingBottom: SPACE.s1 }} onLayout={(e) => setLow(Math.round(e.nativeEvent.layout.height))}>
           <LastRow col={col} palette={palette} small={small} open={from.open} toggle={toggleFrom} />
-          {(clarity === "shown" || clarity === "held") && (
-            <View testID={clarity === "shown" ? "conditions-clarity" : undefined} aria-hidden={clarity === "held" || undefined} style={{ opacity: clarity === "held" ? 0 : 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: small ? SPACE.s2 : SPACE.s4, rowGap: SPACE.s1, paddingTop: SPACE.s1, paddingBottom: SPACE.s2 }}>
-              {DROPS.map((s) => <Entry key={s} palette={palette} mark={<WaterDrop step={s} {...dropColours(theme)} />}>{W[s]}</Entry>)}
-              <Entry palette={palette} mark={<RiverLine w={16} width={4} dashed colour={palette.band.normal} />}>{W.unknown}</Entry>
+          {clarity !== "none" && (
+            <View>
+              <View testID={clarity === "shown" ? "conditions-clarity" : undefined} aria-hidden={clarity !== "shown" || undefined} style={{ opacity: clarity === "shown" ? 1 : 0, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: small ? SPACE.s2 : SPACE.s4, rowGap: SPACE.s1, paddingTop: SPACE.s1, paddingBottom: SPACE.s2 }}>
+                {DROPS.map((s) => <Entry key={s} palette={palette} mark={<WaterDrop step={s} {...dropColours(theme)} />}>{W[s]}</Entry>)}
+                <Entry palette={palette} mark={<RiverLine w={16} width={4} dashed colour={palette.band.normal} />}>{W.unknown}</Entry>
+              </View>
+              {/* (T2211) past the clarity's last day this stands in the drops' room */}
+              {ends !== null && <Text style={{ ...TYPE.meta, color: palette.sub, position: "absolute", left: 0, right: 0, top: SPACE.s1 }}>{W.clarityEnds(ends)}</Text>}
             </View>
           )}
-          {ends !== null && <Text style={{ ...TYPE.meta, color: palette.sub, paddingTop: SPACE.s2 }}>{W.clarityEnds(ends)}</Text>}
         </View>
       </View>
     </MapCard>

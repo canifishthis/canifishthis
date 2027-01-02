@@ -91,6 +91,7 @@ describe("(T2198) useConditionsMap", () => {
     expect(on.current.marks!.signs!.at.map((s) => s.station)).toEqual(["UP"]);
     expect(on.current.line!.up).toEqual(new Set([3]));
     expect([after.current.marks!.signs!.at, after.current.line]).toEqual([[], null]);
+    expect(after.current.room).toEqual({ text: on.current.line!.text, short: on.current.line!.short });   // (T2211) its room stays
   });
   it("only those rivers, and back again; with none in view the colours come back by themselves", async () => {
     const { result } = hook();

@@ -66,8 +66,10 @@ export const STILL_AFTER_MS = 5_000;
 export function StillLoading({ palette, feed }: { palette: Palette; feed?: { stuck?: () => (() => void) | null } | null }) {
   const { mode } = useNet(), [asked, setAsked] = useState(0), [late, setLate] = useState(false);
   useEffect(() => { setLate(false); const t = setTimeout(() => setLate(true), STILL_AFTER_MS); return () => clearTimeout(t); }, [asked]);
+  const again = late ? feed?.stuck?.() ?? null : null, look = late && !again, [, lookAgain] = useState(0);
+  // one request can hang after another has come, so while none does it is asked each second
+  useEffect(() => { if (!look) return; const t = setInterval(() => lookAgain((n) => n + 1), 1_000); return () => clearInterval(t); }, [look]);
   if (!late || mode.offline) return null;
-  const again = feed?.stuck?.();
   return (
     <View testID="still-loading" style={{ alignItems: "center", gap: SPACE.s2, marginTop: SPACE.s3 }}>
       <Text accessibilityLiveRegion="polite" style={{ ...TYPE.body, color: palette.sub, textAlign: "center" }}>{NET_WORDS.waiting.still}</Text>

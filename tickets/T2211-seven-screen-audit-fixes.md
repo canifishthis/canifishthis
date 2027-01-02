@@ -30,10 +30,12 @@ Source: the screens audit of 2027-01-02, seven cards of the findings page (`hunt
 ## Left
 - On the Map tab the "No entry or no fishing" sample floats at the map's foot: a row under the map would change the map's height, and with it what is in view.
 - A gauge opened from search still says "Back to Conditions" at its top, though it returns to the list: no new words were approved for it.
+- The phone app opens a website address with `facts=` on the Facts tab or map, not on the page or the map inside it.
 - Not approved, and not built: rivers that keep their colour on later days after the "rivers rise" press.
 
 ## Acceptance
 - [x] Tests beside each part; `tsc`.
 - [x] Web export on staging's data, light and dark, 320, 390 and 1280 wide; failures made by blocking the feeds.
-- [ ] One independent review.
+- [x] One independent review: its findings are in (a website address with `facts=` opened nothing in the phone app; "Try again" joined the request that hangs; its button could come late; the day buttons could move by a
+  longer line).
 - [ ] The Mac's look on both phones (T1600's cloud page, line 89).

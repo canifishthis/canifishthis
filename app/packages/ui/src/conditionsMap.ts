@@ -64,8 +64,8 @@ export interface ConditionsMapVM {
   readonly marks: ConditionsMarksVM | null;
   /** what the card says of the changes in view; null: none is known */
   readonly line: ChangeLine | null;
-  /** (T2211) the line as it is now, over every change ahead in view: the room the card keeps for it on a day without one, so its day buttons never move */
-  readonly room: ChangeLine | null;
+  /** (T2211) the longest that line gets on any day: the room the card keeps for it on every day, so its day buttons never move. null: no day has one */
+  readonly room: Pick<ChangeLine, "text" | "short"> | null;
   /** only the rivers of those changes are in colour */
   readonly only: boolean;
   readonly setOnly: (on: boolean) => void;
@@ -160,7 +160,12 @@ export function useConditionsMap(i: {
   }, []);
   useEffect(look, [look, changes, cover.top, cover.bottom, cover.width, cover.height]);
   const note = useCallback((v: MapView) => { at.current = v; look(); }, [look]);
-  const line = useMemo(() => bigChangeLine(inView, (d) => dayChip(today, d)), [inView, today]), room = useMemo(() => bigChangeLine(seenAll, (d) => dayChip(today, d)), [seenAll, today]);
+  const line = useMemo(() => bigChangeLine(inView, (d) => dayChip(today, d)), [inView, today]);
+  const room = useMemo(() => {
+    const all = ROW_HORIZONS.flatMap((day) => bigChangeLine(changesAfter(seenAll, day as number), (d) => dayChip(today, d)) ?? []);
+    const long = (of: "text" | "short") => all.reduce((a, l) => (l[of].length > a.length ? l[of] : a), "");
+    return all.length ? { text: long("text"), short: long("short") } : null;
+  }, [seenAll, today]);
   // with none in view there is no button to put the colours back with, so they come back by themselves
   const none = line === null;
   useEffect(() => { if (none) setOnly(false); }, [none]);

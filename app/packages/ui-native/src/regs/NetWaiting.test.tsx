@@ -25,3 +25,12 @@ it("with no request that hangs there is no button", () => {
   wait(STILL_AFTER_MS);
   expect(screen.getByTestId("still-loading").textContent).toBe("Still loading");
 });
+it("a request that starts to hang after the words gets its button then", () => {
+  let hangs: (() => void) | null = null;
+  render(<StillLoading palette={LIGHT} feed={{ stuck: () => hangs }} />);
+  wait(STILL_AFTER_MS);
+  expect(screen.queryByTestId("still-loading-again")).toBeNull();
+  hangs = () => {};
+  wait(1_000);
+  expect(screen.getByTestId("still-loading-again")).toBeTruthy();
+});

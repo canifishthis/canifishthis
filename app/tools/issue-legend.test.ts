@@ -29,7 +29,7 @@ describe("(T759) the legend's issue entry", () => {
   it("Salmon key with issue waters: one entry, its line with the stripe on it, the last of the waters", () => {
     draw(col("salmon", FEED));
     const entries = screen.getAllByTestId("legend-entry").map((e) => e.textContent);
-    expect(entries).toEqual(["Keep salmon", "Release only", "Closed", "Check DFO", "No public access", "Check rule", "Fly fishing only", "Bait ban", MAP_KEY.region, ...Object.values(MAP_KEY.land)]);
+    expect(entries).toEqual(["Keep salmon", "Release only", "Closed", "Check DFO", "No public access", "Not fishable", "Check rule", "Fly fishing only", "Bait ban", MAP_KEY.region, ...Object.values(MAP_KEY.land)]);
     const lines = [...screen.getByText("Check rule").parentElement!.querySelectorAll("path")].map((e) => e.getAttribute("stroke"));
     expect(lines).toEqual([LIGHT.sub, issueStripeColours("light").casing]);
   });

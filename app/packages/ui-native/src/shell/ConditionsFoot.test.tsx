@@ -26,7 +26,7 @@ const days: GroupForecastDay[] = Array.from({ length: 8 }, (_, d) => ({ day: d, 
 const LINE = { dir: "up", text: "3 rivers rise a lot, most Fri", short: "3 rivers rise a lot", up: new Set([2]), down: new Set([5]) };
 const col = (o: { line?: typeof LINE | null; room?: typeof LINE | null; only?: boolean; setOnly?: (on: boolean) => void; clarity?: unknown; day?: number; pick?: (d: unknown) => void; from?: string | null; layers?: object; row?: unknown } = {}) => ({
   dayAhead: o.day ?? 0, pickDay: o.pick ?? (() => {}), mm: { onConditions: true }, regsLayer: "standard",
-  over: { line: o.line ?? null, room: o.room ?? null, only: o.only ?? false, setOnly: o.setOnly ?? (() => {}), clarity: o.clarity ?? "none" },
+  over: { line: o.line ?? null, room: o.room ?? o.line ?? null, only: o.only ?? false, setOnly: o.setOnly ?? (() => {}), clarity: o.clarity ?? "none" },
   forecastFrom: o.from === undefined ? null : { use: o.from, models: ["RIFFLE", "CLEVER"], pick: () => {}, place: { basin: "C" }, source: {}, feed: { choices: () => new Promise(() => {}), index: () => new Promise(() => {}) } },
   forecastRow: o.row === undefined ? { state: "ready", basin: { id: "C", name: "Cowichan" }, vm: forecastRowVM("Cowichan", days, 0, "discharge", bcToday()) } : o.row,
   layers: { water: { drawn: "regulations" }, effective: { groups: {}, layers: { gauges: true, ...o.layers } } },
@@ -148,7 +148,10 @@ describe("the last line", () => {
     expect([drops.getAttribute("aria-hidden"), drops.style.opacity, screen.queryByTestId("conditions-clarity")]).toEqual(["true", "0", null]);
     cleanup();
     draw(col({ room: LINE, line: LINE }));
-    expect([screen.queryByTestId("conditions-big-room"), !!screen.getByTestId("conditions-big")]).toEqual([null, true]);
+    expect([!!screen.getByTestId("conditions-big-room"), !!screen.getByTestId("conditions-big")]).toEqual([true, true]);
+    cleanup();
+    draw(col({ clarity: { ends: "Sat" } }));          // past the clarity's last day its line stands in the drops' room
+    expect(screen.getByText("Stained").parentElement!.parentElement!.style.opacity).toBe("0");
   });
   it("(T2211) while only those rivers are in colour the grey is the other rivers, on the bar and in the key", () => {
     draw(col({ room: LINE, line: LINE, only: true }));
