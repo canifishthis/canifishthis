@@ -13,6 +13,7 @@ import { OtherNamesContext } from "../otherNamesContext";
 import { WaterWhereContext } from "../waterWhere";
 import type { Camera, MapSpots, TileEndpoints } from "@app/map";
 import type { DeskFacts } from "../WaterViews";
+import type { GoTo } from "../info/BigMap";
 import { useInert } from "../inert";
 import type { WaterScreen as WaterScreenType } from "../WaterScreen";
 import { TabLoading, WaterPageLoading, WaterPartLoading } from "../WaterPageLoading";
@@ -245,11 +246,12 @@ function DeskSplit({ split, window, ctx, ...p }: ComponentProps<typeof WaterBody
   // (T2105, owner 2026-12-28 "A: One Facts map") while Facts is open its map stands in the pane, over the rules map. Both stay, once made, for
   // this water: a change of tab shows the other and loads nothing again. A water whose Facts have no map keeps the rules map.
   const water = `${p.frame.item ?? p.frame.tapSid}`, factsOpen = !!split && cardView === "info";
-  const [facts, setFacts] = useState<{ of: string | null; map: boolean; asked: number; charts: number }>({ of: null, map: false, asked: 0, charts: 0 });
-  if (factsOpen && facts.of !== water) setFacts({ of: water, map: false, asked: 0, charts: 0 });
+  const [facts, setFacts] = useState<{ of: string | null; map: boolean; asked: number; charts: number; go: GoTo | null }>({ of: null, map: false, asked: 0, charts: 0, go: null });
+  if (factsOpen && facts.of !== water) setFacts({ of: water, map: false, asked: 0, charts: 0, go: null });
   const factsSide = useMemo((): { facts: DeskFacts; map: DeskFacts } => ({
-    facts: { side: "facts", onAgain: () => setFacts((f) => ({ ...f, asked: f.asked + 1 })), onCharts: () => setFacts((f) => ({ ...f, charts: f.charts + 1 })) },
-    map: { side: "map", onMap: (map) => setFacts((f) => (f.map === map ? f : { ...f, map })), charts: facts.charts } }), [facts.charts]);
+    facts: { side: "facts", onAgain: () => setFacts((f) => ({ ...f, asked: f.asked + 1 })), onCharts: () => setFacts((f) => ({ ...f, charts: f.charts + 1 })),
+             onGo: (n) => setFacts((f) => ({ ...f, go: { n, tick: (f.go?.tick ?? 0) + 1 } })) },
+    map: { side: "map", onMap: (map) => setFacts((f) => (f.map === map ? f : { ...f, map })), charts: facts.charts, go: facts.go } }), [facts.charts, facts.go]);
   const factsShown = factsOpen && facts.of === water && facts.map;
   const flow = usePaneFlow({ source: p.source, feed: p.feed, paired: p.col.vintage.ok === true, on: !!split && cardView === "conditions", epoch: p.col.epoch,
                              camera: p.waterCamera.current ?? p.camera.current });

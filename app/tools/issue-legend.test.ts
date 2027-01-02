@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 /**
- * (T759) THE ISSUE STRIPE'S LEGEND ENTRY: "Check rule", a line wearing the stripe, in the Salmon key's second row, only
- * while the Salmon key is up AND the map has issue waters to mark (so only where the stripe can appear). The two rows still
- * fit a 390 dp phone (the width law of legend-rows.test.ts, restated against the font).
+ * (T759) THE ISSUE STRIPE'S LEGEND ENTRY: "Check rule", a line wearing the stripe, among the Salmon key's waters, only
+ * while the Salmon key is up AND the map has issue waters to mark (so only where the stripe can appear).
  */
 import "./render-setup.ts";
 import { createElement as h } from "react";
@@ -10,6 +9,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@app/map", async (orig) => ({ ...(await orig<Record<string, unknown>>()), Map: () => null }));
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { MAP_KEY } from "@app/core";
+import { issueStripeColours } from "@app/map/colours";
 import { MapLegend } from "../packages/ui-native/src/shell/MapLegend";
 import { LIGHT } from "../packages/ui-native/src/theme";
 
@@ -25,19 +26,18 @@ const draw = (c: never) => { const r = render(h(MapLegend, { col: c, conditions:
 const FEED = { sections: new Set([1]) };
 
 describe("(T759) the legend's issue entry", () => {
-  it("Salmon key with issue waters: one entry, the stripe swatch, in the third row, after the gear marks", () => {
+  it("Salmon key with issue waters: one entry, its line with the stripe on it, the last of the waters", () => {
     draw(col("salmon", FEED));
     const entries = screen.getAllByTestId("legend-entry").map((e) => e.textContent);
-    expect(entries).toEqual(["Keep salmon", "Release only", "Closed", "Check DFO", "No public access", "Fly fishing only", "Bait ban", "Check rule"]);
-    expect(screen.getAllByTestId("legend-row").length).toBe(3);
-    expect(screen.getAllByTestId("swatch-issue").length).toBe(1);
+    expect(entries).toEqual(["Keep salmon", "Release only", "Closed", "Check DFO", "No public access", "Check rule", "Fly fishing only", "Bait ban", MAP_KEY.region, ...Object.values(MAP_KEY.land)]);
+    const lines = [...screen.getByText("Check rule").parentElement!.querySelectorAll("path")].map((e) => e.getAttribute("stroke"));
+    expect(lines).toEqual([LIGHT.sub, issueStripeColours("light").casing]);
   });
   it("absent without issue waters, and absent from the Standard (Trout) key where the stripe is never drawn", () => {
     draw(col("salmon", null));
-    expect(screen.queryByTestId("swatch-issue")).toBeNull();
+    expect(screen.queryByText("Check rule")).toBeNull();
     cleanup();
     draw(col("standard", FEED));
-    expect(screen.queryByTestId("swatch-issue")).toBeNull();
     expect(screen.queryByText("Check rule")).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 // T1435 (owner 2026-12-06: "make sure scale and attribution + watermark are done proper on these small maps too"): the Facts
-// tab's small map (StreamMapCard) on a Mapbox phone: the logo, and the printed credit line inside the map's own width.
+// tab's small map (StreamPinnedMap) on a Mapbox phone: the logo, and the printed credit line inside the map's own width.
 import path from 'node:path';
 import { coldStart, openWater, closeWaters, toMap } from './common.mjs';
 import { find, look, scrollTo, screenSize, shown } from '../lib/screen.mjs';
@@ -16,9 +16,9 @@ export const creditsSmall = {
       await openWater(ctx, { q: Q, row: ROW, view: 'info' });
       await ctx.until(() => ctx.hasId('water-info'), { ms: 30_000, what: 'the Info view (water-info)' });
       const size = screenSize(d);
-      await scrollTo(d, 'resource-id="stream-map-card-map"', { top: Math.round(size.H * 0.3), bottom: Math.round(size.H * 0.85) });
+      await scrollTo(d, 'resource-id="stream-pinned-map"', { top: Math.round(size.H * 0.3), bottom: Math.round(size.H * 0.85) });
       await ctx.settle({ ms: 6000, frame: true });
-      const n = find(await look(d), 'resource-id="stream-map-card-map"');
+      const n = find(await look(d), 'resource-id="stream-pinned-map"');
       if (!n || !shown(n)) throw new Error('the stream map card is not on screen');
       d.screenshot(path.join(ctx.dir, 'credits-small-android-facts.png'));
       if (!ctx.hasId('map-credits-line')) throw new Error('the small map has no printed credit line');

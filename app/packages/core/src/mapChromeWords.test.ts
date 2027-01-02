@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CREDITS_FOLD_MS, KEY_WORD_MIN_WIDTH, MAP_CHROME_WORDS as W, PLACE_MISSED_WORDS, placeLine } from "./mapChromeWords";
+import { CREDITS_FOLD_MS, MAP_CHROME_WORDS as W, PLACE_MISSED_WORDS, placeLine } from "./mapChromeWords";
 
 describe("(T1497, T1483) the map chrome's words, whole", () => {
   it("the credits button and the confirm sheet say these strings", () => {
@@ -21,7 +21,7 @@ describe("(T1497, T1483) the map chrome's words, whole", () => {
       unread: "That place did not load (no connection?). Pick your part below.",
     });
   });
-  it("the numbers: five seconds, a 360 px window", () => {
-    expect([CREDITS_FOLD_MS, KEY_WORD_MIN_WIDTH]).toEqual([5000, 360]);
+  it("the credits fold after five seconds", () => {
+    expect(CREDITS_FOLD_MS).toBe(5000);
   });
 });

@@ -26,7 +26,7 @@ Rule of the skill: **use the system; never type a one-off.** If the system lacks
 | Press target | 44 px: `hitProps`, `MIN_HIT` | `ui-native/src/regs/hit.ts` | `tools/a11y-walk.mjs` |
 | Buttons, chips, segments | `Button`, `Chip` (look `toggle` for on/off), `CornerStrip` | `ui-native/src/` | |
 | Icons | `Icon` from `icons.tsx` (Lucide copies); sizes 16/20/24 | `icons.tsx` | |
-| Map key | `MapKeyChip` + `MapKeyCard` (the owner's pick: one key pattern on every map tab) | `ui-native/src/shell/MapKey.tsx` | |
+| Map key | `MapCard` with `KeyBar`, opening a `KeyBody` (the owner's pick: one card and one key on every map tab) | `ui-native/src/shell/MapCard.tsx`, `KeyBody.tsx` | |
 | Map layers | edit `layers.source.json`, then `pnpm style:build` | `packages/map/style/` | `pnpm style` |
 | Map controls and overlays | the shared credits `MapCredits.tsx` and row `chrome.ts`; the web map's own in `web/` (`controls.css`), the phone map's in `native/` (`MapOverlays.tsx`, `ScaleBar.tsx`): a change lands on both (T1433) | `packages/map/src/` | `pnpm platform` |
 | Shared parts | `Badge`, `Divider`, `Chevron` / `NavRow` / `Disclosure`, `LegendRow` / `Swatch`, `Card`, `SectionHead` | `ui-native/src/` | `pnpm ui` |

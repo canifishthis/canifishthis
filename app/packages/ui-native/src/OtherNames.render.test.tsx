@@ -47,7 +47,7 @@ describe("(T1923) a water's other names beside its name", () => {
     expect(screen.getByTestId("water-title").textContent).toBe("");
   });
   it("on the Facts map, where the name is a chip on the map: the same words and the same list", () => {
-    render(<OtherNamesContext.Provider value={NAMES}><MapNameChip name="Wahleach Lake" palette={LIGHT} testID="chip" room={36} /></OtherNamesContext.Provider>);
+    render(<OtherNamesContext.Provider value={NAMES}><MapNameChip name="Wahleach Lake" palette={LIGHT} testID="chip" /></OtherNamesContext.Provider>);
     expect(screen.getByTestId("chip").textContent).toBe("Wahleach LakeAlso called Jones Lake");
     fireEvent.click(screen.getByTestId("other-names-open"));
     expect(screen.getByText("Other names of Wahleach Lake")).toBeTruthy();

@@ -5,7 +5,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { mapGuardView } from "@app/core";
 import { MapGuardContext } from "@app/map";
 import { MiniMap } from "./MiniMap";
-import { MapKeyChip, useMapKey } from "./shell/MapKey";
+import { KeyBar } from "./shell/MapCard";
+import { useMapKey } from "./shell/MapKey";
 import { LIGHT } from "./theme";
 
 vi.mock("@app/map", async (orig) => ({ ...(await orig<typeof import("@app/map")>()), Map: () => <div data-testid="the-map" /> }));
@@ -14,7 +15,7 @@ afterEach(cleanup);
 const guard = (a: Parameters<typeof mapGuardView>[0], ui: ReactNode, settled = true) =>
   render(<MapGuardContext.Provider value={{ view: mapGuardView(a), settled, drew: () => {} }}>{ui}</MapGuardContext.Provider>);
 const mini = <MiniMap at={{} as never} palette={LIGHT} theme="light" camera={{ lat: 50, lon: -120, zoom: 8 }} height={200} />;
-const KeyAlone = () => { const k = useMapKey(); return <MapKeyChip palette={LIGHT} open={k.open} onToggle={k.toggle} />; };
+const KeyAlone = () => { const k = useMapKey(); return <KeyBar palette={LIGHT} parts={[{ colour: LIGHT.ink, word: "w" }]} open={k.open} toggle={k.toggle} />; };
 
 describe("(T1386) the paused card, wired", () => {
   it("step 3: the card says the map is paused, in place of the map", () => {

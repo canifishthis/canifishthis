@@ -105,7 +105,7 @@
     },
     "packages/ui-native/src/Chrome.tsx": {
       "U3": {
-        "count": 15,
+        "count": 13,
         "reason": "before T1401: off-grid spacing; moves in the UI sweep"
       },
       "U4": {
@@ -115,14 +115,6 @@
       "U5": {
         "count": 3,
         "reason": "before T1401: a key or legend with numberOfLines or a size other than LEGEND_TEXT; moves in the UI sweep"
-      },
-      "U6": {
-        "count": 1,
-        "reason": "before T1401: a dashed border that is not data; moves in the UI sweep"
-      },
-      "U7": {
-        "count": 1,
-        "reason": "before T1401: a typed chevron glyph or a rounded swatch; moves in the UI sweep"
       }
     },
     "packages/ui-native/src/ConditionsPanel.tsx": {
@@ -289,10 +281,6 @@
       "U4": {
         "count": 1,
         "reason": "before T1401: a literal fontSize or a TYPE.pill / TYPE.chip use outside Badge; moves in the UI sweep"
-      },
-      "U9": {
-        "count": 1,
-        "reason": "before T1401: a Pressable with no visible hitProps / 44 (the a11y walk is the real check); moves in the UI sweep"
       }
     },
     "packages/ui-native/src/MapScreen.tsx": {
@@ -342,24 +330,6 @@
       },
       "U9": {
         "count": 1,
-        "reason": "before T1401: a Pressable with no visible hitProps / 44 (the a11y walk is the real check); moves in the UI sweep"
-      }
-    },
-    "packages/ui-native/src/RunsControls.tsx": {
-      "U3": {
-        "count": 8,
-        "reason": "before T1401: off-grid spacing; moves in the UI sweep"
-      },
-      "U4": {
-        "count": 4,
-        "reason": "before T1401: a literal fontSize or a TYPE.pill / TYPE.chip use outside Badge; moves in the UI sweep"
-      },
-      "U7": {
-        "count": 1,
-        "reason": "before T1401: a typed chevron glyph or a rounded swatch; moves in the UI sweep"
-      },
-      "U9": {
-        "count": 2,
         "reason": "before T1401: a Pressable with no visible hitProps / 44 (the a11y walk is the real check); moves in the UI sweep"
       }
     },
@@ -537,26 +507,10 @@
         "reason": "before T1401: off-grid spacing; moves in the UI sweep"
       }
     },
-    "packages/ui-native/src/info/InfoTiles.tsx": {
-      "U4": {
-        "count": 1,
-        "reason": "before T1401: a literal fontSize or a TYPE.pill / TYPE.chip use outside Badge; moves in the UI sweep"
-      }
-    },
     "packages/ui-native/src/info/RunsTable.tsx": {
       "U3": {
         "count": 7,
         "reason": "before T1401: off-grid spacing; moves in the UI sweep"
-      }
-    },
-    "packages/ui-native/src/info/StreamMapCard.tsx": {
-      "U3": {
-        "count": 4,
-        "reason": "before T1401: off-grid spacing; moves in the UI sweep"
-      },
-      "U4": {
-        "count": 1,
-        "reason": "before T1401: a literal fontSize or a TYPE.pill / TYPE.chip use outside Badge; moves in the UI sweep"
       }
     },
     "packages/ui-native/src/menu/Fresh.tsx": {
@@ -931,26 +885,6 @@
       "U7": {
         "count": 1,
         "reason": "before T1401: a typed chevron glyph or a rounded swatch; moves in the UI sweep"
-      }
-    },
-    "packages/ui-native/src/shell/InfoFoot.tsx": {
-      "U3": {
-        "count": 5,
-        "reason": "before T1401: off-grid spacing; moves in the UI sweep"
-      },
-      "U9": {
-        "count": 1,
-        "reason": "before T1401: a Pressable with no visible hitProps / 44 (the a11y walk is the real check); moves in the UI sweep"
-      }
-    },
-    "packages/ui-native/src/shell/MapKey.tsx": {
-      "U3": {
-        "count": 4,
-        "reason": "before T1401: off-grid spacing; moves in the UI sweep"
-      },
-      "U9": {
-        "count": 2,
-        "reason": "before T1401: a Pressable with no visible hitProps / 44 (the a11y walk is the real check); moves in the UI sweep"
       }
     },
     "packages/ui-native/src/shell/MapLegend.tsx": {

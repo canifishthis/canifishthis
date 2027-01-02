@@ -31,14 +31,12 @@ const ON_ACCENT = new Set(["Button.tsx", "Chip.tsx", "CornerStrip.tsx", "DayCale
   "shell/MapLegend.tsx", "regs/SalmonCard.tsx", "menu/ReportPage.tsx", "water/WaterMapView.tsx",
   // (T1214, owner 2026-11-28) the switch's filled track: its on state
   "Switch.tsx",
-  // the Runs tab's play button (run-timing v2 lane, in flight 2026-10-29)
-  "RunsControls.tsx",
   // (T367, owner-approved rounds 5–5b) the chosen day of a card's picker (T1938: and its chart's span), filled
   "PickRows.tsx",
   // (T909) the sync icon's error badge moved out of TopBar.tsx with the bar's parts
   "barParts.tsx"]);
 /** in flight in another lane when this landed (2026-10-29): its circles and track are to become round() / palette.r.* */
-const RADIUS_PENDING = new Set<string>([]);   // (T260) RunsControls / RunsSheet (now RunsBody, T1189) moved to round() / palette.r.*
+const RADIUS_PENDING = new Set<string>([]);   // (T260) RunsSheet (now RunsBody, T1189) moved to round() / palette.r.*
 
 describe("one button, one error line, square corners (T257)", () => {
   it("has sources", () => expect(files.length).toBeGreaterThan(50));

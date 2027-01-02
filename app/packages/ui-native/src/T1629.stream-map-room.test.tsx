@@ -35,23 +35,23 @@ describe("(T1629, device run 7) a stream's page waits for its map's answer", () 
     held.stream = loading;
     const view = mount();
     await new Promise((r) => setTimeout(r, 30));   // the water's sheet is in
-    expect(screen.queryByTestId("info-runs")).toBeNull();
+    expect(screen.queryByTestId("facts-flat-runs")).toBeNull();
     held.stream = { state: "ready", value: null, error: null };
     view.rerender(<LayoutWidthContext.Provider value={390}>
       <WaterInfo source={src as never} item={RIVER} tapSid={12 as SectionId} palette={LIGHT} runs={runs} offered onView={() => undefined} />
     </LayoutWidthContext.Provider>);
-    expect(await screen.findByTestId("info-runs")).toBeTruthy();
+    expect(await screen.findByTestId("facts-flat-runs")).toBeTruthy();
   });
   it("a failed read shows the page and says so, never a spinner that stays", async () => {
     held.stream = { state: "failed", value: null, error: new Error("lines: refused") };
     mount();
-    expect(await screen.findByTestId("info-runs")).toBeTruthy();
+    expect(await screen.findByTestId("facts-flat-runs")).toBeTruthy();
     expect(screen.queryByTestId("stream-map-failed")).toBeTruthy();
   });
 });
 
 // MUTATION: the tile always drawn -> "Salmon go up" stands under the card that says it
-it("(T2123, owner 2026-12-28) how far fish swim up is said once: by the card, or by the tile where there is no card", async () => {
+it("(T2123, owner 2026-12-28) how far fish swim up is said once: by the river's own card, or among the figures where there is none", async () => {
   const facts = { species: [], falls: [], dams: [], rapids: [], stream: null, stream_lakes: [], lake: null, access: null, access_osm: null, falls_osm: [], fishways: [],
     access_points: [], park_near: null,
     reach: { salmon: "whole", salmon_km: null, salmon_dam_below: false, steelhead: "whole", steelhead_km: null, steelhead_dam_below: false } };
@@ -63,6 +63,6 @@ it("(T2123, owner 2026-12-28) how far fish swim up is said once: by the card, or
   const view = streamMapView(facts as never, { stem: null, lakeName: () => null, units: "metric" });
   held.stream = { state: "ready", value: { view, stem: null, box: null, key: "x" }, error: null };
   mount();
-  expect((await screen.findByTestId("stream-map-card-words")).textContent).toContain("SalmonThe whole stream");
+  expect((await screen.findByTestId("facts-river-reach")).textContent).toContain("Salmon and steelhead: the whole stream");
   expect(screen.queryByTestId("info-tile-seaRun")).toBeNull();
 });

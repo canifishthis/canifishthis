@@ -3,7 +3,7 @@
  *
  *   next      goes to another screen (right)
  *   fold      opens in place: down while closed, up while `open`
- *   up-key    opens ABOVE its anchor (the floating `MapKeyChip` only): up while closed, down while `open`
+ *   up-key    opens ABOVE its anchor (a map's Key button only): up while closed, down while `open`
  *   external  jumps out or to the map (arrow-up-right)
  *   back      back (left)
  *

@@ -98,6 +98,7 @@ const alias = [
   { find: "@app/ui/reachMap", replacement: pkg("ui", "src/reachMap.ts") },
   { find: "@app/ui", replacement: pkg("ui") },
   { find: "@app/map/colours", replacement: pkg("map", "src/colours.ts") },
+  { find: "@app/map/info-marks", replacement: pkg("map", "src/info-marks.ts") },
   { find: "@app/map/geometry", replacement: pkg("map", "src/geometry.ts") },
   // (T1411) a water's lines for its satellite corridor: a phone's only
   { find: "@app/map/corridors", replacement: pkg("map", "src/native/corridorLines.ts") },

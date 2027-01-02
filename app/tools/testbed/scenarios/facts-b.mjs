@@ -26,10 +26,10 @@ export const factsB = {
           await retry(d, () => ctx.flow('open-result', { LINE: 'Lake · .*' }));
           await d.sleep(4000);
           ctx.flow('tap-id', { ID: 'water-view-info' }); await d.sleep(9000);
-          ctx.flow('tap-id', { ID: 'map-key-chip' }); await d.sleep(1500); shot('key');
-          ctx.flow('tap-id', { ID: 'map-key-chip' }); await d.sleep(800);
+          await d.sleep(1500); shot('key');   // the small map's key is always in sight, on the bar under it
           // a Maestro scroll would start on the map and pan it: swipe up from the lower page
           d.sh('input swipe 540 2100 540 700 350'); await d.sleep(800);   // the map is off screen: a scroll from the middle now moves the page
+          ctx.flow('scroll-to-id', { ID: 'info-fish-all' }); ctx.flow('tap-id', { ID: 'info-fish-all' }); await d.sleep(1500);   // the rest of the fish
           ctx.flow('scroll-to-id', { ID: `info-fish-${FISH}` });
           ctx.flow('tap-id', { ID: `info-fish-${FISH}` }); await d.sleep(2500); shot('fish');
           ctx.flow('tap-text', { TEXT: 'Done' }); await d.sleep(1500); shot('done');

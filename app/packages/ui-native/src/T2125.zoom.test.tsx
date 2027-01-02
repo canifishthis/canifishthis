@@ -10,7 +10,6 @@ import { TabBar } from "./TabBar";
 import { TopBar } from "./TopBar";
 import { TabRow } from "./PickRows";
 import { FootTabs } from "./shell/FootTabs";
-import { InfoTileGrid } from "./info/InfoTiles";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 const both = <T,>(see: () => T): T[] => [195, 390].map((width) => {
@@ -36,13 +35,6 @@ it("the map's own tabs: four go two by two and may be narrower than their sum; t
     const foot = getComputedStyle(screen.getByTestId("foot"));
     return [foot.flexWrap, foot.minWidth === "0px", getComputedStyle(screen.getByTestId("row")).flexWrap];
   })).toEqual([["wrap", true, "wrap"], ["nowrap", false, "nowrap"]]);
-});
-
-it("the answer boxes of Facts stand one in a row", () => {
-  expect(both(() => {
-    render(<InfoTileGrid palette={LIGHT} testID="grid" tiles={[{ key: "a", question: "Camping", answer: "In a BC Park", sub: null, modelled: false, label: "x" }]} />);
-    return screen.getByTestId("info-tile-a").style.width === "100%";
-  })).toEqual([true, false]);
 });
 
 it("the open search box takes the row up to the edge, also in a low window, where the map's buttons stand beside it", () => {

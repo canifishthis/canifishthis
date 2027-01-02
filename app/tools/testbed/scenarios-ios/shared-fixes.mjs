@@ -40,7 +40,11 @@ export const sharedFixesIos = {
       ctx.flow('open-result', { LINE: row });
       await ctx.until(() => has(ctx, 'water-back'), { ms: 20_000, what: `the page of ${q} (water-back)` });
     };
-    const chip = async () => { ctx.flow('tap-id', { ID: 'map-credits-line' }); await sleep(1200); return has(ctx, 'map-credits-card'); };
+    // the words fold into a round "i" (T1497): a press on it shows them again, and a press on them opens the card
+    const chip = async () => {
+      if (has(ctx, 'map-credits-fold')) { ctx.flow('tap-id', { ID: 'map-credits-fold' }); await sleep(600); }
+      ctx.flow('tap-id', { ID: 'map-credits-line' }); await sleep(1200); return has(ctx, 'map-credits-card');
+    };
 
     for (const L of LOOKS) {
       look = L;
@@ -50,7 +54,7 @@ export const sharedFixesIos = {
       if (ITEMS.includes('t729')) {
         await ctx.step(`${look} T729: the credits card on Map: opens, Close closes it, a tap outside closes it, the edge swipe`, async () => {
           await toMap(ctx);
-          if (!(await chip())) throw new Error('the © chip opened no card (map-credits-card)');
+          if (!(await chip())) throw new Error('the credits button opened no card (map-credits-card)');
           shot('t729-map');
           ctx.flow('tap-id', { ID: 'map-credits-close' }); await sleep(1000);
           const closeOk = !has(ctx, 'map-credits-card');
@@ -81,12 +85,12 @@ export const sharedFixesIos = {
           if (!esri) throw new Error(`no Esri line on the card with satellite on (saw: ${w.filter((x) => /©|credit|Map/i.test(x)).slice(0, 6).join(' | ')})`);
           return esri;
         });
-        for (const tab of ['Conditions', 'Info']) {
+        for (const tab of ['Conditions', 'Facts']) {
           await ctx.step(`${look} T729: the credits card on ${tab}`, async () => {
             await toMap(ctx);
             ctx.flow('tab', { TAB: tab }); await sleep(2500);
             if (d.screenText().includes('Skip')) ctx.flow('tap-text', { TEXT: 'Skip' });   // a first-use tour
-            if (!(await chip())) throw new Error(`the © chip on ${tab} opened no card`);
+            if (!(await chip())) throw new Error(`the credits button on ${tab} opened no card`);
             shot(`t729-${tab.toLowerCase()}`);
             if (tab === 'Conditions') { ctx.flow('tap-id', { ID: 'map-credits-close' }); await sleep(800); return 'opened, closed'; }
             // (c099e9977) left OPEN, then the Map tab tapped where it sits: on iOS the card is a Modal, so the tab bar is
