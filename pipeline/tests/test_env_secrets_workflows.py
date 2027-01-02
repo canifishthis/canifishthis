@@ -73,6 +73,17 @@ def test_riffles_steps_take_productions_keys_for_production_alone():
     for e in steps:
         for k, name in (("AWS_ACCESS_KEY_ID", "R2_ACCESS_KEY_ID"), ("AWS_SECRET_ACCESS_KEY", "R2_SECRET_ACCESS_KEY")):
             assert e[k] == f"${{{{ inputs.target == 'production' && secrets.PROD_{name} || secrets.{name} }}}}"
+    job, target = wf["jobs"]["riffle"], wf.get("on", wf.get(True))["workflow_dispatch"]["inputs"]["target"]
+    assert target["default"] == "staging", "staging's worker names no target"
+    assert job["env"]["TARGET"] == "${{ inputs.target }}"
+    for k in ("BUCKET", "DATA"):
+        assert job["env"][k] == f"${{{{ inputs.target == 'production' && '{PROD[k]}' || '{STAGING[k]}' }}}}"
+    guard = job["steps"][0]["env"]
+    assert guard == {"STAGING_ID": "${{ secrets.R2_ACCESS_KEY_ID }}", "STAGING_KEY": "${{ secrets.R2_SECRET_ACCESS_KEY }}",
+                     "PROD_ID": "${{ secrets.PROD_R2_ACCESS_KEY_ID }}", "PROD_KEY": "${{ secrets.PROD_R2_SECRET_ACCESS_KEY }}"}
+    for s in job["steps"][1:]:
+        for uri in re.findall(r"s3://[^/\"]+", s.get("run", "")):
+            assert uri == "s3://$BUCKET", s.get("name")
     assert "inputs.target" in wf["concurrency"]["group"], "GitHub keeps one waiting run a queue: staging's would push production's out"
 
 

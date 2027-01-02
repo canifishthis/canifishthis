@@ -40,8 +40,8 @@ export interface DispatchEnv {
   GITHUB_DISPATCH_TOKEN?: string;
   GITHUB_DISPATCH_REF?: string;
   /** (T404) "production": the run is asked for the production bucket (`target: production`); anything else, the
-   *  workflow's default (staging). Until the owner enables the workflows' production option, GitHub refuses that input
-   *  and the failed start is emailed — a production worker never quietly updates staging's bucket. */
+   *  workflow's default (staging). Until the owner enables a workflow's production option (RIFFLE's has it, T2192), GitHub refuses that
+   *  input and the failed start is emailed — a production worker never quietly updates staging's bucket. */
   FEEDS_ENV?: string;
 }
 

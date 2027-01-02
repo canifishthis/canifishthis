@@ -7,7 +7,7 @@ import { fixtureFetch, loadRecording, readTree } from "../parity/gauges/node";
 import { addDays } from "../src/gauges/time";
 import { FEED_FORMATS } from "../../../packages/core/src/feedFormats.generated";
 import worker from "../src/index";
-import { BUTTON, BUTTON_SILT, checkRiffle, LATEST_KEY, weatherUrl, wholeDay, WORKFLOW } from "../src/riffle";
+import { button, checkRiffle, LATEST_KEY, weatherUrl, wholeDay, WORKFLOW } from "../src/riffle";
 import type { R2BucketLike } from "../src/io";
 
 class MemBucket implements R2BucketLike {
@@ -46,6 +46,14 @@ describe("wholeDay", () => {
 });
 
 describe("checkRiffle", () => {
+  it("production asks for its own bucket, and its alarm says so too: the form by itself says staging", async () => {
+    const g = posts(500), evs = await checkRiffle({ ...TOKEN, FEEDS_ENV: "production" }, g.f, store(), store(), at(12));
+    expect(g.calls[0]!.body.inputs).toEqual({ upload: "true", day: "2027-01-04", target: "production" });
+    expect(evs[0]!.text).toContain('river forecast", with target: production and upload: true.');
+    expect(button({ FEEDS_ENV: "production" }, true)).toMatch(/with target: production, upload: true and clarity: true\.$/);
+    expect(button({ FEEDS_ENV: "staging" }, false)).toMatch(/forecast", with upload: true\.$/);
+  });
+
   it("a new weather run is out: starts RIFFLE for it once, and says nothing", async () => {
     for (const b of [store(), result("2027-01-05T00Z", "2027-01-03")]) {
       const g = posts(), s = store();
@@ -105,7 +113,7 @@ describe("checkRiffle", () => {
       if (!told) continue;
       expect(evs[0]).toMatchObject({ key: "riffle:2027-01-05:overdue", kind: "health", urgent: false, title: "RIFFLE has no forecast with the weather of 2027-01-05T06Z" });
       expect(evs[0]!.text).toContain("The last one is with that of 2027-01-04T18Z.");
-      expect(evs[0]!.text).toContain(BUTTON);
+      expect(evs[0]!.text).toContain(button({}, false));
     }
   });
 
@@ -183,7 +191,7 @@ describe("checkRiffle", () => {
     expect([await inputs(store()), await inputs(result("2027-01-05T00Z", "2027-01-03")), await inputs(result("2027-01-05T06Z", "2027-01-04"))]).toEqual(["true", "true", undefined]);
     expect(await inputs(store(), "off")).toBeUndefined();
     const [e] = await checkRiffle({ ...TOKEN, SILT_RUN: "on" }, posts(502).f, store(), store(), at(18));
-    expect(e!.text).toContain(BUTTON_SILT);
+    expect(e!.text).toContain(button({}, true));
   });
 
   it("a result of another shape throws and starts nothing", async () => {

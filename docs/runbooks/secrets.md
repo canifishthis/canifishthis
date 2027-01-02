@@ -35,7 +35,7 @@ Plain settings (not secret, in `wrangler.toml`): `NOTIFY_EMAIL_FROM`, `NOTIFY_DI
 ## GitHub Actions (repo secrets)
 
 Set with `gh secret set <NAME>` (it asks for the value), or GitHub → the repo → Settings → Secrets and variables →
-Actions.
+Actions. `PROD_R2_*` go into the GitHub Environment `feeds` instead: `gh secret set <NAME> --env feeds`.
 
 | Name | Used by | How to replace |
 | --- | --- | --- |

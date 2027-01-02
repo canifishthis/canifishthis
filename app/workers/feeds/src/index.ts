@@ -958,7 +958,7 @@ async function riffleCheck(env: Env, now = new Date()): Promise<{ ok: boolean; o
   } catch (e) { error = stumbled(e); console.error(JSON.stringify({ job: "riffle", stepError: error })); }
   // each on its own: what one stumbles over never hides what another has to tell
   if (env.SILT_RUN === "on") {
-    try { evs.push(...await checkSilt(r2Store(env.BUCKET, "private/feeds/"), now, env.SILT_SHOW === "on")); }
+    try { evs.push(...await checkSilt(r2Store(env.BUCKET, "private/feeds/"), now, env)); }
     catch (e) { error = [error, stumbled(e)].filter(Boolean).join("\n"); console.error(JSON.stringify({ job: "riffle", stepError: error })); }
   }
   try {

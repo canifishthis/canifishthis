@@ -152,7 +152,7 @@ it("the gauge run: off, nothing; on, the index names the file and is else the sa
 
 describe("the morning look", () => {
   const riffle = (made: number, day = "2027-01-01") => JSON.stringify({ format: FEED_FORMATS.riffleRun, madeAt: iso(made), day, days: Array.from({ length: 9 }, (_, i) => addDays(day, i + 1)), weather: `${addDays(day, 1)}T06Z`, without: [], stations: { "08AA001": { flow: Array(9).fill(1) } } });
-  const look = (r: string | null, s: string | null) => checkSilt(store({ ...(r ? { "riffle/latest.json": r } : {}), ...(s ? { "clarity/latest.json": s } : {}) }), new Date(NOW), true).then((e) => e.map((x) => x.key));
+  const look = (r: string | null, s: string | null) => checkSilt(store({ ...(r ? { "riffle/latest.json": r } : {}), ...(s ? { "clarity/latest.json": s } : {}) }), new Date(NOW), { SILT_SHOW: "on" }).then((e) => e.map((x) => x.key));
   it("tells a morning on which RIFFLE came and SILT did not", async () => {
     const made = NOW - HOUR;
     expect(await look(riffle(made), latest(made + 60_000))).toEqual([]);
