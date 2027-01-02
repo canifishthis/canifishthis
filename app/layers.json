@@ -163,7 +163,7 @@
         "node:sqlite",
         "sql.js"
       ],
-      "why": "expo-image-manipulator is here only for the phone backup's photo copies (T732, `backupSet.native.ts`): a copy of a spot's photo, made smaller, is part of the user's own records' backup, never the bundle's. A spot is the one thing here that cannot be re-downloaded, and it lives in a store of its own because the regulation bundle is replaced wholesale on every update. This layer may name a FILE system (that is its job) and may never touch the bundle's database — the two must not be able to share a file by accident."
+      "why": "expo-image-manipulator is here only for the photo copies: the phone backup's (T732, `backupSet.native.ts`): a copy of a spot's photo, made smaller, is part of the user's own records' backup, never the bundle's; and the one a reader sends with a clarity answer (T2171, `sentPhoto.native.ts`). A spot is the one thing here that cannot be re-downloaded, and it lives in a store of its own because the regulation bundle is replaced wholesale on every update. This layer may name a FILE system (that is its job) and may never touch the bundle's database — the two must not be able to share a file by accident."
     },
     "packages/map/src/web": {
       "purpose": "(T1433) The web map: MapLibre GL JS over PMTiles, its entry `WebMap.tsx` (reached through `../Map.web.tsx`), its renderer and its hooks.",

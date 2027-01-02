@@ -23,6 +23,7 @@ import { FolderPick } from "../spot/FolderPick";
 import { SpotPage } from "../spot/SpotPage";
 import { SpotShareSheet } from "../spot/SpotShareSheet";
 import { VisitPage } from "../spot/VisitPage";
+import { ClarityTell } from "../clarity/ClarityTell";
 import { TABS, TabBar } from "../TabBar";
 import { NavRail } from "../NavRail";
 import type { Palette } from "../theme";
@@ -261,7 +262,7 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
   );
 
   const visitPage = openId !== null && shown !== null && (
-    <VisitPage palette={palette} theme={theme} vm={visitPageView(viewing, openId, ts, units)} record={shown} names={names}
+    <VisitPage palette={palette} theme={theme} tell={visitSources && <ClarityTell key={openId} palette={palette} source={visitSources.source} clarity={shown.clarity} visitedAt={shown.visitedAt} spot={viewing} tiles={tiles} theme={theme} />} vm={visitPageView(viewing, openId, ts, units)} record={shown} names={names}
                photoStore={photos?.store} back={spotLabel(viewing)} onBack={() => setShownVisit(null)}
                dayFlow={dayFlow} onRefresh={onRefreshSpots && (() => onRefreshSpots())} refreshing={refreshing} refreshNone={refreshNone}
                // (T1317 E) the last visit too: the spot stays, with no visit (`removeVisit`)

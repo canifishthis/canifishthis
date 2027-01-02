@@ -17,6 +17,7 @@ import { platformLine } from "../platformLine";
 import { getSynopsisSource } from "../regs/synopsisSource";
 import { aboutVM, dayLabel, MENU_WORDS, MORE_WHERE, showsOn, SYNOPSIS_PDF, sourcesVM, spotAsked, type AboutEnvInput, type AppEnv, type AppVersion, type MenuPageKey, type ReportMap } from "@app/core";
 import type { SectionId, WaterSource } from "@app/data";
+import type { ClarityPhotoPort } from "../clarity/ClarityAsk";
 import { ERROR_LOG, routeWhere, useGlossary, useNotifications, useReportDrafts, type MenuControls, type OfflineControls, type ClaritySender, type ReportSender, type Route } from "@app/ui";
 import { useReachLink, type ReachLoader } from "@app/ui/reachMap";
 import type { Palette } from "../theme";
@@ -52,6 +53,8 @@ export interface MenuInfo {
   readonly report?: ReportSender | null;
   /** (T2171) the clarity outbox (App.tsx): absent, a river's page does not ask how clear it is */
   readonly clarity?: ClaritySender | null;
+  /** (T2171) a photo for that answer, made small (App.tsx `takeClarityPhoto`); absent on the website, which offers none */
+  readonly clarityPhoto?: ClarityPhotoPort | null;
   /** (T352) the random install id made once on this device (App.tsx `installId`): listed in a report, the crash reports' too */
   readonly install?: string | null;
   /** (T1493 lane M) the build's own facts (config.ts `APP_VERSION`): About lists them on a development or staging build */

@@ -205,7 +205,8 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
                            credits={credits} regsDay={regsDay} waterLine={item !== null && boxRead.state === "loading" ? undefined : line} lineBox={box} waterBox={here ? null : box}
                            {...(sheet.state === "ready" && sheet.value ? { noun: waterNoun(sheet.value.kind, "page") } : {})}
                            // opened at a gauge, the section is the gauge's own and not one the reader tapped: the river goes alone
-                           clarityAsk={sheet.state === "ready" && sheet.value?.kind === "stream" ? <ClarityAsk palette={palette} water={item} section={tapSid === null || gauge ? null : Number(tapSid)} /> : undefined}
+                           clarityAsk={sheet.state === "ready" && sheet.value?.kind === "stream" ? <ClarityAsk key={`${item}:${section}`} palette={palette} water={item} section={tapSid === null || gauge ? null : Number(tapSid)}
+                             map={tiles && (here || box) ? { tiles, theme: theme ?? "light", sections: line, box, here } : null} /> : undefined}
                            alertWater={name ? { item, name } : null}
                            note={start.note} offer={start.offer}
                            reportAbout={{ water: item, place: name, part: part ?? null, partLabel: where.place?.full ?? null }}

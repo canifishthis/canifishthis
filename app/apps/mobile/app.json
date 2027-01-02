@@ -11,8 +11,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow Can I Fish This? to add your photos to a spot you saved. They stay on this device.",
-          "cameraPermission": "Allow Can I Fish This? to take a photo for a spot you saved. It stays on this device.",
+          "photosPermission": "Allow Can I Fish This? to add your photos to a spot you saved, or one to your answer about a river. Only the one in your answer is sent, when you press Send.",
+          "cameraPermission": "Allow Can I Fish This? to take a photo for a spot you saved, or for your answer about a river. Only the one in your answer is sent, when you press Send.",
           "microphonePermission": false
         }
       ],
@@ -105,6 +105,14 @@
           },
           {
             "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeOtherUserContent",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypePhotosorVideos",
             "NSPrivacyCollectedDataTypeLinked": true,
             "NSPrivacyCollectedDataTypeTracking": false,
             "NSPrivacyCollectedDataTypePurposes": [

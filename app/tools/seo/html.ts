@@ -364,15 +364,15 @@ export function privacyBody(site: Site, asOf: string): string {
     `<p>${esc(site.name)} is a free, non-profit app and website that shows BC freshwater fishing regulations. ` +
     `It has no accounts, no ads and no tracking. This page says what the app and this website do with your information.</p>` +
     `<h2>The short version</h2><ul>` +
-    `<li>Your photos and the spots you save stay on your device, and in your phone’s own backup if you have it on. I never see either, and the app never sends me your GPS position. Three things that can show roughly where you were do leave it, all explained below: a saved spot’s place, rounded to about 1 km, goes to a weather service; a problem report you choose to send includes the middle of the map you were looking at; and an answer about how clear a river is, if you choose to send one, can name the stretch of it you tapped.</li>` +
-    `<li>The app sends me five things: a problem report, only when you press Send; your answer about how clear a river is, only when you press Send; unless you switch it off, a short error report when the app itself fails; on an iPhone with notifications on, a push token so I can tell the app to check for new data; and, in the phone app, its random install id each time the app starts or comes back to the front, so I can count installs and keep Mapbox’s cost in check (see Counting map users).</li>` +
+    `<li>The spots you save and their photos stay on your device, and in your phone’s own backup if you have it on. I never see either, unless you press “Tell us” on a visit (see Saved spots), and the app never sends me your GPS position. Three things that can show roughly where you were do leave it, all explained below: a saved spot’s place, rounded to about 1 km, goes to a weather service; a problem report you choose to send includes the middle of the map you were looking at; and an answer about how clear a river is, if you choose to send one, can name the stretch of it you tapped, and the place if you marked it on the map, to about 100 m.</li>` +
+    `<li>The app sends me five things: a problem report, only when you press Send; your answer about how clear a river is, with a photo if you add one, only when you press Send; unless you switch it off, a short error report when the app itself fails; on an iPhone with notifications on, a push token so I can tell the app to check for new data; and, in the phone app, its random install id each time the app starts or comes back to the front, so I can count installs and keep Mapbox’s cost in check (see Counting map users).</li>` +
     `<li>I do not sell or share your information, and I use no advertising. The website counts visits with Cloudflare Web Analytics, which sets no cookies and records no identifier; the phone app does not use it.</li></ul>` +
     `<h2>Location</h2><p>If you allow it, the app uses your location while it is open, to show where you are on the map, ` +
-    `to show what is near you, and to pin a spot where you are standing. It is used on your device and is not sent to me. Three things described below can show roughly where you were: the weather request for a spot you pinned where you stood, the map centre in a problem report you choose to send, and the river and stretch in a clarity answer you choose to send. ` +
+    `to show what is near you, and to pin a spot where you are standing. It is used on your device and is not sent to me. Three things described below can show roughly where you were: the weather request for a spot you pinned where you stood, the map centre in a problem report you choose to send, and the river, the stretch and the place you marked in a clarity answer you choose to send. ` +
     `The app never uses your location in the background. You can turn the permission off in your phone settings; the map still works.</p>` +
-    `<h2>Camera and photos</h2><p>The app asks for the camera or your photos only so you can attach a picture to a spot you saved. ` +
-    `The pictures stay on your device and are never sent to me. Your phone’s own backup can keep a copy.</p>` +
-    `<h2>Saved spots</h2><p>Spots, notes and photos are stored on your device, and there is no account. I never see them. ` +
+    `<h2>Camera and photos</h2><p>The app asks for the camera or your photos only so you can attach a picture to a spot you saved, or add one to your answer about how clear a river is. ` +
+    `The pictures of your spots stay on your device and are never sent to me. Your phone’s own backup can keep a copy. The picture in an answer is sent to me when you press Send.</p>` +
+    `<h2>Saved spots</h2><p>Spots, notes and photos are stored on your device, and there is no account. I never see them, unless you press “Tell us” on a visit to a river: then I get how clear the water was, the day and the place, to about 100 m, but not your notes or the visit’s photos. ` +
     `If your phone’s own backup is on, it can keep a copy in your Google account or iCloud. ` +
     `If you delete the app or clear its data, they are gone from the device and I cannot recover them. Your phone’s backup may bring them back when you install the app again.</p>` +
     `<h2>Sharing a spot</h2><p>${SHARE_SPOT_PRIVACY}</p>` +
@@ -404,15 +404,17 @@ export function privacyBody(site: Site, asOf: string): string {
     `Reports are deleted automatically 180 days after they are received, including any email in them. ` +
     `To have your report or email deleted sooner, write to ${mail}.</p>` +
     // (T2171, owner 2027-01-01) the answer's fields are core `ClarityAnswer`
-    `<h2>How clear is the water</h2><p>On a river’s Conditions page you can tell me how clear the water is. Sending an answer is your choice. An answer holds:</p><ul>` +
+    `<h2>How clear is the water</h2><p>On a river’s Conditions page, and on a visit you saved, you can tell me how clear the water is. Sending an answer is your choice. An answer holds:</p><ul>` +
     `<li>the river, and the stretch of it you tapped on the map;</li>` +
-    `<li>the time you pressed Send;</li>` +
+    `<li>the place on the river, to about 100 m, if you marked it on the map;</li>` +
+    `<li>the time you pressed Send, and the day you saw the water;</li>` +
     `<li>how clear you said the water is, and what you measured, if you typed it;</li>` +
+    `<li>a photo, if you add one. Your phone makes it smaller first, and leaves out where and when it was taken and with what camera;</li>` +
     `<li>the app version and data release.</li></ul>` +
-    `<p>It holds no name, no email, no install id and not your GPS position. The stretch and the time can show roughly where someone was, but not who. ` +
-    `Answers are stored privately on Cloudflare and are read only by me. I use them to check and improve the water clarity map. I may publish the map, but not single answers. ` +
+    `<p>It holds no name, no email, no install id and not your GPS position. The stretch, the place and the day can show where someone was, but not who. ` +
+    `Answers are stored privately on Cloudflare and are read only by me. I use them to check and improve the water clarity map. I may publish the map, but not single answers or photos. ` +
     `To limit abuse I keep a salted one-way hash of your IP address for a day’s counting, apart from the answers. ` +
-    `Because an answer is not connected to you, I can’t find yours to delete it. I keep the answers for as long as the clarity map is in use.</p>` +
+    `Because an answer is not connected to you, I can’t find yours to delete it. Please leave people out of a photo. If you are in one, write to ${mail} with the river and the day, and I delete it. I keep the answers for as long as the clarity map is in use.</p>` +
     `<h2>App errors (crash reports)</h2><p>When the app hits an error it did not expect, it sends one short report to my own server on Cloudflare. ` +
     `I use no third-party crash-reporting service. This is on by default and you can turn it off at any time in More → Settings → Privacy → “Send crash reports”; ` +
     `when it is off nothing is sent. An error report holds only:</p><ul>` +
@@ -469,7 +471,7 @@ export function privacyBody(site: Site, asOf: string): string {
     `<h2>Changes</h2><p>If this policy changes, this page will carry the new text and a new effective date.</p>` +
     // (owner 2026-10-29) Google Play's "delete data URL": the app's name, the steps, what is deleted and what is kept
     `<h2 id="delete">Deleting your data (Can I Fish This?)</h2>` +
-    `<p>Spots, photos, notes and settings live on your device: delete them in the app, or uninstall the app, and they are gone from it. If your phone’s own backup is on, it can keep its last copy in your Google account or iCloud; you delete that copy there. Your recent searches stay on your device.</p>` +
+    `<p>Spots, their photos, notes and settings live on your device: delete them in the app, or uninstall the app, and they are gone from it. If your phone’s own backup is on, it can keep its last copy in your Google account or iCloud; you delete that copy there. Your recent searches stay on your device.</p>` +
     `<p>To delete a problem report you sent (and any email address in it): write to ${mail} from that address, or with the date ` +
     `and the words of the report, and ask for it to be deleted. I delete it within 30 days and reply to confirm.</p>` +
     `<p>Crash reports hold no name, email or place, only the random install id, which on its own I cannot connect to a person. The one way it can be connected is a problem report you send with your email address: that report holds the email and the same install id in one record. Crash reports are deleted automatically 90 days after the error was last seen. ` +

@@ -59,6 +59,7 @@ import { notifications } from "./notify";
 
 import { MapGuardRoot } from "./mapGuardRoot";
 import { appFeedGate, bootGate } from "./gates";
+import { takeClarityPhoto } from "./clarityPhoto";
 import { APP_ENV, APP_VERSION, MAP_GUARD_URL, ENDPOINTS, IMAGERY_TILES, MENU_INFO, CLARITY_URL, CRASH_URL, TEST_REPORTS, REPORT_URL, STORE_SHOTS } from "./config";
 
 /*
@@ -298,7 +299,7 @@ export default function App() {
   const { updates, updateLog, updatesLog, restartForUpdate, toast, clearToast, replacedNotice, keptRules, appUpdater: shellUpdater, appUpdateStarted } = useUpdates({
     web: WEB, boot, feed, salmonFeed, inSeason, reportOutbox, clarityOutbox, net: NET, feedGate, checkFetch: CHECK_FETCH, dataFetch: DATA_FETCH,
     place, takeRestarted, devOffline, appUpdater, updatesRef });
-  const menuInfo = useMemo(() => ({ ...MENU_INFO, updatesLog, report: reportOutbox, clarity: clarityOutbox, install: INSTALL.id }), [updatesLog, reportOutbox, clarityOutbox]);
+  const menuInfo = useMemo(() => ({ ...MENU_INFO, updatesLog, report: reportOutbox, clarity: clarityOutbox, clarityPhoto: takeClarityPhoto, install: INSTALL.id }), [updatesLog, reportOutbox, clarityOutbox]);
 
   const data = useMemo((): { source: WaterSource; status: StatusSource; pairing: PairingInput;
                              tiles: MapTiles & { imagery: string }; loader: ReleaseLoader } | null => {

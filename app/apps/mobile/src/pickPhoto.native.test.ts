@@ -28,6 +28,7 @@ describe("pickPhoto (T2121)", () => {
     expect((await pickPhoto("library")).map((p) => p.uri)).toEqual(["file:///cache/a.jpg", "file:///cache/b.jpg"]);
     held.value = { canceled: true, assets: null };
     expect(await pickPhoto("camera")).toEqual([]);
-    expect(held.asked.map(([from, o]) => [from, o.allowsMultipleSelection])).toEqual([["library", true], ["camera", false]]);
+    await pickPhoto("library", true);   // (T2171) one alone
+    expect(held.asked.map(([from, o]) => [from, o.allowsMultipleSelection])).toEqual([["library", true], ["camera", false], ["library", false]]);
   });
 });

@@ -135,8 +135,8 @@ const OWN_ROOM = {};
 export function Shell(p: ShellProps) {
   const { source, palette, theme, tiles, spots = [], onSaveSpot, weather, feed, photos, loader = null, locate = null,
           menuInfo, checkRelease = null, releaseNamed = null, hydat, updates = null } = p;
-  const claritySender = menuInfo?.clarity ?? null, clarityApp = menuInfo?.appBuild ?? null, clarityRelease = loader?.release ?? null;
-  const claritySend = useMemo(() => (claritySender && clarityRelease ? { sender: claritySender, release: clarityRelease, app: clarityApp } : null), [claritySender, clarityRelease, clarityApp]);
+  const claritySender = menuInfo?.clarity ?? null, clarityPhoto = menuInfo?.clarityPhoto ?? null, clarityApp = menuInfo?.appBuild ?? null, clarityRelease = loader?.release ?? null;
+  const claritySend = useMemo(() => (claritySender && clarityRelease ? { sender: claritySender, release: clarityRelease, app: clarityApp, photo: clarityPhoto } : null), [claritySender, clarityRelease, clarityApp, clarityPhoto]);
   const leaveGate = useRef<((fire: () => void) => boolean) | null>(null);
   const nav = useShellNav({ source, loader, systemBack: p.systemBack ?? null, initialRoute: p.initialRoute,
                            onRoute: p.onRoute, onPlaceNote: p.onPlaceNote, leaveGate,
@@ -151,7 +151,7 @@ export function Shell(p: ShellProps) {
    * anywhere in it registers with the one back (`useBackLayer`) instead of falling back to its own close, which the
    * system back would go under.
    */
-  const layered = (n: React.ReactNode) => <BackLayerContext.Provider value={backLayers}><MapGroundProvider value={ground}>{n}{layersSheet()}{linkedSpotSheet()}{pickSave.card}</MapGroundProvider></BackLayerContext.Provider>;
+  const layered = (n: React.ReactNode) => <BackLayerContext.Provider value={backLayers}><MapGroundProvider value={ground}><ClaritySendContext.Provider value={claritySend}>{n}</ClaritySendContext.Provider>{layersSheet()}{linkedSpotSheet()}{pickSave.card}</MapGroundProvider></BackLayerContext.Provider>;
   /** The day the map's status colours answer for; null is today, and (T2092) a day picked ahead is null once it comes. */
   const [mapDay, setMapDay] = useMapDay(p.initialDay ?? null);
   // (T1674) the one day never leaves the days the picker offers: a link's later day opens as today, and the app says so
@@ -779,7 +779,6 @@ export function Shell(p: ShellProps) {
     {/* a regulations tab's "Report a problem with this page" reads the menu from here (menu/ReportLink) */}
     <MenuContext.Provider value={menu}>
     <SharePortContext.Provider value={sharePorts}>
-    <ClaritySendContext.Provider value={claritySend}>
     <View style={{ flex: 1, backgroundColor: palette.card, flexDirection: tabsRail && !railOver ? "row" : "column" }}>
       {/* (T839) the desktop's left rail: the map and its bars start to its right; held with the rest while a pane is held */}
       {tabsRail && <View collapsable={false} {...under} pointerEvents={held ? "none" : "auto"} style={{ flexDirection: "row", ...(railOver ? { position: "absolute", left: 0, top: 0, bottom: 0, zIndex: 3 } as const : {}) }}>{chrome.tabs}</View>}
@@ -889,7 +888,6 @@ export function Shell(p: ShellProps) {
                       checking={syncState.checking} onRetry={syncState.refresh} onClose={() => setSyncErrorOpen(false)} />
       </>), closeSheets, "bottom")}
     </View>
-    </ClaritySendContext.Provider>
     </SharePortContext.Provider>
     </MenuContext.Provider>
   </>)));

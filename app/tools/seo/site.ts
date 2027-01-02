@@ -510,7 +510,7 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
 
   // ── Privacy policy (owner 2026-10-29; Google Play's required URL) ──────────────────────────────────────────────────
   {
-    const title = "Privacy policy", description = `What ${site.name} does and does not do with your information: no accounts, no ads, no tracking; location, photos and spots stay on your device.`;
+    const title = "Privacy policy", description = `What ${site.name} does and does not do with your information: no accounts, no ads, no tracking; location and spots stay on your device.`;
     unique(titles, `${title} · ${site.name}`, "/privacy"); unique(descriptions, description, "/privacy");
     add("privacy", "/privacy", shellOf("/privacy", `${title} · ${site.name}`, description, privacyBody(site, asOf), pageLd(site, "/privacy", `${title} · ${site.name}`, asOf, [["Home", "/"], ["Privacy policy", "/privacy"]])));
   }
