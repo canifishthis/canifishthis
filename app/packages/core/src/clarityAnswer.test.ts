@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { clarityAnswer, measureOf } from "./clarityAnswer";
+import { CLARITY_ASK_WORDS, CLARITY_ASKED, clarityAnswer, measureOf } from "./clarityAnswer";
+import { CLARITY } from "./spotVisits";
 
 describe("a clarity answer (T2171)", () => {
   const i = { id: "0123456789abcdef", created: "2027-01-10T20:00:00.000Z", water: "gnis:25671", section: 7, release: "r-1", clarity: 2, app: "1.1.0 (70)" };
@@ -18,5 +19,20 @@ describe("a clarity answer (T2171)", () => {
     expect(measureOf("card", "  ")).toBeNull();
     for (const t of ["0", "1001", "-3", "1.2.3", "deep", "4e2"]) expect([t, measureOf("card", t)]).toEqual([t, "bad"]);
     expect([measureOf("card", "1000"), measureOf("card", "1"), measureOf("meter", "4001")]).toEqual([{ by: "card", cm: 1000 }, { by: "card", cm: 1 }, "bad"]);
+  });
+  it("asks for the five answers of a visit, clear to dirty, each drop fuller than the last (T2171)", () => {
+    expect(CLARITY_ASKED.map((a) => [CLARITY.words[a.clarity - 1], a.fill])).toEqual([["Gin clear", 0], ["Fair", 0.25], ["Stained", 0.5], ["Dirty", 0.67], ["Blown out", 1]]);
+  });
+  it("says (rule 33: the owner judges the words)", () => {
+    expect(CLARITY_ASK_WORDS).toEqual({
+      title: "Are you there now? How clear is it?",
+      noName: "Sent without your name.",
+      depth: "Add depth", by: "How did you measure?", card: "White card", meter: "Meter",
+      cardHow: "How deep can you see a white card?", meterHow: "What does the meter say?",
+      cm: "cm", ntu: "NTU", bad: { card: "1 to 1000 cm", meter: "0 to 4000 NTU" },
+      send: "Send", sending: "Sending…",
+      sent: "Thank you.", queued: "Thank you. Sent when you are online.",
+      memory: "Keep the app open until you are online.", refused: "Could not be sent.",
+    });
   });
 });

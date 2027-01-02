@@ -27,6 +27,16 @@ function endpoint() {
 const mem = () => { const s = { text: null as string | null, read: () => s.text, write: (t: string) => { s.text = t; } }; return s; };
 
 describe("the report outbox (T237)", () => {
+  it("(T2171) sends clarity answers too, and names them in what it logs", async () => {
+    const e = endpoint(), failed = vi.spyOn(console, "error").mockImplementation(() => {});
+    const box = createReportOutbox<{ id: string; clarity: number; test?: true }>({ what: "clarity answer", url: "https://feeds.example/clarity", fetch: e.fetch, store: mem() });
+    expect(await box.send({ id: "a", clarity: 2 })).toEqual({ kind: "sent" });
+    expect(e.got).toEqual([{ id: "a", clarity: 2 }]);
+    e.set(400);
+    expect(await box.send({ id: "b", clarity: 3 })).toEqual({ kind: "refused", error: "nope 400" });
+    failed.mockRestore();
+  });
+
   it("sends at once when it can", async () => {
     const e = endpoint();
     const box = createReportOutbox({ url: URL_, fetch: e.fetch, store: mem() });

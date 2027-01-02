@@ -126,12 +126,13 @@ export function NextDaysChart({ vm, palette, quantity, unit, normal, said, clari
 const DROP_FILL: Readonly<Record<ClarityStep, number>> = { 0: 0, 1: 0, 2: 0.5, 3: 1 };
 const DROP = "M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z";
 /** HOW CLEAR THE WATER IS, as a drop. (jasij 2027-01-02, "A: empty drop, dash for not known") Null, not known: a short dash and never a drop, so a drop always means an estimate. */
-export function ClarityDrop({ palette, clarity, step, size = 22 }: { palette: Palette; clarity: ClarityColours; step: ClarityStep | null; size?: number }) {
+export function ClarityDrop({ palette, clarity, step, size = 22, fill }: { palette: Palette; clarity: ClarityColours; step: ClarityStep | null; size?: number;
+  /** (T2171) how full, where there are more answers than the estimate has steps */ fill?: number }) {
   const id = useSvgId("drop");
   if (step === null) return (
     <Svg testID="clarity-unknown" aria-hidden width={size} height={size} viewBox="0 0 24 24"><Path d="M8 13H16" stroke={palette.faint} {...CHART_STROKE.mark} strokeLinecap="round" /></Svg>
   );
-  const tone = clarity.steps[3], filled = DROP_FILL[step];
+  const tone = clarity.steps[3], filled = fill ?? DROP_FILL[step];
   return (
     <Svg testID={`clarity-drop-${step}`} aria-hidden width={size} height={size} viewBox="0 0 24 24">
       {filled > 0 && <Defs><ClipPath id={id}><Path d={DROP} /></ClipPath></Defs>}

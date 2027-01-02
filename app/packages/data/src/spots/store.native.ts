@@ -154,6 +154,14 @@ export function openReportRefusedStore(): { read(): string | null; write(text: s
   return fileStore("report-refused.json");
 }
 
+/** (T2171) Clarity answers waiting to be sent, and those refused for good, a file each. */
+export function openClarityOutboxStore(): { read(): string | null; write(text: string): void } {
+  return fileStore("clarity-outbox.json");
+}
+export function openClarityRefusedStore(): { read(): string | null; write(text: string): void } {
+  return fileStore("clarity-refused.json");
+}
+
 /** (T242) The "Send crash reports" switch ("on" | "off"; nothing stored = on), a small file of its own. */
 export function openCrashSettingStore(): { read(): string | null; write(text: string): void } {
   return fileStore("crash-reports.txt");

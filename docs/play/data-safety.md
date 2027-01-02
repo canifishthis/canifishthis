@@ -31,13 +31,15 @@ The form has to describe the build you actually upload.
 | 8 | Release, map tiles, gauge / salmon / in-season feeds, HYDAT | our data server (R2, `data-staging.` / `data.canifishthis.ca`) | app use | `apps/mobile/src/env.ts:25-26`; ordinary GETs with no user data; each carries the app version (`X-App-Version`) and, on the phone, the app's own User-Agent (T251, `apps/mobile/src/App.tsx:92-99`) |
 | 9 | Share a water (a canifishthis.ca link); Directions (opens Google Maps with a spot's parking point) | the app or person **the user picks** | user tap only | `packages/core/src/share.ts:10-13`; `packages/ui-native/src/shell/SpotHost.tsx:107` |
 | 10 | IP address | every server the phone talks to sees it | any request | our worker does **not** store it: reports keep only a salted hash for rate limiting (`workers/feeds/src/reports.ts:14-17`, `:144`); crashes store no IP, user agent or country (`workers/feeds/src/crashes.ts:12-15`) |
+| 11 | Clarity answer (`clarity/1`, T2171): the river, the stretch tapped with its data release, the time, one of five answers, a depth or NTU if typed, the app version; no install id, email or coordinates | our server (feeds worker `POST /clarity`) | only when the user presses Send; queued on the phone while offline | `packages/core/src/clarityAnswer.ts`, `workers/feeds/src/clarity.ts` |
 
 Not in the app: accounts, sign-in, ads, advertising ID, analytics SDKs, third-party crash SDKs, purchases, background
 location. Search and the rules run on the phone. The recent error log lives in memory only and goes out only inside a
 problem report (`packages/ui/src/errorLog.ts:1-6`).
 
 Retention on our server: problem reports 180 days (`workers/feeds/src/reports.ts:213`); a crash kind is deleted 90 days
-after it was last seen (`workers/feeds/src/crashes.ts:21`, `:44`); test reports 7 days (`reports.ts:26`).
+after it was last seen (`workers/feeds/src/crashes.ts:21`, `:44`); test reports 7 days (`reports.ts:26`);
+clarity answers as long as the clarity map is in use (T2171, owner 2027-01-01): they hold nothing that finds a person again.
 
 ## The form, question by question
 
@@ -60,7 +62,7 @@ For each type Play asks: collected? shared? processed ephemerally? required or o
 | Personal info → Email address | Yes | No | No | Optional | App functionality (replying to a report) | row 2: sent only if typed (`report.ts:259-262`) |
 | Personal info → name, address, phone, user IDs, other | No | | | | | no account, no field |
 | App activity → **App interactions** | Yes | No | No | Optional | App functionality; Analytics | rows 1-2: the screen, the open water and its pane are sent with a crash and a report. **OWNER: new; the 10-29 draft left this out.** |
-| App activity → Other user-generated content | Yes | No | No | Optional | App functionality | row 2: the report text |
+| App activity → Other user-generated content | Yes | No | No | Optional | App functionality | rows 2 and 11: the report text; the clarity answer |
 | App activity → In-app search history, installed apps, other actions | No | | | | | search runs on the phone |
 | App info and performance → **Crash logs** | Yes | No | No | Optional (**OWNER**: it is on by default with an off switch; Play counts that as optional only if users can turn it off, which they can) | App functionality; Analytics | row 1 |
 | App info and performance → **Diagnostics** | Yes | No | No | Optional | App functionality | row 2: version, platform, release, recent errors |

@@ -10,6 +10,7 @@ changes, change these. Where the honest answer is a judgement call it is marked 
 | Release, map, tiles, glyphs/sprites, gauge feed, salmon/in-season notices, HYDAT day flow | my servers (Cloudflare R2/worker) | app version header, IP (as any request); nothing of the user's | no (app function) |
 | Map guard ask (T1386; phone app only, each app start / return to front, at most every 30 min) | my server (Cloudflare worker) | the random **install id** (the same one as the crash and problem reports), and a yes-flag once the phone has shown the map; nothing else: no location, water, spot, search or device/ad id. The server keeps a salted hash of it + the month last used (months' markers 3 months, id hash 400 days unused), never backed up | no (app function: counts Mapbox's monthly users and lets the owner switch the phone map off) |
 | Problem report | my server (Cloudflare) | reason, text typed, switched-on context rows (water viewed, screen, version, release, platform, map layer/forecast day/zoom/**centre to 3 decimals ≈ 100 m**, the install id, recent errors), email only if typed | yes, user presses Send; each row can be switched off |
+| Clarity answer (T2171) | my server (Cloudflare) | the river, the stretch tapped with its data release, the time, one of five answers, a measured depth or NTU if typed, the app version. No install id, email or coordinates | yes, user presses Send |
 | Crash report | my server (Cloudflare) | app version, env, OS name/version, data release, kind of screen, scrubbed error + code trace, fatal flag, time, the open water's id, the random **install id** (T352), and the part of the app whose boundary caught the error, from a fixed list (T1164, crash/3). No location/spots/searches/device or ad ids | on by default, switch in More → Settings → Privacy → "Send crash reports" (T703) |
 | Weather for a saved spot | Open-Meteo (third party) | the spot's coordinates + date (+ the device IP to them) | only when the user opens a spot's weather |
 | Satellite imagery | Esri (third party) | tile requests for the viewed area + IP | opt-in layer, online only |
@@ -28,6 +29,7 @@ centre (T352 + T384); the table above now carries both.
 - Data linked to you: **None** (no account; the install id is random and tied to no person).
 - Data not linked to you:
   - Identifiers: Device ID — the random install id (crash + problem reports, and from T1386 the phone map guard's ask: usage count and the map switch) — App Functionality. declared (owner 2026-11-05); the purpose is the same, no new data type.
+  - User Content: Other User Content — a problem report's text and a clarity answer (T2171) — App Functionality — only when the user presses Send.
   - Location: Coarse Location — a problem report's map centre (~100 m), only when sent with its row on — App Functionality.
   - Diagnostics: Crash Data, Performance Data/Other Diagnostic Data — App Functionality (switchable off).
   - Contact Info: Email Address — App Functionality — only when typed into a report. (Report text: Other User Content.)

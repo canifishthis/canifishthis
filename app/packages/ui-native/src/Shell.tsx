@@ -53,6 +53,7 @@ import { InSeasonNotice } from "./InSeasonNotice";
 import { DataUpdatePopup } from "./DataUpdatePopup";
 import { DaySheet } from "./regs/DaySheet";
 import { WaterViewsContext } from "./ViewSwipe";
+import { ClaritySendContext } from "./clarity/ClarityAsk";
 import { SharePortContext } from "./SharePortContext";
 import { MenuContext } from "./menu/MenuContext";
 import { BrowseHost } from "./shell/BrowseHost";
@@ -134,6 +135,8 @@ const OWN_ROOM = {};
 export function Shell(p: ShellProps) {
   const { source, palette, theme, tiles, spots = [], onSaveSpot, weather, feed, photos, loader = null, locate = null,
           menuInfo, checkRelease = null, releaseNamed = null, hydat, updates = null } = p;
+  const claritySender = menuInfo?.clarity ?? null, clarityApp = menuInfo?.appBuild ?? null, clarityRelease = loader?.release ?? null;
+  const claritySend = useMemo(() => (claritySender && clarityRelease ? { sender: claritySender, release: clarityRelease, app: clarityApp } : null), [claritySender, clarityRelease, clarityApp]);
   const leaveGate = useRef<((fire: () => void) => boolean) | null>(null);
   const nav = useShellNav({ source, loader, systemBack: p.systemBack ?? null, initialRoute: p.initialRoute,
                            onRoute: p.onRoute, onPlaceNote: p.onPlaceNote, leaveGate,
@@ -773,6 +776,7 @@ export function Shell(p: ShellProps) {
     {/* a regulations tab's "Report a problem with this page" reads the menu from here (menu/ReportLink) */}
     <MenuContext.Provider value={menu}>
     <SharePortContext.Provider value={sharePorts}>
+    <ClaritySendContext.Provider value={claritySend}>
     <View style={{ flex: 1, backgroundColor: palette.card, flexDirection: tabsRail && !railOver ? "row" : "column" }}>
       {/* (T839) the desktop's left rail: the map and its bars start to its right; held with the rest while a pane is held */}
       {tabsRail && <View collapsable={false} {...under} pointerEvents={held ? "none" : "auto"} style={{ flexDirection: "row", ...(railOver ? { position: "absolute", left: 0, top: 0, bottom: 0, zIndex: 3 } as const : {}) }}>{chrome.tabs}</View>}
@@ -882,6 +886,7 @@ export function Shell(p: ShellProps) {
                       checking={syncState.checking} onRetry={syncState.refresh} onClose={() => setSyncErrorOpen(false)} />
       </>), closeSheets, "bottom")}
     </View>
+    </ClaritySendContext.Provider>
     </SharePortContext.Provider>
     </MenuContext.Provider>
   </>)));

@@ -341,7 +341,7 @@ export function aboutBody(site: Site, asOf: string): string {
 
 /** where privacy questions go: a placeholder until the owner sets the mailbox up (an owner ask in its ticket) */
 export const PRIVACY_EMAIL = "privacy@canifishthis.ca";
-export const PRIVACY_EFFECTIVE = "2026-12-31";   // T1737: the phone's own backup can hold the spots (the planned go-live day); before: T1386: the phone tells my server when a map starts (the install id); before: T1122, phone imagery goes to Mapbox
+export const PRIVACY_EFFECTIVE = "2027-01-01";   // T2171: an answer about how clear a river is; before: T1737: the phone's own backup can hold the spots (the planned go-live day); before: T1386: the phone tells my server when a map starts (the install id); before: T1122, phone imagery goes to Mapbox
 
 /** (owner 2026-10-29) THE PRIVACY POLICY. Every claim here is checked against the code (see T268): change the app, change this. */
 /** (T1572, owner 2026-12-14: "Add one line (Rec.)", reworded "Reword the line (Rec.)") what a shared spot's link holds and what our server sees when it is opened on our map (the area, never the spot's name or note) */
@@ -365,7 +365,7 @@ export function privacyBody(site: Site, asOf: string): string {
     `It has no accounts, no ads and no tracking. This page says what the app and this website do with your information.</p>` +
     `<h2>The short version</h2><ul>` +
     `<li>Your photos and the spots you save stay on your device, and in your phone’s own backup if you have it on. I never see either, and the app never sends me your GPS position. Two things that can show roughly where you were do leave it, both explained below: a saved spot’s place, rounded to about 1 km, goes to a weather service, and a problem report you choose to send includes the middle of the map you were looking at.</li>` +
-    `<li>The app sends me four things: a problem report, only when you press Send; unless you switch it off, a short error report when the app itself fails; on an iPhone with notifications on, a push token so I can tell the app to check for new data; and, in the phone app, its random install id each time the app starts or comes back to the front, so I can count installs and keep Mapbox’s cost in check (see Counting map users).</li>` +
+    `<li>The app sends me five things: a problem report, only when you press Send; your answer about how clear a river is, only when you press Send; unless you switch it off, a short error report when the app itself fails; on an iPhone with notifications on, a push token so I can tell the app to check for new data; and, in the phone app, its random install id each time the app starts or comes back to the front, so I can count installs and keep Mapbox’s cost in check (see Counting map users).</li>` +
     `<li>I do not sell or share your information, and I use no advertising. The website counts visits with Cloudflare Web Analytics, which sets no cookies and records no identifier; the phone app does not use it.</li></ul>` +
     `<h2>Location</h2><p>If you allow it, the app uses your location while it is open, to show where you are on the map, ` +
     `to show what is near you, and to pin a spot where you are standing. It is used on your device and is not sent to me. Two things described below can show roughly where you were: the weather request for a spot you pinned where you stood, and the map centre in a problem report you choose to send. ` +
@@ -403,6 +403,16 @@ export function privacyBody(site: Site, asOf: string): string {
     `I do not store your IP address with a report: to limit abuse I keep only a salted one-way hash of it, which cannot be turned back into an address. ` +
     `Reports are deleted automatically 180 days after they are received, including any email in them. ` +
     `To have your report or email deleted sooner, write to ${mail}.</p>` +
+    // (T2171, owner 2027-01-01) the answer's fields are core `ClarityAnswer`
+    `<h2>How clear is the water</h2><p>On a river’s Conditions page you can tell me how clear the water is. Sending an answer is your choice. An answer holds:</p><ul>` +
+    `<li>the river, and the stretch of it you tapped on the map;</li>` +
+    `<li>the time you pressed Send;</li>` +
+    `<li>how clear you said the water is, and what you measured, if you typed it;</li>` +
+    `<li>the app version and data release.</li></ul>` +
+    `<p>It holds no name, no email, no install id and not your GPS position. The stretch and the time can show roughly where someone was, but not who. ` +
+    `Answers are stored privately on Cloudflare and are read only by me. I use them to check and improve the water clarity map. I may publish the map, but not single answers. ` +
+    `To limit abuse I keep a salted one-way hash of your IP address for a day’s counting, apart from the answers. ` +
+    `Because an answer is not connected to you, I can’t find yours to delete it. I keep the answers for as long as the clarity map is in use.</p>` +
     `<h2>App errors (crash reports)</h2><p>When the app hits an error it did not expect, it sends one short report to my own server on Cloudflare. ` +
     `I use no third-party crash-reporting service. This is on by default and you can turn it off at any time in More → Settings → Privacy → “Send crash reports”; ` +
     `when it is off nothing is sent. An error report holds only:</p><ul>` +

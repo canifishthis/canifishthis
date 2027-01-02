@@ -1,10 +1,10 @@
 # T2171 — A reader at a river can say how clear the water is
 
-Status: IN PROGRESS — the look of the question in the app
+Status: IN PROGRESS — the store forms and the look on a phone
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2171 | A reader at a river can say how clear the water is | IN PROGRESS | | The question in the app, in the look picked for the whole Conditions tab; the privacy page with it; the store forms; the feeds worker's deploy before the app's release; a look on a phone in the next release candidate |
+| T2171 | A reader at a river can say how clear the water is | IN PROGRESS | | The store forms; the feeds worker's deploy before the app's release; a look on a phone in the next release candidate |
 
 Release: this release
 Affects: both apps
@@ -12,17 +12,22 @@ Affects: both apps
 Source: the owner, 2027-01-01: "Also we want to add our clarity model to 1.1 too with option for people to leave observations etc".
 
 ## Owner
-- [ ] 2027-01-01 — The look of the question: picked as "A: question open on the page" on a card, then "the clarity questions seemed a little janky". It waits
-  for the new look of the Conditions tab and card.
+- [x] 2027-01-02 — The look and words of the question: "3: five steps, then Send" (a card with three looks on the new river page), after "A: question open on
+  the page" and "the clarity questions seemed a little janky". The words are core `CLARITY_ASK_WORDS`.
+- [ ] 2027-01-02 — An idea, not in this change: "maybe a way to add photo too? that we compress then send?"
 - [x] 2027-01-01 — The privacy text, and how long answers are kept: "Yes, keep while the map is in use".
 - [ ] 2027-01-01 — Before the store release: add the clarity answer to the store forms, as `docs/play/data-safety.md` row 11 and `privacy-labels-draft.md` say.
 
 ## What changed
 - The feeds worker takes an answer at `POST /clarity` and keeps it at `private/clarity/<day>/<id>.json`; `GET /clarity/list` (run token) lists them,
-  500 a page, an id stored twice once (`src/clarity.ts`). No app sends one yet.
+  500 a page, an id stored twice once (`src/clarity.ts`).
 - An answer (`core/src/clarityAnswer.ts`) holds the river, the stretch tapped with its data release, the time, one of five answers, a white card's depth or a
   meter's reading if typed, and the app version. No name, install id, address or coordinates. No photos: the privacy page says that they never leave the phone.
-- To come with the app's part: an outbox of its own, so an answer made with no signal waits on the device; the privacy page's new part.
+- The question is a card on a river's or creek's Conditions page, after the next days (`ui-native/src/clarity/ClarityAsk.tsx`): five drops, Gin clear to
+  Blown out, then Send. Add depth opens a white card's depth or a meter's reading. The card keeps its height from the question to the thanks. Large text and
+  very narrow screens get a row an answer. A lake, a gauge's own page and a build with no report address do not ask.
+- An outbox of its own (`data/src/report/outbox.ts`): an answer made with no signal waits on the device and goes with the problem reports' retry.
+- The privacy page says what an answer holds, and how long it is kept.
 
 - The nightly backup copies the answers last, each again about once a week, and never monthly: they can not crowd out the reports or the state (`src/backup.ts`).
 

@@ -25,6 +25,9 @@
 import { reportFailure, type ReportPayload } from "@app/core";
 import { timedFetch } from "../net/timeout";
 
+/** (T2171) what an outbox sends: a problem report, or a clarity answer (an outbox of its own, with its own stores and address) */
+export interface Outgoing { readonly id: string; readonly test?: true }
+
 export interface ReportStore { read(): string | null; write(text: string): void }
 
 export type ReportSendResult =
@@ -36,16 +39,16 @@ export type ReportSendResult =
 type Posted = { kind: "sent" } | { kind: "queued"; offline: boolean } | { kind: "refused"; error: string };
 
 /** (T558 item 4) a queued report the endpoint refused for good after the reader was told it would go later */
-export interface RefusedReport { readonly report: ReportPayload; readonly error: string }
+export interface RefusedReport<P extends Outgoing = ReportPayload> { readonly report: P; readonly error: string }
 
-export interface ReportOutbox {
-  send(p: ReportPayload): Promise<ReportSendResult>;
+export interface ReportOutbox<P extends Outgoing = ReportPayload> {
+  send(p: P): Promise<ReportSendResult>;
   /** Send what is queued, oldest first. Resolves with how many went. Never throws. */
   flush(): Promise<number>;
   /** Reports waiting on this device. */
   pending(): number;
   /** (T558 item 4) queued reports refused for good while flushing, oldest first: kept for the reader until dismissed */
-  refused(): readonly RefusedReport[];
+  refused(): readonly RefusedReport<P>[];
   dismiss(id: string): void;
   subscribe(on: () => void): () => void;
   /** (T1926) Is a report held in memory only, so that a restart of the app would lose it? */
@@ -98,8 +101,10 @@ function sharedList<T>(o: {
   };
 }
 
-export function createReportOutbox(o: {
+export function createReportOutbox<P extends Outgoing = ReportPayload>(o: {
   url: string;
+  /** (T2171) what it sends, for the words of a failure said to the log; "report" when left out */
+  what?: string;
   store?: ReportStore;
   /** (T558 item 4) where reports refused while flushing are kept for the reader (none: kept for this run only) */
   refusedStore?: ReportStore;
@@ -107,12 +112,13 @@ export function createReportOutbox(o: {
   online?: () => boolean;
   /** (T291) a tool's build: every report it sends is tagged `test` (the staging worker stores those apart and ignores them) */
   test?: boolean;
-}): ReportOutbox {
+}): ReportOutbox<P> {
+  const it = o.what ?? "report";
   const f = timedFetch(o.fetch ?? ((u: RequestInfo | URL, i?: RequestInit) => fetch(u, i)));
   /** a store's text, or `undefined` when the read itself failed (said): then that store is never written this run, so
    *  what it holds is not overwritten with an empty list (T558 W3's rule, here on the device) */
   const readStore = (s: ReportStore | undefined, what: string): string | null | undefined => {
-    try { return s?.read() ?? null; } catch (e) { reportFailure(new Error(`the report ${what} could not be read: ${String(e)}`)); return undefined; }
+    try { return s?.read() ?? null; } catch (e) { reportFailure(new Error(`the ${it} ${what} could not be read: ${String(e)}`)); return undefined; }
   };
   /** a stored list, or [] when the text is not one (said: it is not a list the outbox wrote, so it is replaced) */
   const parseList = (t: string | null | undefined, what: string): unknown[] => {
@@ -121,18 +127,18 @@ export function createReportOutbox(o: {
       const v: unknown = JSON.parse(t);
       if (Array.isArray(v)) return v;
     } catch { /* not JSON: said below */ }
-    reportFailure(new Error(`the report ${what} held no list; it is started again`));
+    reportFailure(new Error(`the ${it} ${what} held no list; it is started again`));
     return [];
   };
   const dropped = (what: string, ids: readonly string[]) => {
-    if (ids.length) reportFailure(new Error(`the report ${what} was full: dropped ${ids.join(", ")}`));
+    if (ids.length) reportFailure(new Error(`the ${it} ${what} was full: dropped ${ids.join(", ")}`));
   };
   const queueText = readStore(o.store, "outbox");
   const refusedText = readStore(o.refusedStore, "refused list");
   const queued = (t: string | null | undefined) => parseList(t, "outbox")
-    .filter((p): p is ReportPayload => !!p && typeof (p as ReportPayload).id === "string");
-  const refusals = (t: string | null | undefined) => parseList(t, "refused list").filter((x): x is RefusedReport =>
-    !!x && typeof (x as RefusedReport).error === "string" && !!(x as RefusedReport).report && typeof (x as RefusedReport).report.id === "string");
+    .filter((p): p is P => !!p && typeof (p as P).id === "string");
+  const refusals = (t: string | null | undefined) => parseList(t, "refused list").filter((x): x is RefusedReport<P> =>
+    !!x && typeof (x as RefusedReport<P>).error === "string" && !!(x as RefusedReport<P>).report && typeof (x as RefusedReport<P>).report.id === "string");
   const queue0 = queued(queueText), refused0 = refusals(refusedText);
   dropped("outbox", queue0.slice(0, -MAX_QUEUED).map((p) => p.id));
   dropped("refused list", refused0.slice(0, -MAX_REFUSED).map((x) => x.report.id));
@@ -144,7 +150,7 @@ export function createReportOutbox(o: {
   const tell = () => { for (const l of [...listeners]) l(); };
 
   /** one POST: sent, retry later, or refused for good */
-  async function post(p: ReportPayload): Promise<Posted> {
+  async function post(p: P): Promise<Posted> {
     if (o.online && !o.online()) return { kind: "queued", offline: true };
     let r: Response;
     try {
@@ -158,7 +164,7 @@ export function createReportOutbox(o: {
       const j = (await r.json()) as { error?: unknown };
       if (typeof j?.error === "string") {
         const error = j.error;
-        reportFailure(new Error(`the report endpoint refused report ${p.id} for good (HTTP ${r.status}): ${error}`));
+        reportFailure(new Error(`the ${it} endpoint refused ${it} ${p.id} for good (HTTP ${r.status}): ${error}`));
         return { kind: "refused", error };
       }
     } catch { /* no JSON body: not our worker's refusal */ }
@@ -172,7 +178,7 @@ export function createReportOutbox(o: {
   /** the report being POSTed by `flush()` right now: never dropped by the cap under it */
   let posting: string | null = null;
   /** add one at the end; past MAX_QUEUED drop the oldest that no send() waits on and no POST holds (said) */
-  const enqueue = (p: ReportPayload) => {
+  const enqueue = (p: P) => {
     const out: string[] = [];
     queue.edit((now) => {
       let next = [...now, p];

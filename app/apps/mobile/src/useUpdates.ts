@@ -40,6 +40,8 @@ export interface UpdatesArgs {
   salmonFeed: { offer?(text: string): void | Promise<void> };
   inSeason: { offer?(text: string): void | Promise<void> };
   reportOutbox: (NonNullable<ServiceDeps["outbox"]> & { unsaved(): boolean }) | null;
+  /** (T2171) clarity answers waiting to be sent: they go out with the reports */
+  clarityOutbox?: (NonNullable<ServiceDeps["outbox"]> & { unsaved(): boolean }) | null;
   net: Parameters<typeof phoneNetwork>[1];
   feedGate: ServiceDeps["feedGate"];
   /** the checks' fetch, which has a time limit (T1692), and the release files', which has none */
@@ -56,7 +58,12 @@ export interface UpdatesArgs {
   updatesRef: RefObject<UpdateService | null>;
 }
 
-export function useUpdates({ web, boot, feed, salmonFeed, inSeason, reportOutbox, net, feedGate, checkFetch, dataFetch, place, takeRestarted, devOffline, appUpdater: port, updatesRef }: UpdatesArgs) {
+type Box = NonNullable<ServiceDeps["outbox"]>;
+/** (T2171) the two outboxes as the one the service flushes: each goes on whether or not the other could */
+export const bothOutboxes = (a: Box | null, b: Box | null | undefined): Box | null =>
+  !b ? a : !a ? b : { pending: () => a.pending() + b.pending(), flush: () => Promise.allSettled([a.flush(), b.flush()]) };
+
+export function useUpdates({ web, boot, feed, salmonFeed, inSeason, reportOutbox, clarityOutbox, net, feedGate, checkFetch, dataFetch, place, takeRestarted, devOffline, appUpdater: port, updatesRef }: UpdatesArgs) {
   const booted = boot.state === "ready" ? boot.booted : null;
   const bootedRef = useRef(booted);
   bootedRef.current = booted;
@@ -66,7 +73,7 @@ export function useUpdates({ web, boot, feed, salmonFeed, inSeason, reportOutbox
   const updates = useMemo(() => createUpdateService({
     // (T1692) a check that never gets an answer would hold every later one; the release's own files keep no time limit
     fetch: checkFetch,
-    outbox: reportOutbox,
+    outbox: bothOutboxes(reportOutbox, clarityOutbox),
     onEvent: updateLog ? updateLog.append : undefined,
     // (T251, T1064) a build can lag behind the data: a release asking for a newer app is not applied, on the web too (an
     // open tab keeps its old code until it reloads)
@@ -106,7 +113,7 @@ export function useUpdates({ web, boot, feed, salmonFeed, inSeason, reportOutbox
         return () => sub.remove();
       },
     },
-  }), [feed, salmonFeed, inSeason, updateLog, reportOutbox]);
+  }), [feed, salmonFeed, inSeason, updateLog, reportOutbox, clarityOutbox]);
   updatesRef.current = updates;
   // started once the release is open (the service compares against the set in use); the boot's manifest read seeds it
   const started = useRef(false);
@@ -185,7 +192,7 @@ export function useUpdates({ web, boot, feed, salmonFeed, inSeason, reportOutbox
     // (T1698) nor while a spot, a visit, an alert or a report is being written (`draftOpen`): on a return after it is done;
     // (T1926) nor while a problem report is in memory only, on a device that would not store it;
     // (T2090) nor on a return that a tapped link or alert made, or while a link is opening
-    const free = () => !inExternalFlow() && !draftOpen() && !reportOutbox?.unsaved() && !linkOpening();
+    const free = () => !inExternalFlow() && !draftOpen() && !reportOutbox?.unsaved() && !clarityOutbox?.unsaved() && !linkOpening();
     const sub = AppState.addEventListener("change", (st) => {
       clearTimeout(wait);
       if (st === "background") seen = tapsArrived();
@@ -193,7 +200,7 @@ export function useUpdates({ web, boot, feed, salmonFeed, inSeason, reportOutbox
       was = st;
     });
     return () => { clearTimeout(wait); sub.remove(); };
-  }, [restartForUpdate, reportOutbox]);
+  }, [restartForUpdate, reportOutbox, clarityOutbox]);
   // THE LAUNCH THAT APPLIED A SET: told to the service, and said ("Updated to …") — one rule (`bootSaid`) for every
   // launch. (T585 F12) A cold start that opens a set staged earlier applies it too; (T1330) the web's restart is told by
   // the resume note's set; a rollback names the refused release, which this session then never offers again.
