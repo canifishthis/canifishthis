@@ -38,6 +38,7 @@ export * from "./creekDays";
 export * from "./clarity";
 export * from "./sprite";
 export * from "./search";
+export type { MapAnswers } from "./hooks/lakeGroups";
 export * from "./gaugeSearch";
 export * from "./recentSearches";
 export * from "./spots";
