@@ -25,6 +25,8 @@ Affects: both apps
 - **The forecast's choice** (T2169) on the river and gauge pages, and a line where the picked one has none here.
 - What is coming follows the map's own rule (`rowAhead`, `changeAhead`, T2198), so page and map agree.
 - **On a computer** the map beside a river's Conditions tab shows the flow of every river, the gauges, arrows and drops, with the open part edged in pink (`usePaneFlow.ts`).
+- **In a web page built ahead** (`isPrerendering`) the tab says only what stays true: the gauge and how far, whether its flow is controlled upstream, its normal flow by
+  month (`lastingConditions.ts`, `LastingConditions.tsx`). Its words wait for the owner's yes; nothing mounts it yet.
 - **The Google picture** of a gauge page (`workers/feeds/src/gauges/card/`): the same five steps, measured solid, forecast striped. Its water is grey: the worker has no clarity
   per gauge. It changes on the site once the feeds worker is deployed.
 

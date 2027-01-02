@@ -61,6 +61,8 @@ export const OUTLOOK_WORDS = {
   noEstimate: "No forecast",
   bestGauge: "Best gauge to check",
   away: (about: string, way: "up" | "down" | null): string => `${about.charAt(0).toUpperCase()}${about.slice(1)} ${way === "up" ? "upstream" : way === "down" ? "downstream" : "away"}`,
+  /** what stays true of a water's flow on any day: the web page that is built ahead holds this and no live word */
+  gauge: "River gauge", controlled: "Flow at this gauge is controlled upstream.", byMonth: "Normal flow at this gauge, by month",
   /** a chart, aloud */
   nextDaysAloud: (now: string, coming: string | null): string => `Now ${now}.${coming ? ` ${coming}.` : ""}`,
   dayAloud: (day: string, word: string, value: string | null, clarity: string | null, rises = false): string =>

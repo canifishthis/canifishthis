@@ -9,6 +9,10 @@ describe("the words of the river and gauge pages", () => {
       "Rising fast: very high Wed", "Dropping fast: low Sun", "could reach 150 m³/s", "down to 7 m³/s", "No gauge here", "An estimate, so there are no numbers", "Best gauge to check", "More from this gauge",
       "What this is based on", "Last 3 days", "Below a dam. Flow can jump without warning.", "Big rise likely by Wed", "The dam controls the flow", "COFFEE has no forecast here."]);
   });
+  // proposed for the pages built ahead: not approved yet
+  it("what stays true on any day", () => {
+    expect([W.gauge, W.controlled, W.byMonth]).toEqual(["River gauge", "Flow at this gauge is controlled upstream.", "Normal flow at this gauge, by month"]);
+  });
   it("a day's range, a time of year, and how far a gauge is", () => {
     expect([W.span("normal", "above"), W.span("normal", "normal"), W.range("8", "8"), W.range("8", "12"), W.normalFor("2027-01-10"), W.normalFor("2027-01-11"), W.normalFor("2027-01-21"), W.couldBe(["below", "above"]),
             W.away("about 9.5 km", "up"), W.away("about 9.5 km", null)]).toEqual([
