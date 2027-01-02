@@ -29,7 +29,7 @@ describe("T917: a thread that exits mid-job fails the build, never hangs it", ()
     const pool = new PanePool(1, DATA, jobs, mod(
       `import { parentPort } from "node:worker_threads"; parentPort.postMessage({ t: "ready" }); parentPort.on("message", () => process.exit(4));`));
     try {
-      const page = pool.page("gnis:1", null, "", "water/a/index.html"), queued = pool.page("gnis:2", null, "", "water/b/index.html");
+      const page = pool.page("gnis:1", null, "", "water/a/index.html", new Map()), queued = pool.page("gnis:2", null, "", "water/b/index.html", new Map());
       await expect(page).rejects.toThrow(/a render thread exited \(code 4\) on .*gnis:1.*; the build stops/);
       await expect(queued).rejects.toThrow(/exited \(code 4\)/);
       await expect(pool.css()).rejects.toThrow(/exited \(code 4\)/);
