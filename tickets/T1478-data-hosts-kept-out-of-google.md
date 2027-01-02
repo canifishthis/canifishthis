@@ -25,7 +25,7 @@ not affect them; check CORS and caching headers are unchanged). Smoke: `app/tool
 ## 2027-01-01: the data host lets crawlers read again
 Google draws the site's pages with the data host's files. With `Disallow: /` there (production since 2026-12-16) a page drawn
 without them showed only loading words on the home page, and only "Checking today's rules" on the Fraser and the Skeena (tried
-on the live site with the host blocked, 2027-01-01; 18 of 20 other waters kept their text). Now the data host answers
+on the live site with the host blocked, 2027-01-01; the 19 other waters tried kept their text). Now the data host answers
 `Allow: /` and still says `noindex, nofollow` on every answer, which Google can only see when it may read. The feeds host
 stays as it was: the pages asked nothing of it. Owner, 2027-01-01, on the small Google faults: "fix smaller problems for sure".
 
