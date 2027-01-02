@@ -2,18 +2,15 @@
  * (T2169, owner 2027-01-01 "a drop down that opens then you select model like windy. So it doesn't get bigger", then "C: compare the days")
  * WHICH RIVER FORECAST THE DAYS ARE FROM: one line that names it, and a list with a row for each forecast and its colours for the next seven days.
  *
- * On the MAP the line stands in the days' own key line, so the foot keeps its height, and the list opens up over the days (`over`): in a
- * Modal, since a phone gives no press to what stands outside its parent, and the one back and a press beside it close it. On a WATER'S PAGE
- * it opens in place. What the rows say is core's (`forecastFromVM`); no control at all where the feed offers nothing to pick (`useForecastFrom`).
+ * On a WATER'S PAGE the line opens its list in place; on the Conditions map the list opens in the map's card (T2192). What the rows say is core's
+ * (`forecastFromVM`); no control at all where the feed offers nothing to pick (`useForecastFrom`).
  */
-import { useRef, useState } from "react";
-import { Modal, ScrollView, useWindowDimensions, View } from "react-native";
+import { useState } from "react";
+import { View } from "react-native";
 import { BASIN_DAYS_WORDS, FORECAST_FROM_WORDS as W, forecastFromName, OWN_MODEL, type ForecastFromRow } from "@app/core";
-import { useBackLayer, useForecastFromList, type ForecastFrom as Choice } from "@app/ui";
+import { useForecastFromList, type ForecastFrom as Choice } from "@app/ui";
 import { Badge } from "./Badge";
-import { measure, type Measurable, type Rect } from "./coachScroll";
 import { Icon } from "./icons";
-import { ModalBack } from "./ModalBack";
 import { Pressable } from "./Pressable";
 import { hitProps, MIN_HIT } from "./regs/hit";
 import { PartPending } from "./regs/NetWaiting";
@@ -36,7 +33,8 @@ function Day({ day, palette }: { day: ForecastFromRow["days"][number]; palette: 
                         backgroundColor: colour === null ? "transparent" : day.unsure ? laid(colour, palette.card, FORECAST_PALE_ALPHA) : colour }} />;
 }
 
-function List({ from, palette, onPicked }: { from: Choice; palette: Palette; onPicked: () => void }) {
+/** the rows alone: on the Conditions map's card they open in the card itself (T2192) */
+export function ForecastFromList({ from, palette, onPicked }: { from: Choice; palette: Palette; onPicked: () => void }) {
   const { list, again } = useForecastFromList(from);
   const name = { width: Math.round(NAME_W * useCappedScale()) };
   if (list.state !== "ready")
@@ -63,50 +61,23 @@ function List({ from, palette, onPicked }: { from: Choice; palette: Palette; onP
   );
 }
 
-/** the list over the map: its foot on the line that opened it (`at`), as tall as the window lets it be, scrolling past that */
-function Over({ at, from, palette, onClose }: { at: Rect; from: Choice; palette: Palette; onClose: () => void }) {
-  const requestClose = useBackLayer(true, onClose);
-  const { width } = useWindowDimensions();
-  return (
-    <Modal transparent animationType="none" statusBarTranslucent onRequestClose={requestClose} aria-label={W.from}>
-      <ModalBack onBack={requestClose}>
-        <Pressable {...hitProps({ w: 320, h: 200 })} testID="forecast-from-scrim" aria-hidden onPress={requestClose} style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0 }} />
-        <View pointerEvents="box-none" style={{ height: Math.max(0, at.y - SPACE.s1), paddingTop: SPACE.s4, justifyContent: "flex-end" }}>
-          <View accessibilityViewIsModal style={{ marginLeft: at.x, width: Math.min(LIST_W, width - at.x - SPACE.s3), flexShrink: 1, backgroundColor: palette.card, borderWidth: 1, borderColor: palette.ink, ...palette.lift }}>
-            <ScrollView style={{ flexGrow: 0 }}><List from={from} palette={palette} onPicked={onClose} /></ScrollView>
-          </View>
-        </View>
-      </ModalBack>
-    </Modal>
-  );
-}
-
 /** the line, and its list while it is open */
-export function ForecastFromLine({ from, palette, over = false }: { from: Choice; palette: Palette; /** on the map: the list opens over the days */ over?: boolean }) {
-  const line = useRef<Measurable | null>(null);
-  const [open, setOpen] = useState<true | Rect | null>(null);
-  const shut = () => setOpen(null), name = forecastFromName(from.use);
-  const press = () => {
-    if (open) { shut(); return; }
-    if (!over) { setOpen(true); return; }
-    void measure(line.current).then((at) => { if (at) setOpen(at); });
-  };
+export function ForecastFromLine({ from, palette }: { from: Choice; palette: Palette }) {
+  const [open, setOpen] = useState(false);
+  const shut = () => setOpen(false), name = forecastFromName(from.use);
   return (
     <View>
-      <View ref={(n) => { line.current = n as Measurable | null; }} collapsable={false} style={{ alignSelf: "flex-start" }}>
-        <Pressable testID="forecast-from" accessibilityRole="button" accessibilityLabel={`${W.from} ${name}`} aria-expanded={open !== null} onPress={press} {...hitProps({ w: 96, h: over ? 20 : 28 })}
-                   style={{ flexDirection: "row", alignItems: "center", columnGap: SPACE.s1, minHeight: over ? 20 : 28 }}>
-          {!over && <Text style={{ ...TYPE.meta, color: palette.sub }}>{W.from}</Text>}
-          <Text style={{ ...TYPE.metaBold, color: palette.ink }}>{name}</Text>
-          <Icon name={open ? "collapse" : "expand"} colour={palette.ink} size={16} />
-        </Pressable>
-      </View>
-      {open === true && (
+      <Pressable testID="forecast-from" accessibilityRole="button" accessibilityLabel={`${W.from} ${name}`} aria-expanded={open} onPress={() => setOpen(!open)} {...hitProps({ w: 96, h: 28 })}
+                 style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", columnGap: SPACE.s1, minHeight: 28 }}>
+        <Text style={{ ...TYPE.meta, color: palette.sub }}>{W.from}</Text>
+        <Text style={{ ...TYPE.metaBold, color: palette.ink }}>{name}</Text>
+        <Icon name={open ? "collapse" : "expand"} colour={palette.ink} size={16} />
+      </Pressable>
+      {open && (
         <View style={{ marginVertical: SPACE.s2, backgroundColor: palette.card, borderWidth: 1, borderColor: palette.ink, ...palette.lift }}>
-          <List from={from} palette={palette} onPicked={shut} />
+          <ForecastFromList from={from} palette={palette} onPicked={shut} />
         </View>
       )}
-      {open !== null && open !== true && <Over at={open} from={from} palette={palette} onClose={shut} />}
     </View>
   );
 }

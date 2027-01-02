@@ -40,7 +40,7 @@ export function MapLegend({ col, conditions, palette, theme, mapDay, look, onLin
   onLine?: (h: number) => void;
 }) {
   return conditions
-    ? <ConditionsFoot col={col} palette={palette} theme={theme} onLine={onLine} />
+    ? <ConditionsFoot col={col} palette={palette} theme={theme} />
     : <RulesFoot col={col} palette={palette} theme={theme} mapDay={mapDay} look={look} onLine={onLine} />;
 }
 

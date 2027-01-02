@@ -13,12 +13,13 @@ import { closedAreasData, salmonCircleLayers } from "../salmon-circles";
 import { spotsKey } from "../spots";
 import { chartData, chartLayers } from "../chart-marks";
 import { stockedData, stockedGroupData, stockedGroupLayers, stockedLayers } from "../stocked-marks";
+import { dropData, dropLayers, signData, signLayers, warmthData, warmthLayers } from "../conditions-marks";
 import { panProbe } from "./panProbe";
 import { spotsData, spotsLayers } from "./spot-marks";
 
 const EMPTY_FC_OBJ = { type: "FeatureCollection" as const, features: [] as unknown[] };
 
-export function useMapMarks(p: Pick<MapProps, "spots" | "marks" | "marker" | "pins" | "salmon" | "stocked" | "charts" | "closedParts" | "status" | "modes" | "theme"> & {
+export function useMapMarks(p: Pick<MapProps, "spots" | "marks" | "marker" | "pins" | "salmon" | "stocked" | "charts" | "conditions" | "closedParts" | "status" | "modes" | "theme"> & {
   spotsAt: MutableRefObject<{ marks: readonly SpotMarker[]; zoom: number }>;
   scaleAt: { lat: number; zoom: number };
   seenAt: { lon: number; lat: number; zoom: number; width: number; height: number };
@@ -29,7 +30,7 @@ export function useMapMarks(p: Pick<MapProps, "spots" | "marks" | "marker" | "pi
   sent: { gaugeData: unknown; tracePinJson: unknown; traceLines: unknown; copyData: unknown; meJson: unknown; images: unknown;
           shown: unknown };
 }) {
-  const { spots, marks, marker, pins, salmon, stocked, charts, closedParts, status, modes, theme, spotsAt, scaleAt, seenAt, labelAt, furniture, markBoxName } = p;
+  const { spots, marks, marker, pins, salmon, stocked, charts, conditions, closedParts, status, modes, theme, spotsAt, scaleAt, seenAt, labelAt, furniture, markBoxName } = p;
   const { gaugeData, tracePinJson, traceLines, copyData, meJson, images, shown } = p.sent;
   const spotColours = spots?.colours;
   const spotColourKey = spotColours ? `${spotColours.mark}|${spotColours.ground}` : "";
@@ -72,8 +73,14 @@ export function useMapMarks(p: Pick<MapProps, "spots" | "marks" | "marker" | "pi
   const chartJson = useMemo(() => chartData(charts, theme), [charts, theme]);
   const chartLook = useMemo(() => chartLayers(theme), [theme]);
   useEffect(() => { panProbe.src("stocked"); }, [stockedJson, chartJson]);
+  // (T2192) the Conditions map's arrows, temperature labels and drops
+  const signs = conditions?.signs, temps = conditions?.temps, drops = conditions?.drops;
+  const signJson = useMemo(() => signData(signs, theme), [signs, theme]), signLook = useMemo(() => signLayers(theme), [theme]);
+  const warmthJson = useMemo(() => warmthData(temps, theme), [temps, theme]), warmthLook = useMemo(() => warmthLayers(theme), [theme]);
+  const dropJson = useMemo(() => dropData(drops, theme), [drops, theme]), dropLook = useMemo(() => dropLayers(), []);
+  useEffect(() => { panProbe.src("conditions"); }, [signJson, warmthJson, dropJson]);
   useEffect(() => { panProbe.src("marks"); }, [markJson]);
   useEffect(() => { panProbe.src("images"); }, [images]);
   useEffect(() => { panProbe.src("style"); }, [shown]);
-  return { spotsSaid, spotJson, spotLook, markJson, markLook, pinJson, pinLook, circleJson, circleLook, stockedJson, stockedLook, stockedGroupJson, stockedGroupLook, chartJson, chartLook };
+  return { spotsSaid, spotJson, spotLook, markJson, markLook, pinJson, pinLook, circleJson, circleLook, stockedJson, stockedLook, stockedGroupJson, stockedGroupLook, chartJson, chartLook, signJson, signLook, warmthJson, warmthLook, dropJson, dropLook };
 }

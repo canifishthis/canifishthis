@@ -17,6 +17,7 @@ import { tapBox, tapRing } from "../sections";
 import { pressSpot, spotDrawnUnder } from "../spots";
 import type { Live } from "./live";
 import { CHART_LAYER_IDS, CHART_SOURCE } from "../chart-marks";
+import { SIGN_FAR, signTap } from "../conditions-marks";
 import { STOCKED_GROUP_SOURCE, STOCKED_LAYER_IDS, markTaps, stockedGroupZoom, stockedHit } from "../stocked-marks";
 import { SPOT_FACE, SPOT_TEXT } from "./spot-marks";
 import type { ClusterSource, MapRefs, PressEvent } from "./mapbox/types";
@@ -38,6 +39,8 @@ export function usePress(live: Live, p: {
   marksNow: MutableRefObject<MapProps["marks"]>;
   pressMarkNow: MutableRefObject<MapProps["onPressMark"]>;
   pinsNow: MutableRefObject<MapProps["pins"]>;
+  /** (T2192) the Conditions map has arrows now */
+  signsNow: MutableRefObject<boolean>;
   /** (T200) the stocked lakes marked now */
   stockedNow: MutableRefObject<MapProps["stocked"]>;
   /** (T2125) or the lakes with a depth chart, and their source: never both */
@@ -48,7 +51,7 @@ export function usePress(live: Live, p: {
   setCallout: Dispatch<SetStateAction<{ title: string; x: number; y: number } | null>>;
 }) {
   const { map: mapRef, renderer, report, spotsAt, spotsNow, infoMarked, numberSource, accessSource, marksNow, pressMarkNow,
-          pinsNow, stockedNow, stockedSource, chartsNow, chartsSource, setCallout } = p;
+          pinsNow, signsNow, stockedNow, stockedSource, chartsNow, chartsSource, setCallout } = p;
   /** (T1194) The gauge under a press: its station, or null. A failed query is reported and says none (the host's tap goes on). */
   const pressGaugeAt = useCallback(async (x: number, y: number, lon: number, lat: number): Promise<string | null> => {
     const m = mapRef.current;
@@ -78,6 +81,9 @@ export function usePress(live: Live, p: {
     }
     return null;
   }, [report]);
+  /** (T2192) Where the far arrow under a press takes the map, or null (no arrows: nothing is asked). */
+  const pressSignAt = useCallback(async (x: number, y: number) => (signsNow.current
+    ? signTap(await mapRef.current?.queryRenderedFeatures(tapBox(x, y), { layers: [SIGN_FAR] }).catch((e: unknown) => { report(e); return []; }) ?? []) : null), [report]);
   /** (T716) the last tap's lift and what it found (`onTapUp`), for that tap's click */
   const lift = useRef<Lift<PressHit> | null>(null);
   /** A tap: the 24 px box, streams first, the section as a number (`MapRenderer.press`). */
@@ -149,6 +155,9 @@ export function usePress(live: Live, p: {
       // (T173) a fish obstacle mark first: a tap on the mark is the mark's, and opens no water under it
       const ob = !early && obstacle ? await renderer.pressObstacle(x, y) : null;
       if (ob) { obstacle!(ob); return; }
+      // (T2192) far out an arrow is the way in to its river
+      const sign = !early && press ? await pressSignAt(x, y) : null;
+      if (sign) { renderer.easeTo(sign, { duration: cameraMs(300) }); return; }
       // (T200) a stocked lake's badge is its lake, however small the lake is drawn; the lift leaves it to this click.
       // A badge with a number zooms in to where it parts
       const st = !early && press ? await pressStockedAt(x, y, lon, lat) : null;
@@ -167,7 +176,7 @@ export function usePress(live: Live, p: {
       const nf = notFishing ? await renderer.pressNotFishing(x, y) : null;
       if (nf) notFishing!(nf.kind);
     } catch (err) { report(err); }
-  }, [report, renderer, pressGaugeAt, pressSpotAt, pressStockedAt]);
+  }, [report, renderer, pressGaugeAt, pressSpotAt, pressSignAt, pressStockedAt]);
 
   /**
    * (T716) A TAP'S LIFT at (x, y) dp (`useStillTap`): what the tap would open, said at once
@@ -193,17 +202,17 @@ export function usePress(live: Live, p: {
         // 44 px box) is the gauge's: no water is said, the click opens the gauge
         // (T1427) and the spot dot DRAWN there, as the click asks (`pressSpotAt`): the marks' own measure alone misses one
         // after a zoom with no rest, and the lift would cue the water under a spot
-        const [sp, g, ob, st, hit] = await Promise.all([pressSpotAt(x, y, lon, lat),
+        const [sp, g, ob, sign, st, hit] = await Promise.all([pressSpotAt(x, y, lon, lat),
                                                 live.cb.current.onPressGauge ? pressGaugeAt(x, y, lon, lat) : null,
-                                                live.cb.current.onPressObstacle ? renderer.pressObstacle(x, y) : null, pressStockedAt(x, y, lon, lat), renderer.press(x, y)]);
-        if (sp !== null || g !== null || ob || st) return null;
+                                                live.cb.current.onPressObstacle ? renderer.pressObstacle(x, y) : null, pressSignAt(x, y), pressStockedAt(x, y, lon, lat), renderer.press(x, y)]);
+        if (sp !== null || g !== null || ob || sign || st) return null;
         if (hit) start(hit.layer, hit.id, lat, lon);
         return { hit };
       } catch (err) { report(err); return null; }
     };
     // (T716) the click of this same tap reads this answer (`liftFor`) instead of asking again
     lift.current = { x, y, at: clockNow(), answer: ask() };
-  }, [report, renderer, pressGaugeAt, pressSpotAt, pressStockedAt]);
+  }, [report, renderer, pressGaugeAt, pressSpotAt, pressSignAt, pressStockedAt]);
 
   /**
    * A LONG PRESS (owner 2026-10-21): the SDK's own (`onLongPress`), decided by its gesture detector beside its pan and pinch, so

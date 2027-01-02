@@ -22,7 +22,7 @@ import { NO_ASSETS, type TileEndpoints } from "./endpoints";
 import type { TileAccess } from "./tile-access";
 import { gaugeLayers, gaugeSource } from "./gaugeDots";
 import { landOutline } from "./on-imagery";
-import { AGE_LAYERS, ageCreekPaint, agePaint, BANK_CUE_LAYERS, BANK_LAYERS, BANK_MINZOOM, BANK_MODES, bankCuePaint, bankHalfPaint, GEAR_BANK_LAYERS, gearBankPaint, SALMON_CASING_LAYER, salmonCasingPaint, ISSUE_LAYERS, issuePaint, CLOSED_CUE_LAYER, closedCuePaint, casingPaint, glowPaint, hasGlow, copyFillPaint, copyLinePaint, GEAR_LAYERS, gearPaint, markShownIn, markWidth, NOACCESS_LAYER, noaccessPaint, nobaselineOpacity, paintFor, ringPaint, RUNS_PASS_LAYER, runsPassPaint, VEIL_LAYER, veilPaint, SELECTION_CASING, SELECTION_GLOW, SELECTION_RINGS, splitStream, STREAM_HEAVY, streamWidths } from "./paint";
+import { AGE_LAYERS, ageCreekPaint, agePaint, BANK_CUE_LAYERS, BANK_LAYERS, BANK_MINZOOM, BANK_MODES, bankCuePaint, bankHalfPaint, GEAR_BANK_LAYERS, gearBankPaint, SALMON_CASING_LAYER, salmonCasingPaint, ISSUE_LAYERS, issuePaint, CLOSED_CUE_LAYER, closedCuePaint, casingPaint, glowPaint, hasGlow, copyFillPaint, copyLinePaint, GEAR_LAYERS, gearPaint, markShownIn, markWidth, NOACCESS_LAYER, noaccessPaint, UNCLEAR_LAYER, unclearOpacity, unclearPaint, paintFor, ringPaint, RUNS_PASS_LAYER, runsPassPaint, VEIL_LAYER, veilPaint, SELECTION_CASING, SELECTION_GLOW, SELECTION_RINGS, splitStream, STREAM_HEAVY, streamWidths } from "./paint";
 import { traceLayers, traceSources } from "./trace-overlay";
 import { COPY_CASING, COPY_FILL, COPY_LINE, COPY_SOURCE, EMPTY_COPY, copyFilter } from "./water-copy";
 import { BASEMAP_LABELS, basemapLabelPaint, placesByImportance, WATER_NAMES } from "./labels";
@@ -261,7 +261,7 @@ export function runtimeStyle(at: TileEndpoints, theme: string,
     const sMode = mode ?? "plain";
     const sw = streamWidths(sMode, tk);
     // (no mode: the stream is the catalogue's bare layer, and nothing is drawn over it)
-    const split = mode ? splitStream(streamPaint, sw, nobaselineOpacity(sMode)) : { stream: streamPaint, heavy: { "line-opacity": 0 } };
+    const split = mode ? splitStream(streamPaint, sw, unclearOpacity(sMode)) : { stream: streamPaint, heavy: { "line-opacity": 0 } };
     const stream = { ...painted, paint: split.stream } as typeof painted;
     const heavy = { ...painted, id: STREAM_HEAVY, paint: split.heavy } as unknown as typeof painted;
     const copied = [
@@ -276,23 +276,6 @@ export function runtimeStyle(at: TileEndpoints, theme: string,
       layout: { "line-cap": "round" as const, "line-join": "round" as const },
       paint: casingPaint(markWidth("casing", sMode, sw), tk),
     };
-    /*
-     * ONLY IN THE MODE THAT MEANS ANYTHING BY IT.
-     *
-     * This overlay was emitted for every mode, and its opacity reads `feature-state`
-     * "standing" — which MapLibre keeps until something clears it. So leaving the
-     * Conditions map for the Regulations map left the states behind, and rivers with no
-     * baseline stayed dashed on a map where "no baseline" is not a thing being asked
-     * about. Tapping one rewrote its state and the dash vanished, which is what made it
-     * look like a rendering glitch rather than a stale layer.
-     *
-     * It was then built only for the standing mode — at map CREATION. The map is created on
-     * whichever tab the app opens and is not remounted between tabs, so a reader who
-     * started on the Map tab never saw a dash on Conditions (the one-pathway audit,
-     * 2026-10-21). Now it is ALWAYS built and its opacity is the adapter's, painted with
-     * the stream's own mode (`nobaselineOpacity`): every flow mode reads the number its
-     * colour reads, every other mode is 0 — so nothing can leak, and nothing is missing.
-     */
     // (T735) look C's glow, directly under the casing; a theme with no glow (opacity 0) has no such layer
     const glow = { id: SELECTION_GLOW, type: "line" as const, source: "atlas", "source-layer": "stream",
       layout: { "line-cap": "round" as const, "line-join": "round" as const },
@@ -307,38 +290,12 @@ export function runtimeStyle(at: TileEndpoints, theme: string,
       // (T213) the gear edges: under the line (its colour stays the read), over the selection casing
       ...gear("stream", markWidth("gear", sMode, sw)),
       stream, heavy,
-    /*
-     * "MEASURED HERE, BUT NOTHING TO COMPARE IT TO" — DRAWN AS A DASH.
-     *
-     * That state was a purple on the flow ramp, which is the one thing a sequential
-     * scale must not carry: every other colour on it means a POSITION between low and
-     * high, and this one means the axis does not exist here. A reader with any form of
-     * colour blindness had no way to tell it from a value at all, and a reader without
-     * had to learn a hue that appears nowhere else.
-     *
-     * A DASH IS NOT A COLOUR. It reads as "this line is provisional" without competing
-     * for a place on the ramp, it survives any palette, and it needs no legend entry to
-     * be understood.
-     *
-     * ITS OWN LAYER, because `line-dasharray` is not data-driven in MapLibre — it
-     * cannot be varied per feature. What CAN be is opacity, so this layer covers every
-     * stream and shows only where the feature-state says -1. The dash is the neutral
-     * ungauged grey, so it carries the whole distinction and the colour carries none of
-     * it; the solid line is hidden under it (T1825, `splitStream`), or nobody sees a gap.
-     */
+    // (T2192) a river whose clarity nobody knows, dashed in its own colour (`unclearPaint`): over the faint line, in the Conditions colouring only
     {
-      id: "stream-nobaseline", type: "line" as const, source: "atlas",
-      "source-layer": "stream",
-      layout: shownIn(markShownIn("nobaseline", sMode), { "line-cap": "butt" as const, "line-join": "round" as const }),
-      paint: {
-        "line-color": resolveTheme(theme)["color.water.ungauged"] as string,
-        // Slightly heavier than the river under it, so the gaps read as gaps rather
-        // than as a thin line that failed to draw.
-        "line-width": ["interpolate", ["linear"], ["zoom"],
-                       6, 1.2, 10, 2, 14, 3.2],
-        "line-dasharray": [2.5, 2],
-        "line-opacity": nobaselineOpacity(mode ?? "plain"),
-      }},
+      id: UNCLEAR_LAYER, type: "line" as const, source: "atlas", "source-layer": "stream",
+      layout: shownIn(markShownIn("unclear", sMode), { "line-cap": "butt" as const, "line-join": "round" as const }),
+      paint: unclearPaint(sMode, streamPaint, sw),
+    },
     /*
      * (T165) NO PUBLIC ACCESS — DRAWN DOTTED GREY (owner 2026-10-23), the under-lake route's idea a little
      * stronger. Its own layer for the same reason as the dash above; the stream layer hides the section under it

@@ -114,12 +114,12 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
     expect(at({ groups: { depth: false, ownership: true } }).activeGroups).toEqual({ depth: false, ownership: true });
   });
 
-  it("Conditions, flow, zoomed out: standings everywhere, the field on, the map's horizons offered", () => {
+  it("Conditions, flow, zoomed out: standings on every water, no field over them (T2192), the map's horizons offered", () => {
     expect(at({ tab: "conditions", zoomedOut: true })).toEqual({
-      onConditions: true, quantity: "flow", standingParam: "discharge", standingHorizon: 3, fieldOn: true,
+      onConditions: true, quantity: "flow", standingParam: "discharge", standingHorizon: 3, fieldOn: false,
       horizonsShown: true, asksVisible: true,
       modes: { stream: "standing", lake: "standing", under_lake: "plain", lake_flowing: "standing", wetland_flowing: "standing",
-               gauges: "standing", basin: "standing" },
+               gauges: "standing", basin: "plain" },
       waterModes: GAME_FISH,
       activeGroups: { depth: false, admin: true },
       basemap: "map", waterOnImagery: false, basemapNote: null,
@@ -136,9 +136,9 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
     expect([m({}).modes.stream, m({ water: "stocked" }).modes.lake, m({ infoDepth: true, paired: false }).modes.lake])
       .toEqual(["runs", "runs", "plain"]);
     // the field of watershed groups is the runs'; with Depth chosen it is not drawn, so a tap opens a water at any zoom (`tapOpensWater` infoDepth), the Runs tap rule unchanged
-    const tap = (zoom: number, infoDepth?: boolean) => tapOpensWater({ tab: "runs", flowParam: "discharge", zoom, handover: 10, infoDepth });
+    const tap = (zoom: number, infoDepth?: boolean) => tapOpensWater({ tab: "runs", zoom, handover: 10, infoDepth });
     expect([tap(6), tap(10), tap(6, true), tap(6, false)]).toEqual([false, true, true, false]);
-    expect(tapOpensWater({ tab: "map", flowParam: "discharge", zoom: 6, handover: 10, infoDepth: true })).toBe(true);
+    expect(tapOpensWater({ tab: "map", zoom: 6, handover: 10, infoDepth: true })).toBe(true);
     expect([m({}).fieldOn, m({}).modes.basin]).toEqual([true, "runs"]);
   });
 
@@ -195,7 +195,7 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
   it("Conditions, level, zoomed in: standings on the level question, no field", () => {
     const m = at({ tab: "conditions", flowParam: "level" });
     expect([m.quantity, m.standingParam, m.fieldOn, m.modes.stream, m.modes.basin])
-      .toEqual(["level", "level", false, "standing", "standing"]);
+      .toEqual(["level", "level", false, "standing", "plain"]);
   });
 
   it("Conditions under temperature: the water and the dots by step (T2151), today only, no field, no horizons", () => {

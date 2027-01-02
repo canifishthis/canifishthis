@@ -28,6 +28,8 @@ export interface TemperatureClasses {
   readonly classes: readonly (readonly StationId[])[];
   /** A section's class, or null where no gauge stands on its water. */
   classOf(section: number): number | null;
+  /** (T2192) The sections of the river a gauge stands on: those whose class holds it. */
+  sectionsOf(station: StationId): readonly number[];
 }
 
 /** One section with a gauge on its own water: the target's catchment, and those gauges' (`flow-own`'s members). */
@@ -75,7 +77,8 @@ export function buildTemperatureClasses(release: string, sections: Iterable<OwnG
     if (k === undefined) { byKey.set(key, k = classes.length); classes.push(near); }
     of.set(s.sid, k);
   }
-  return { release, classes, classOf: (section) => of.get(section) ?? null };
+  return { release, classes, classOf: (section) => of.get(section) ?? null,
+           sectionsOf: (station) => [...of].filter(([, k]) => classes[k]!.includes(station)).map(([sid]) => sid) };
 }
 
 /** The reading a class wears now, in °C: its nearest gauge that has one; null where none has. */

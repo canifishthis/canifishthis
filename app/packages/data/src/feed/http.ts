@@ -20,7 +20,7 @@
 // thresholds is a second answer to "is this river low", and the feed and the sheet
 // would eventually disagree about the same reading (AGENTS rule 23).
 import { CHANGE_POLICY, FeedNeedsNewerApp, changeKind, freshness, isEnvironment, readingCurrent, readingCurrentNow, readingCurrentUntil, localDate, nextBcMidnight, gaugeFeedRefusal, runOffered, isFeedTooNew, parseSemver, reportFailure, reportOnce, shownParameter, standing,
-         type FeedGate, type GaugeFeedFile, type SourceChange, now as clockNow, trimTrailingSlashes } from "@app/core";
+         type FeedGate, type GaugeFeedFile, type ClarityPlaces, type RiverClarity, type SourceChange, now as clockNow, trimTrailingSlashes } from "@app/core";
 import type { Aged, BelowDam, Forecast, Parameter, Reading, RiseWarning, StationId } from "../index";
 import { reading, type AheadDays, type StationChange } from "../panel";
 import { fetchJsonResilient, NetError } from "../net/fetch";
@@ -28,6 +28,7 @@ import { keepCopy } from "../notify/conditional";
 import type { GaugeHistory, ObsFile } from "./history";
 import type { ForecastChoices, ForecastModels, ModelsFile } from "./models";
 import type { RiverFeed } from "./rivers";
+import type { ClarityFeed } from "./clarity";
 
 /** The forecast exactly as the publisher writes it — both quantities, unpicked. */
 export interface RawForecast extends Omit<Forecast, "series" | "disclaimer"> {
@@ -419,6 +420,10 @@ export interface GaugeFeed {
   index(): Promise<IndexFile | null>;
   /** (T2169) The forecasts a reader can pick from, each as an index of its own; null: the feed offers none. */
   choices?(): Promise<ForecastChoices | null>;
+  /** (T2181) How clear the rivers are, for the sections in use (`httpClarity.latest`): null while the feed offers none. Absent: a feed that knows nothing of it. */
+  clarity?(handles: string): Promise<RiverClarity | null>;
+  /** (T2192) Where the stretches of that answer are (`httpClarity.places`): null, there are none to be had. */
+  clarityPlaces?(c: RiverClarity): Promise<ClarityPlaces | null>;
   /** Whether the feed actually carries this station — see the note on the implementation. */
   published(station: string): Promise<boolean>;
   /**
@@ -587,7 +592,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
                                  /** (T676 item 2) refuses an index newer than this app: what is held answers */
                                  gate?: FeedGate;
                                  /** (T2165) told of each new index, and asked for what the model points say */
-                                 rivers?: Pick<RiverFeed, "note" | "points">;
+                                 rivers?: Pick<RiverFeed, "note" | "points">; clarity?: Pick<ClarityFeed, "note" | "latest" | "places">;
                                  /** (T2169) what reads the forecasts a reader can pick from, with the pick (`forecastModels`); the site's gauge page offers none and carries none of it */
                                  models?: ForecastModels } = {}): GaugeFeed {
   const trimmed = trimTrailingSlashes(base);
@@ -755,7 +760,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
             if (st && opts.history) opts.history.noteFile(st, got.value as StationFile);
             else if (path === "index.json") opts.history?.noteIndex(got.value);
           } catch { /* a cache */ }
-          if (path === "index.json") opts.rivers?.note(got.value);
+          if (path === "index.json") { opts.rivers?.note(got.value); opts.clarity?.note(got.value); }
           return got.value;
         } catch (e) {
           if (isEnvironment(e)) lineDead = true;
@@ -801,6 +806,10 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
 
   const reader = (keep: boolean): GaugeFeed => ({
     index: () => indexNow(keep),
+    ...(opts.clarity ? { async clarity(handles: string) {
+      await indexNow(keep);   // which file there is, and whether there still is one, is the index's to say
+      return opts.clarity!.latest(handles);
+    }, clarityPlaces: (c: RiverClarity) => opts.clarity!.places(c) } : {}),
 
     async choices() {
       const M = opts.models;
@@ -848,6 +857,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
       cache.set(`${trimmed}/index.json`, { at: clockNow(), value: i });
       try { opts.history?.noteIndex(i); } catch { /* a cache */ }
       opts.rivers?.note(i);
+      opts.clarity?.note(i);
     },
 
     asked(answered) {

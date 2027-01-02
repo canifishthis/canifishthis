@@ -18,11 +18,11 @@ const feed = (models = true): PanelFeed => ({
   choices: async () => { if (lost) throw new Error("gone"); return { models: ["RIFFLE", "CLEVER"], by: (m: string | null) => index(m === null ? 0.5 : m === "RIFFLE" ? 0.95 : null, m ?? undefined) as never }; },
 });
 const PLACE = { section: S };
-function Row({ f, over }: { f: PanelFeed; over: boolean }) {
+function Row({ f }: { f: PanelFeed }) {
   const from = useForecastFrom(source, f, PLACE);
-  return <>{from ? <ForecastFromLine from={from} palette={LIGHT} over={over} /> : null}<OwnForecastNote from={from} palette={LIGHT} /></>;
+  return <>{from ? <ForecastFromLine from={from} palette={LIGHT} /> : null}<OwnForecastNote from={from} palette={LIGHT} /></>;
 }
-const draw = (f = feed(), over = false) => render(<ForecastModelRoot setting={setting}><Row f={f} over={over} /></ForecastModelRoot>);
+const draw = (f = feed()) => render(<ForecastModelRoot setting={setting}><Row f={f} /></ForecastModelRoot>);
 const rows = () => screen.getAllByRole("radio").map((r) => [r.getAttribute("aria-label")!.split(":")[0], r.getAttribute("aria-checked")]);
 
 beforeEach(() => { kept = ""; lost = false; setting = createForecastModelSetting({ read: () => kept, write: (t) => { kept = t; } }, () => feedMoved("gauges")); });
@@ -76,16 +76,6 @@ it("a lost file is said, with Try again, never as rows with no forecast", async 
   lost = false;
   fireEvent.click(screen.getByText("Try again"));
   await waitFor(() => expect(rows().length).toBe(3));
-});
-
-it("over the map the list is a window of its own, and a press beside it closes it", async () => {
-  const box = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ left: 14, top: 600, width: 90, height: 20 } as DOMRect);
-  draw(feed(), true);
-  fireEvent.click(await screen.findByTestId("forecast-from"));
-  await screen.findByTestId("forecast-from-list");
-  fireEvent.click(screen.getByTestId("forecast-from-scrim"));
-  await waitFor(() => expect(screen.queryByTestId("forecast-from-list")).toBeNull());
-  box.mockRestore();
 });
 
 it("the pick is read back at the next start", () => {

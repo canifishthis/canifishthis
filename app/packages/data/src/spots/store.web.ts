@@ -109,8 +109,12 @@ export function openInSeasonStore(): { read(): string | null; write(text: string
   return keyStore("canifishthis.inseasonFeed.v1");
 }
 /** (T2165) the river lists the gauge feed gave (`feed/rivers.ts`), used from the next start */
-export function openRiverStore(): RiverStore | null {
-  const CACHE = "canifishthis.rivers.v1", KEY = "/river-lists.json";
+export const openRiverStore = (): RiverStore | null => cachedText("canifishthis.rivers.v1", "/river-lists.json");
+/** (T2181) the rivers' clarity (`feed/clarity.ts`): the last file, for a reader with no signal */
+export const openClarityStore = (): RiverStore | null => cachedText("canifishthis.clarity.v1", "/river-clarity.json");
+/** (T2192) where its stretches are */
+export const openClarityPlacesStore = (): RiverStore | null => cachedText("canifishthis.clarityPlaces.v1", "/clarity-places.json");
+function cachedText(CACHE: string, KEY: string): RiverStore | null {
   if (typeof caches === "undefined") return null;
   return {
     // asked by name, so a browser that keeps no lists is given no empty cache; one that refuses its cache is its own doing, not ours to be told of

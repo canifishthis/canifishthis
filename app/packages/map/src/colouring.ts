@@ -81,7 +81,7 @@ export interface LakeFeed {
 }
 
 /** The colourings that label sections: one per question a release's data answers on the map. */
-export type Channel = "status" | "standing" | "temp" | "stocked" | "survey" | "salmon" | "method" | "runs" | "issue" | "bank" | "half";
+export type Channel = "status" | "standing" | "temp" | "stocked" | "survey" | "salmon" | "method" | "runs" | "known" | "issue" | "bank" | "half";
 
 /**
  * (T211) THE SALMON COLOURING as the map is told it — ONLY on a proven pair: the release's DFO salmon (each section's
@@ -203,6 +203,21 @@ export function issueInput(s: IssueFeed): ChannelInput {
     valuesKey: "issue",
     values: () => null,
   };
+}
+
+/**
+ * (T2192) WHAT IS KNOWN OF A RIVER as the Conditions map is told it, ONLY on a proven pair: a sum of `KNOWN` (paint.ts) per section, 0 for
+ * nothing. `of`: whose answers these are (another object is another labelling); `key`: what they were asked with (the day).
+ */
+export interface KnownFeed {
+  readonly of: object;
+  readonly key: unknown;
+  at(section: number): number;
+}
+
+/** The known channel: the sum in feature-state `kn`. The values are the labels: another day relabels, and a section with nothing now is cleared. */
+export function knownInput(s: KnownFeed): ChannelInput {
+  return { labels: { key: "kn", of: s.of, label: (id) => s.at(id) || null }, valuesKey: s.key, relabels: true, values: () => null };
 }
 
 /**
@@ -583,7 +598,7 @@ export class Colouring {
  * Pushed through `data` they would be a second pathway beside the engine (owner 2026-10-21: "it should be a single
  * pathway"): both maps refuse them, and report it (tools/one-colouring-engine.test.ts).
  */
-export const ENGINE_KEYS: readonly string[] = ["p", "standing", "temp", "status", "stocked", "survey", "sp", "salmon", "gm", "rt", "gi", "bk", "bb"];
+export const ENGINE_KEYS: readonly string[] = ["p", "standing", "temp", "status", "stocked", "survey", "sp", "salmon", "gm", "rt", "kn", "gi", "bk", "bb"];
 
 type Pushed = Record<string, Record<string, Record<string, unknown>>>;
 
