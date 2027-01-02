@@ -45,6 +45,37 @@ def test_the_feeds_jobs_read_their_keys_from_the_feeds_environment_one_step_at_a
     assert "environment" not in yaml.safe_dump({k: v for k, v in wf.items() if k != "jobs"})
 
 
+GUARD_KEYS = {"STAGING_ID": "s-id", "STAGING_KEY": "s-key", "PROD_ID": "p-id", "PROD_KEY": "p-key"}
+STAGING = {"TARGET": "staging", "BUCKET": "bc-fishing-regulations-staging", "DATA": "https://data-staging.canifishthis.ca"}
+PROD = {"TARGET": "production", "BUCKET": "bc-fishing-regulations", "DATA": "https://data.canifishthis.ca"}
+
+
+@pytest.mark.parametrize("env,ok", [
+    (STAGING, True), (PROD, True),
+    (STAGING | {"PROD_ID": "", "PROD_KEY": ""}, True),
+    (PROD | {"PROD_ID": ""}, False), (PROD | {"PROD_KEY": ""}, False), (PROD | {"PROD_ID": "s-id"}, False),
+    (STAGING | {"STAGING_KEY": ""}, False),
+    (STAGING | {"BUCKET": PROD["BUCKET"]}, False), (PROD | {"BUCKET": STAGING["BUCKET"]}, False),
+    (PROD | {"DATA": STAGING["DATA"]}, False), (STAGING | {"TARGET": ""}, False), (STAGING | {"DAY": "today"}, False),
+])
+def test_riffles_guard_takes_a_target_only_with_its_own_bucket_site_and_keys(env, ok):
+    """(T2192) an unset production key would silently read as staging's in the steps after it."""
+    step = _load("feeds-riffle.yml")["jobs"]["riffle"]["steps"][0]
+    assert set(step["env"]) == set(GUARD_KEYS)
+    r = subprocess.run(["bash", "-e", "-c", step["run"]], env={"PATH": os.environ["PATH"], "DAY": "", **GUARD_KEYS, **env}, capture_output=True, text=True)
+    assert (r.returncode == 0) is ok, r.stdout + r.stderr
+
+
+def test_riffles_steps_take_productions_keys_for_production_alone():
+    wf = _load("feeds-riffle.yml")
+    steps = [s["env"] for s in wf["jobs"]["riffle"]["steps"] if "AWS_ACCESS_KEY_ID" in s.get("env", {})]
+    assert len(steps) == 4
+    for e in steps:
+        for k, name in (("AWS_ACCESS_KEY_ID", "R2_ACCESS_KEY_ID"), ("AWS_SECRET_ACCESS_KEY", "R2_SECRET_ACCESS_KEY")):
+            assert e[k] == f"${{{{ inputs.target == 'production' && secrets.PROD_{name} || secrets.{name} }}}}"
+    assert "inputs.target" in wf["concurrency"]["group"], "GitHub keeps one waiting run a queue: staging's would push production's out"
+
+
 def test_the_feeds_workflow_step_names_the_worker_and_ci_paths_may_cite_stay():
     names = {n: [s.get("name") for s in _load(n)["jobs"][j]["steps"] if s.get("name")] for n, j in FEEDS.items()}
     assert "3/3 upload to R2 (feeds/live/clim.json, feeds/hydat/)" in names["feeds-hydat.yml"]
