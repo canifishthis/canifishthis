@@ -209,9 +209,6 @@ A_RAISED_ROW_LAST = True
 A_STOP_LINE_SAYS_THE_CAP = True
 #: (the sweep) the size band in a raised box too ("Keep 2, brook trout up to 8": 11 Region 4 tables). False = the pin
 A_SIZE_BAND_IN_A_RAISED_BOX = True
-#: (R1, the sweep) a row's own cap a size band's cap already implies goes (Sowerby Lake's rainbow "only 1", kept only at
-#: 50 cm or longer under "only 1 over 50 cm (20 in)" with cutthroat). False = the pin
-A_IMPLIED_OWN_CAP_GOES = True
 #: (the C2 proof bundle) the top line's number never past its box's (`_top`); a possession line's "only 1 measuring 90 cm
 #: (35 in) or longer" is a clause, so a possession equal to the row's own number is still said (Bennett Lake's lake
 #: trout); the kept-elsewhere lines of a group carry its home row's subject (Kitimat, Humphrys). False = each pin
@@ -1260,15 +1257,8 @@ class Body:
                         band_of[id(rows[i])] = bx
                 total = ex[0] if ex is not None and not fish & set(ex[1]) else b["n"]
                 upto = W.band_upto(total)
-                if A_IMPLIED_OWN_CAP_GOES:
-                    # (R1, the sweep: Sowerby Lake) a row's own "only k" the size cap already implies — its fish kept
-                    # only over the size, the cap's n <= k — goes; the row joins the band "counts toward the 5"
-                    for r in members:
-                        x0 = band_of[id(r)]
-                        if x0["kind"] == "own" and x0["from"] == x0["to"] and W.parse_band(x0["text"])[1] >= n \
-                                and self._min_keep(r) >= cm:
-                            x0["kind"], x0["text"] = "upto", upto
-                            r.band = ("upto", total, None)
+                # (T2207, owner 2027-01-02, hunt4-small-words "yes") a row with a limit of its own keeps it ("only 1", Sowerby
+                # Lake's rainbow trout, as the book prints it), so its size cap stays each row's line, as on Whitetail Lake
                 if any(band_of[id(r)]["kind"] != "upto" or band_of[id(r)]["text"] != upto for r in members):
                     self.size_left += 1
                     continue

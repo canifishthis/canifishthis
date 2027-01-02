@@ -429,6 +429,10 @@ def _between(a: str, b: str) -> str:
     return f"between {a} and {b}"
 
 
+#: False = the mutation pin: a place is named without the row's own water beside it (`PlaceNamer.__call__`, T2207)
+A_ROWS_OWN_WATER_IS_NOT_LEFT_OUT = True
+
+
 class PlaceNamer:
     """`namer(extents, matched=()) -> str | None`: the place a rule's extents draw, or `None` when
     they draw none worth naming (the whole of the entry's own water, a region) or cannot be named
@@ -590,6 +594,10 @@ class PlaceNamer:
     def __call__(self, extents, matched=()) -> str | None:
         got = [self.extent(x, tuple(matched)) for x in extents or [] if isinstance(x, dict)]
         if not got or any(g is None for g in got):
+            return None
+        # (T2207) THE ROW'S OWN WHOLE WATER BESIDE ANOTHER PLACE: naming the other one alone says the rule holds only there
+        # ("No powered boats — Nemes Oxbow and Lougheed Oxbow", the Okanagan River's own row). No place is named.
+        if A_ROWS_OWN_WATER_IS_NOT_LEFT_OUT and any(g is False for g in got):
             return None
         words = list(dict.fromkeys(g for g in got if g))
         if not words:

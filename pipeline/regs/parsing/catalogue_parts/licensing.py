@@ -256,9 +256,14 @@ class StampPeriod(_Terse):
 class Suspension(_Terse):
     """"… not required until reopened to steelhead fishing": a closure rule in THIS entry, by id,
     while which the designation is dormant. Validated at the entry: the rule must exist and must
-    be a closure — a designation can be suspended by a closure, never by a quota."""
+    be a closure — a designation can be suspended by a closure, never by a quota.
+
+    `entry_id` (T2207) only where the same closure stands in ANOTHER row: Sitkatapa Creek keeps Burnt Bridge Creek's
+    licence (RULINGS T28) while its steelhead closure is the Atnarko row's. Validated over the whole corpus
+    (`bundle.licensing.suspension_problems`)."""
     model_config = ConfigDict(frozen=True, extra="forbid", populate_by_name=True)
     rule_id: str = Field(..., min_length=1)
+    entry_id: Optional[str] = Field(default=None, min_length=1)
     verbatim: str = Field(..., min_length=1)
 
 

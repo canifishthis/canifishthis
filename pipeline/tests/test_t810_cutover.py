@@ -801,21 +801,16 @@ def test_hatchery_and_wild_twins_are_one_row(request, monkeypatch):
 
 
 @pytest.mark.needs_bundle
-def test_sowerby_lakes_rainbow_cap_the_size_band_implies_goes(request, monkeypatch):
-    """R1 (the sweep): Sowerby Lake's rainbow trout, kept only at 50 cm or longer, under "only 1 over 50 cm (19.7 in)" with
-    the cutthroat: its own "only 1" is implied and goes; the two share the size band. J proves the lake. Mutation: the
-    pin off keeps the rainbow's own cap and the old per-row lines."""
-    from pipeline.deliver.answers.trout import table as TT
+def test_sowerby_lakes_rainbow_keeps_its_own_limit(request):
+    """T2207 (owner 2027-01-02, hunt4-small-words): the book prints "rainbow trout daily quota = 1 (none under 50 cm)", so the
+    row says "only 1", as on Whitetail Lake, though the region's "only 1 over 50 cm" comes to nearly the same. J proves it."""
     got, m, bundle, data = _live_tables(request, ("Sowerby Lake",))
     b = next(b for b in got["Sowerby Lake"]["table"]["boxes"] if b["kind"] == "keep")
-    assert "counts toward the 5 · only 1 over 50 cm (19.7 in) between them" in [x["text"] for x in b["bands"]]
-    assert not any("counting any" in x for r in b["rows"] for x in r["lines"])
+    i = next(i for i, r in enumerate(b["rows"]) if r["key"].startswith("RB"))
+    (band,) = [x["text"] for x in b["bands"] if x["from"] == x["to"] == i]
+    assert band.endswith("only 1")
     ks = sorted({k for k, cells in enumerate(m.sections["trout"]) if any(c is not None for c in cells)})
     assert J.check_model(m, bundle, data, keys=ks, log=lambda *_: None)["problems"] == []
-    monkeypatch.setattr(TT, "A_IMPLIED_OWN_CAP_GOES", False)
-    got, *_ = _live_tables(request, ("Sowerby Lake",))
-    b = next(b for b in got["Sowerby Lake"]["table"]["boxes"] if b["kind"] == "keep")
-    assert any("counting any" in x for r in b["rows"] for x in r["lines"])
 
 
 @pytest.mark.needs_bundle

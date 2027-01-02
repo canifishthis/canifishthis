@@ -483,6 +483,8 @@ class CatalogueEntry(BaseModel):
                 e.append(f"two designations in one entry share unit {x.unit!r}")
             units.add(x.unit)
             for sw in x.suspended_while:
+                if sw.entry_id is not None and sw.entry_id != self.entry_id:
+                    continue                    # another row's closure: checked over the corpus (`suspension_problems`)
                 c = by_rule.get(sw.rule_id)
                 if c is None:
                     e.append(f"designation {x.id}: suspended_while names no rule "

@@ -13,9 +13,15 @@ from pipeline.deliver.bundle.read.facts import in_force, not_yet_mapped
 from pipeline.deliver.bundle.read.ladder import base_region
 
 
+def closure_key(entry_id: str, suspension: dict) -> tuple[str, str]:
+    """The closure a designation of `entry_id` sleeps under, `(entry_id, rule_id)`: a rule of its own row, or of the row
+    the suspension names (`Suspension.entry_id`, T2207). Every reader of `suspended_while` asks here."""
+    return suspension.get("entry_id") or entry_id, suspension["rule_id"]
+
+
 def designations_in_force(db, section: int, on) -> list[dict]:
     """The designations bound to `section` that are in force on the day: their `when` holds
-    (a `part` day counts — it holds at some hours), and no `suspended_while` closure of their entry
+    (a `part` day counts — it holds at some hours), and no `suspended_while` closure (`closure_key`)
     binds the section that day. Each is its record, with `entry_id` and `id`. Public: the licence
     answer reads it for the designation boxes and for which `licence_terms` (classified class,
     units) price the water (consumer 7.7 step 3)."""
@@ -34,9 +40,9 @@ def designations_in_force(db, section: int, on) -> list[dict]:
                 rules_here = {(e, x) for e, x in db.execute(
                     "SELECT rs.entry_id, rs.rule_id FROM section_ruleset sr JOIN ruleset rs "
                     "ON rs.set_id = sr.set_id WHERE sr.sid = ?", (section,))}
-            if (eid, s["rule_id"]) in rules_here:
-                w = db.execute("SELECT when_ FROM rule WHERE entry_id = ? AND rule_id = ?",
-                               (eid, s["rule_id"])).fetchone()
+            key = closure_key(eid, s)
+            if key in rules_here:
+                w = db.execute("SELECT when_ FROM rule WHERE entry_id = ? AND rule_id = ?", key).fetchone()
                 if in_force(json.loads(w[0]) if w and w[0] else None, on) == "yes":
                     asleep = True
         if not asleep:

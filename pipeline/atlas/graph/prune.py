@@ -51,7 +51,7 @@ from dataclasses import replace
 from shapely.geometry import Point
 from shapely.ops import nearest_points
 
-from pipeline.common.models import NameSource, NameTuple, NodeKind, StreamGraph, StreamNode
+from pipeline.common.models import FlowEdge, NameSource, NameTuple, NodeKind, StreamGraph, StreamNode
 
 
 def _has_own_name(node, river_name: str) -> bool:
@@ -482,6 +482,7 @@ def prune_mainstem_loops(graph: StreamGraph, geoms: dict | None = None,
                          kept_out: list | None = None,
                          fwa_main: frozenset[str] | set[str] | None = None,
                          closed: dict | None = None,
+                         own_mouth: frozenset[str] = frozenset(),
                          ) -> tuple[StreamGraph, int, set[str]]:
     """Reduce each braid nest to the channels that carry something. Returns (graph, n_removed, fids).
 
@@ -499,7 +500,11 @@ def prune_mainstem_loops(graph: StreamGraph, geoms: dict | None = None,
 
     ``fwa_main`` (`blk_chains.fwa_mainstem_blks`): FWA's own mainstem blue lines — the river a nest
     hangs off is chosen by it first (`_mainstem_blk`), and a nest's surviving channel prefers it
-    (`nests.essential_routes`)."""
+    (`nests.essential_routes`).
+
+    ``own_mouth`` (T2207, RULINGS T31; `reach.canal_passes.load_own_mouth`): creeks (blue lines) that keep only their
+    own mouth. Where a removed channel took water from one, the creek is not joined to the river behind it, as long as it
+    has another way out: a ditch stops a river's rules, so taking the ditch away must not hand them on."""
     from pipeline.atlas.graph.nests import essential_routes
 
     records: list = []
@@ -541,6 +546,9 @@ def prune_mainstem_loops(graph: StreamGraph, geoms: dict | None = None,
     for i, e in enumerate(graph.edges):
         if e.to_node not in drop or e.from_node in drop:
             continue
+        if own_mouth and graph.nodes[e.from_node].blk in own_mouth and any(
+                graph.edges[j].to_node not in drop for j in graph.down_adj.get(e.from_node, ())):
+            continue                                # the creek keeps its own mouth; this edge goes with the channel
         # A braid that leaves a piece and rejoins THAT SAME PIECE lists it in its own exits, so the
         # nearest exit for this inflow is the source itself. Re-homing there writes `X -> X`: the
         # water is already where it would be sent, the edge carries nothing, and a self-loop traps
@@ -619,6 +627,44 @@ def prune_mainstem_loops(graph: StreamGraph, geoms: dict | None = None,
         graph.up_adj.setdefault(e.to_node, []).append(i)
         graph.down_adj.setdefault(e.from_node, []).append(i)
     return graph, len(drop), fids
+
+
+#: How far a listed canal's end may lie from the line it is said to end on (`join_canal_ends`): the Atlas joins lines
+#: point on point, so anything more is a wrong key.
+CANAL_END_M = 1.0
+
+
+def join_canal_ends(graph: StreamGraph, geoms: dict, ends: dict[str, str]) -> list[tuple[str, str, float]]:
+    """(T2207, RULINGS T31) JOIN A LISTED CANAL TO THE WATER IT ENDS ON where the Atlas's codes hide it: a ditch that
+    carries its river's own code but empties into a side creek is dropped by `build_stream_graph`'s code filter and flows
+    nowhere, so a walk never meets it. ``ends`` is {canal blue line: receiving blue line} (`canal_passes.load_ends`). Run
+    LAST in the prune, so no nest is made of it. Returns the joins (canal piece, receiving piece, measure).
+
+    REFUSED, never skipped: a canal the graph already drains, and a canal whose end is not on the named line. A line the
+    graph does not hold (a small build) is left out."""
+    done = []
+    for canal, into in sorted(ends.items()):
+        mine = [n for n in graph.nodes.values() if n.blk == canal]
+        theirs = [n for n in graph.nodes.values() if n.blk == into and geoms.get(n.node_id) is not None]
+        if not mine or not theirs:
+            continue
+        low = min(mine, key=lambda n: n.down_m)
+        if graph.down_adj.get(low.node_id):
+            raise SystemExit(f"canal_passes.json: {canal} already flows somewhere in the graph; delete its `into`")
+        # a blue line is drawn from its mouth up or down: the end that lies on the receiver is the canal's mouth
+        line = geoms[low.node_id]
+        pts = [Point(line.coords[0][:2]), Point(line.coords[-1][:2])]
+        gap, pt, dst = min(((geoms[t.node_id].distance(p), p, t) for p in pts for t in theirs), key=lambda x: x[0])
+        if gap > CANAL_END_M:
+            raise SystemExit(f"canal_passes.json: {canal} ends {gap:.0f} m from {into}, not on it")
+        m = min(dst.down_m + geoms[dst.node_id].project(pt), dst.up_m)
+        graph.edges.append(FlowEdge(from_node=low.node_id, to_node=dst.node_id, at_measure=m, x=pt.x, y=pt.y,
+                                    kind="confluence"))
+        i = len(graph.edges) - 1
+        graph.up_adj.setdefault(dst.node_id, []).append(i)
+        graph.down_adj.setdefault(low.node_id, []).append(i)
+        done.append((low.node_id, dst.node_id, m))
+    return done
 
 
 # ---- T1242: creek-less braid loops (owner option D, "simplify the water itself"; ruling E31) ---------------------

@@ -67,3 +67,29 @@ def test_the_classified_licence_holds_on_its_dates_and_no_others(day, classified
 def test_a_waived_steelhead_stamp_is_never_also_needed(day, sid, holds, waived):
     got = R.requirements_in_force(_bundle(waives_the_stamp=True), sid, day)
     assert (got["holds"], got["waived"]) == (holds, waived)
+
+
+CLOSURE = ("r9:main_river", "main_river.r13")
+
+
+def _sleeper(entry: str | None) -> sqlite3.Connection:
+    """`STREAM`'s licence sleeps while steelhead is closed, and the closure that binds it is ANOTHER row's (`CLOSURE`)."""
+    db = _bundle(waives_the_stamp=False)
+    (rec,) = db.execute("SELECT record FROM designation").fetchone()
+    own = {"rule_id": "river.r2", "verbatim": "not required until reopened"}
+    other = {"rule_id": CLOSURE[1], "verbatim": "not required until reopened", **({"entry_id": entry} if entry else {})}
+    db.execute("UPDATE designation SET record = ?", (json.dumps({**json.loads(rec), "suspended_while": [own, other]}),))
+    row = {c[1]: "" for c in db.execute("PRAGMA table_info(rule)") if c[3] and c[4] is None}
+    row.update(entry_id=CLOSURE[0], rule_id=CLOSURE[1], when_=None)
+    db.execute(f"INSERT INTO rule ({', '.join(row)}) VALUES ({', '.join('?' * len(row))})", tuple(row.values()))
+    db.execute("INSERT INTO ruleset (set_id, entry_id, rule_id, via) VALUES (0, ?, ?, 'trib')", CLOSURE)
+    db.execute("INSERT INTO section_ruleset (sid, set_id, key_ix) VALUES (?, 0, 0)", (STREAM,))
+    return db
+
+
+def test_a_licence_sleeps_under_another_rows_closure():
+    """T2207: Sitkatapa Creek has the Atnarko row's "No Fishing for steelhead" and Burnt Bridge Creek's licence (RULINGS T28),
+    so the licence was asked for where the book says it is not required. MUTATION: the suspension without its `entry_id`."""
+    assert R.designations_in_force(_sleeper(CLOSURE[0]), STREAM, JUL_20) == []
+    assert LICENCE not in R.requirements_in_force(_sleeper(CLOSURE[0]), STREAM, JUL_20)["holds"]
+    assert len(R.designations_in_force(_sleeper(None), STREAM, JUL_20)) == 1

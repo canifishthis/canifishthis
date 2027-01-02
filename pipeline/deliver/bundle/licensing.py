@@ -137,6 +137,22 @@ def write_by_law(db: sqlite3.Connection, reaches: Path, sid: dict[str, int], bou
     return len(out)
 
 
+def suspension_problems(entries: list) -> list[str]:
+    """(T2207) The suspensions that name ANOTHER row's closure (`Suspension.entry_id`): the row and its rule exist and the
+    rule is a closure. The entry's own check holds the ones of its own row."""
+    from pipeline.regs.parsing.catalogue import Designation, says_no_fishing
+    rules = {(ce.entry_id, r.rule_id): r for ce in entries for r in ce.rules}
+    out = []
+    for ce in entries:
+        for x in ce.licensing:
+            for sw in x.suspended_while if isinstance(x, Designation) else ():
+                r = rules.get((sw.entry_id or ce.entry_id, sw.rule_id))
+                if r is None or not says_no_fishing(r.type, r.take, r.may_target):
+                    out.append(f"{ce.entry_id}#{x.id}: suspended_while names {sw.entry_id or ce.entry_id} {sw.rule_id}, "
+                               + ("no rule of the corpus" if r is None else "which is not a closure"))
+    return out
+
+
 def _jsonl(path: Path):
     with path.open(encoding="utf-8") as fh:
         for line in fh:
@@ -182,6 +198,8 @@ def write(db: sqlite3.Connection, reaches: Path, entries: list, cov,
             records[(ce.entry_id, x.id)] = (ce, x)
             if isinstance(x, Designation):
                 units.setdefault(x.unit, x.unit_name)
+    if bad := suspension_problems(entries):
+        raise SystemExit("licensing: " + "; ".join(bad))
     refs = {k: x for k, (_, x) in records.items()}
     # THE FISH WHOSE RETENTION MUST BE RECORDED, derived from the corpus's `record_retention`
     # rules — what the "carry your paper licence" duty is about (`catalogue.recorded_fish`).

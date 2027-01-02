@@ -86,6 +86,8 @@ ATLAS_INPUTS: dict[str, str] = {
     "curated:regulations.book_name_links": "build_registry (`registry.build.pinned_by_override`)",
     # T1242 (ruling E31): the braid loops the map build keeps by name; every other creek-less loop is removed
     "curated:waters.loop_exemptions": "prune_graph (`graph.prune.loop_keeps`, the creek-less braid loop pass)",
+    # T2207 (ruling T31): where a listed canal ends, and the creeks that keep only their own mouth
+    "curated:waters.canal_passes": "prune_graph (`reach.canal_passes.load_ends`, `load_own_mouth`)",
 }
 
 def _cut_area_layers(node) -> list[str]:
@@ -123,7 +125,8 @@ ATLAS_INPUTS.update({k: v for k, v in area_source_keys().items() if k not in ATL
 
 #: (T1229) inputs listed after atlases were recorded: an atlas recorded before one says so (`behind`), never "changed"
 LISTED_AFTER: dict[str, str] = {"curated:regulations.book_name_links": "T1229, 2026-11-27",
-                                "curated:waters.loop_exemptions": "T1242, 2026-11-27"}
+                                "curated:waters.loop_exemptions": "T1242, 2026-11-27",
+                                "curated:waters.canal_passes": "T2207, 2027-01-02"}
 
 #: curated keys named in the atlas build's modules that are NOT recorded, and why
 NOT_ATLAS_INPUTS: dict[str, str] = {

@@ -55,6 +55,8 @@ water's number at or below it sits inside it; one above it raises that cap for t
   to all streams of Region 1, all year" (p.13)? Built: yes (GOTCHAS, the dated bait ban).
 - Region 2, Stave River, p.26: how far up the creek with the fishway does "including its tributaries containg the fishway"
   go, and is that creek Thompson Creek? Built: the whole creek and its side branch (owner 2026-12-23, T1800, E49).
+- Region 4 (p.39): which falls is St. Leon Creek's "barrier approximately 1 km upstream of the Hwy 23 bridge": St. Leon
+  Falls, 0.53 km above the bridge, or the falls 1.05 km above it (built: the upper one, GOTCHAS)?
 - Region 4: do the Duncan's exemptions (p.36) reach Glenn, Wilkie and Asher creeks above Trout Lake, whose rows print
   none? Is Mackenzie Creek's MU 4-21 (p.38) a typo for 4-31 (built: yes, GOTCHAS errata)?
 - Region 5: is Redfern Lake, MU 5-15 (p.46), the 2.6 ha lake 00193MAHD by Ruth Redfern Creek? Built: yes (owner 2026-12-23, T1832).

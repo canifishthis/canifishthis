@@ -510,7 +510,7 @@ def test_until_reopened_sleeps_under_the_steelhead_closure(corpus):
                             ("r5:burnt_bridge_creek", "burnt_bridge_creek.r2")):
         e = _find(corpus, prefix)
         d = next(x for x in e.licensing if isinstance(x, Designation))
-        assert [s.rule_id for s in d.suspended_while] == [closure]
+        assert [s.rule_id for s in d.suspended_while if s.entry_id is None] == [closure]
         c = next(r for r in e.rules if r.rule_id == closure)
         assert c.take == 0 and c.may_target is False and c.species == ["ST"]
         # the stamp period on reopening is unknown, never "none"
@@ -860,3 +860,31 @@ def test_every_field_a_licensing_record_can_carry_is_explained():
     own = {"id", "kind", "verbatim"}                                         # the record's keys, explained there
     carried = {f for m in _licensing_models().values() for f in _fields(m)} - own
     assert sorted(f for f in carried if not LICENSING_FIELD_TEXT.get(f)) == []
+
+
+def test_a_suspension_by_another_rows_closure_is_checked_over_the_corpus():
+    """T2207: `Suspension.entry_id`. The entry accepts it unseen; the bundle refuses one that names no rule or no closure."""
+    from pipeline.deliver.bundle.licensing import suspension_problems
+    note = "NOTE: Classified Waters Licence or Steelhead Stamp not required until reopened to steelhead fishing"
+
+    def problems(rule, entry):
+        own = {"rule_id": "x.r1", "verbatim": note}
+        e = _entry([{**_SUSP, "suspended_while": [own, {"rule_id": rule, "entry_id": entry, "verbatim": note}]}])
+        other = e.model_copy(update={"entry_id": "r5:main@5-1", "licensing": []})
+        sib = {r.rule_id: r for r in e.rules}
+        assert licensing_label(e.licensing[0], sib).count("Not in force while") == 1
+        return suspension_problems([e, other])
+    assert problems("x.r1", "r5:main@5-1") == []
+    assert "not a closure" in problems("x.r2", "r5:main@5-1")[0]
+    assert "no rule of the corpus" in problems("x.r9", "r5:main@5-1")[0]
+    assert "no rule of the corpus" in problems("x.r1", "r5:gone@5-1")[0]
+
+
+def test_sitkatapa_creeks_licence_names_the_closure_that_binds_it():
+    """RULINGS T28 kept Burnt Bridge Creek's licence on Sitkatapa Creek and gave it the Atnarko row's rules."""
+    from pipeline.tests import curated_reader as CR
+    atnarko = "r5:atnarko_bella_coola_rivers_includes_tributaries_except_burnt@5-11+5-6+5-8"
+    (bb,) = [e for k, (_, e) in CR.corpus().items() if k.startswith("r5:burnt_bridge_creek")]
+    (d,) = [x for x in bb.licensing if isinstance(x, Designation)]
+    assert [(s.entry_id, s.rule_id) for s in d.suspended_while] == [
+        (None, "burnt_bridge_creek.r2"), (atnarko, "atnarko_bella_coola_rivers.r13")]

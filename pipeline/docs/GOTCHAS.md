@@ -298,6 +298,14 @@ River No Fishing area", not a moved one.
 The owner, 2026-12-24: "Leave it but add a gotcha for this so I know to ask region office". **Built:** nothing changes, the 264 m read open.
 **To ask the Region 2 fisheries office:** is the Brunette River still closed between Cariboo Dam and Cariboo Road?
 
+## St. Leon Creek is closed to the upper falls, not to St. Leon Falls
+
+The book (p.39) closes it "downstream of barrier approximately 1 km upstream of the Hwy 23 bridge". Two falls could be meant:
+St. Leon Falls (OpenStreetMap, 8 m high, 531 m above the bridge) and the falls of B.C.'s fish obstacle record 23542 (1974
+survey, 1,051 m above it). We think the lower one is more likely the barrier, but could not prove it. Owner 2027-01-02
+(`hunt4-st-leon`): "The upper falls", until the Province tells us (`BOOK-QUESTIONS.md`). That is the stricter reading: about
+520 m more are closed. The cut's id still says `st_leon_falls`.
+
 ## The Kasiks "Upper Pool" is a place we inferred
 
 DFO splits the Kasiks for coho at "fishing boundary signs located below the Upper Pool"; no source names or places the
