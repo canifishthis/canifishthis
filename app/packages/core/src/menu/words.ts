@@ -263,7 +263,7 @@ export const CRASH_WORDS = {
   off: "Off",
   hint: "When the app has an error, it sends a report to my own server. The report has the error, the app version, "
     + "the screen type, the ID of the water you had open, and a random ID made on this device. It never has your "
-    + "location, spots or photos. Nothing else is sent.",
+    + "location, spots or photos.",
 } as const;
 
 /**

@@ -22,6 +22,7 @@ Source: the owner, 2027-01-01: "Also we want to add our clarity model to 1.1 too
 - [x] 2027-01-02 — Which river can be tapped on the menu's map: "1: outlined, others grey", as on the Facts page.
 - [x] 2027-01-02 — The new words: the question's (`CLARITY_ASK_WORDS`), the camera and photo permissions, the privacy page's. The permissions, the privacy page and the store drafts: "Yes, use them".
 - [x] 2027-01-01 — The privacy text, and how long answers are kept: "Yes, keep while the map is in use".
+- [x] 2027-01-02 — Settings' text on error reports ended "Nothing else is sent", which reads as if no answer were sent either: "Yes, fix all six". The sentence is taken out.
 - [ ] 2027-01-01 — Before the store release: add the clarity answer to the store forms (to decide: whether a river, its stretch and the time also count as location), as `docs/play/data-safety.md` row 11 and `privacy-labels-draft.md` say.
 
 ## What changed
