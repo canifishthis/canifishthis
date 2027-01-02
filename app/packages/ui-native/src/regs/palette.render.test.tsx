@@ -192,8 +192,7 @@ describe("each rule fails its mutant", () => {
     expect(borderFaults(bad, P)).toEqual(["a restricted left rule on keep-somewhere “Some times”"]);
     cleanup();
     expect(borderFaults(tree(<View testID="keep-caveat" style={rule}><Text testID="kicker:times" style={{ color: P.sub }}>Some times</Text></View>), P)).toEqual([]);
-    expect(ALLOW.map((a) => [a.testID, a.rule, a.side ?? null])).toEqual([["keep-caveat", "border", "left"], ["keep-banner", "border", "top"], ["note:paper", "tint", null],
-      ["kicker:badge", "filled", null], ["keep-tile", "picture", null]]);
+    expect(ALLOW.map((a) => [a.testID, a.rule, a.side ?? null])).toEqual([["keep-caveat", "border", "left"], ["keep-banner", "border", "top"], ["kicker:badge", "filled", null], ["keep-tile", "picture", null]]);
   });
 
   it("3 status (rules): a key excuses its own element and side only — never what it holds (P11: a closed rule on a banner chain row)", () => {
@@ -240,21 +239,15 @@ describe("each rule fails its mutant", () => {
     expect(textFaults(root, P, "keep").number).toEqual(["keep: a number not in ink: sub “4”", "keep: a number not in ink: rule “1”"]);
   });
 
-  it("6 tint: tint behind a non-chip, and any other background; a chip and the keyed paper note pass", () => {
+  it("6 tint: tint behind a non-chip, and any other background; a chip passes", () => {
     const root = tree(<>
       <T c={P.ink} bg={P.tint} s="band" />
       <T c={P.ink} bg={P.line2} s="grey chip" id="chip:size" />
       <T c={P.ink} bg={P.tint} s="any size" id="chip:size" />
-      <T c={P.ink} bg={P.tint} s="Carry your paper" id="note:paper" />
       <T c={P.ink} bg={P.card} s="on the card" />
     </>);
     expect(textFaults(root, P, "keep").tint).toEqual([
       "keep: tint behind a non-chip text “band”", "keep: a background that is not tint or card (line2) behind “grey chip”"]);
-  });
-
-  it("6 tint: the paper note's key excuses the note's own ground, not a tinted run inside it", () => {
-    const root = tree(<Text testID="note:paper" style={{ color: P.ink, backgroundColor: P.tint }}>Carry <Text style={{ color: P.ink, backgroundColor: P.tint }}>your paper</Text></Text>);
-    expect(textFaults(root, P, "licence").tint).toEqual(["licence: tint behind a non-chip text “your paper”"]);
   });
 
   it("7 one surface: a painted View inside a group; the card and a chip pass", () => {

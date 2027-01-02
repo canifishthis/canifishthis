@@ -705,12 +705,6 @@
     },
     "packages/ui-native/src/regs/LicenceAnswer.tsx": {
       "U3": {
-        "count": 6,
-        "reason": "before T1401: off-grid spacing; moves in the UI sweep"
-      }
-    },
-    "packages/ui-native/src/regs/LicenceTab.tsx": {
-      "U3": {
         "count": 1,
         "reason": "before T1401: off-grid spacing; moves in the UI sweep"
       }

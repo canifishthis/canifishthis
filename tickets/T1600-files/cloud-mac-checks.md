@@ -597,6 +597,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     Search: open it and type "lake" while the keyboard comes up, then scroll to the end: the last row stops just above the keyboard, never an empty list. Close the keyboard: the last row stops at the foot of the sheet. Again after a second opening.
     Saved reading: on a river's Conditions go to airplane mode, close and start the app, and open the river: "Reading saved on this device" shows. Airplane mode off: the line goes within about 10 seconds with no touch.
     A wide browser window, a river's Conditions beside the map: scroll down, step to the next part and back: the page stays where it stands.
+86. T2205, the Licence section as two cards. Seen on both phones on 2027-01-02 (the Mac, 1a5b598d1, staging's data): all of it holds but the last line, which nobody has heard. Open Vedder River, Rules, Licence: "You need" and "Also, only if…" are two cards with a hard shadow; each price stands at the right with
+    "a year" under it, and the steelhead, sturgeon and salmon rows have a fish picture. Open "Lower price, or no licence needed" and "If you are guiding other anglers": the card grows and no word is cut. Yakoun River on a day in
+    January: the stamp's row says "Dec 1–Apr 30 (applies today)". Pick "From outside Canada", then "Under 16": each document has its price on its own line. With the largest text the prices stand under the names and nothing is cut.
+    VoiceOver or TalkBack reads a row as its name, then when, then the prices.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

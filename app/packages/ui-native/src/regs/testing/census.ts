@@ -39,17 +39,12 @@ export const STATUS_TOKENS: readonly (keyof Palette)[] = ["open", "closed", "res
  * element itself is excepted, never what it holds. Nothing else is excepted; a new entry needs a
  * reason the prototype gives (cite its CSS / check), never "the gate failed".
  */
-export const ALLOW: readonly { testID: string; rule: "border" | "tint" | "filled" | "picture"; side?: "top" | "left"; reason: string }[] = [
+export const ALLOW: readonly { testID: string; rule: "border" | "filled" | "picture"; side?: "top" | "left"; reason: string }[] = [
   { testID: "keep-caveat", rule: "border", side: "left",
     reason: "T42: the caveat block's 3 px left rule is `restricted` on purpose (prototype .caveats border-left: it marks "
       + "'restricted here at some times, sides or anglers'); its label (testID kicker:<kind>) stays sub" },
   { testID: "keep-banner", rule: "border", side: "top",
     reason: "the closed banner's 1.5 px top rule is `closed` (prototype .banner border-top), over its own st:closed words" },
-  { testID: "note:paper", rule: "tint",
-    reason: "the licence paper note (prototype .gtopic .paper: background --wash, which IS --tint at v38) — a note "
-      + "box outside any card, which r20g/r20h never measured. KEPT (T39 Q2, Claude 2026-10-22, owner delegated): it is "
-      + "the one thing on the Licence tab an angler must DO at the water (carry the paper licence, record the fish at "
-      + "once), so it is the one tinted box there; ink on tint holds the contrast gates light / dark / CVD" },
   { testID: "kicker:badge", rule: "filled",
     reason: "T810, the trout table's badge (KeepBox `Label`): the card word on an ink ground is a filled LABEL, not a "
       + "control. Owner picks: the filled HATCHERY ONLY label (build spec 3.2, owner 16:00: 'The HATCHERY ONLY label is a "
@@ -154,7 +149,7 @@ export function census(root: HTMLElement, palette: Palette): CensusHit[] {
 const say = (h: CensusHit) => `“${h.text.slice(0, 40)}”`;
 /** A key excuses its OWN element (and, for a border, its one side) — never a descendant: a status rule on a banner chain
  *  row, or a tinted run inside the paper note, is still a fault. */
-const allowed = (el: Element, rule: "border" | "tint" | "filled" | "picture", side?: string) =>
+const allowed = (el: Element, rule: "border" | "filled" | "picture", side?: string) =>
   ALLOW.some((a) => a.rule === rule && testIdOf(el) === a.testID && (rule !== "border" || a.side === side));
 
 /**
@@ -190,7 +185,7 @@ export function textFaults(root: HTMLElement, palette: Palette, tab: Tab): Recor
       if (!h.tokens.includes(want)) bad.number.push(`${tab}: a number not in ${want}: ${h.token ?? h.color} ${say(h)}`);
     }
     if (h.bg !== null) {
-      if (h.bgToken === "tint") { if (h.role !== "chip" && !allowed(h.el, "tint")) bad.tint.push(`${tab}: tint behind a non-chip ${h.role} ${say(h)}`); }
+      if (h.bgToken === "tint") { if (h.role !== "chip") bad.tint.push(`${tab}: tint behind a non-chip ${h.role} ${say(h)}`); }
       else if (h.bgToken !== "card") bad.tint.push(`${tab}: a background that is not tint or card (${h.bgToken ?? h.bg}) behind ${say(h)}`);
     }
     if (h.tag === "st:release" && h.weight < 700) bad.release.push(`${tab}: release not bold (${h.weight}) ${say(h)}`);
