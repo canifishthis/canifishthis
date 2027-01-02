@@ -1411,7 +1411,10 @@ const meta = {
 };
 
 const w = (n, o) => { const j = JSON.stringify(o, null, 2) + "\n"; writeFileSync(dir + n, j); return j; };
-const all = w("style.json", style) + w("style.meta.json", meta);
+/** The notes stay in the sources: in the meta they were half of what every app and the gauge pages' chart script carry of it. */
+const noteless = (o) => Array.isArray(o) ? o.map(noteless) : o && typeof o === "object"
+  ? Object.fromEntries(Object.entries(o).filter(([k]) => !k.startsWith("$comment")).map(([k, v]) => [k, noteless(v)])) : o;
+const all = w("style.json", style) + w("style.meta.json", { $comment: meta.$comment, ...noteless(meta) });
 writeFileSync(dir + "style.sha256", createHash("sha256").update(all).digest("hex") + "\n");
 
 const unused = Object.keys(tokens).filter((t) => !used.has(t));
