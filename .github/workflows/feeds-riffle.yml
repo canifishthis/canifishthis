@@ -17,11 +17,11 @@ name: feeds — RIFFLE, our own river forecast
 #      fail without failing RIFFLE, which is kept by then (docs/runbooks/silt.md)
 # The repository is public, so the forecast and the bundle are never attached to the run.
 #
-# TARGET: staging by default and, for now, ONLY staging (as feeds-hydat.yml). Production is commented out below until
-# the owner enables it.
+# TARGET: staging unless `target` says production (T2194). Each bucket has its own keys, its own data site and its own queue; the guard
+# refuses a production run without production's keys, so it never falls back on staging's.
 #
-# SECRETS (the GitHub Environment `feeds`, main only, as feeds-hydat.yml), in the env of the steps that talk to R2 only:
-#   CLOUDFLARE_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
+# SECRETS (the GitHub Environment `feeds`, main only, as feeds-hydat.yml), in the env of the steps that talk to R2, and of the guard that compares them, only:
+#   CLOUDFLARE_ACCOUNT_ID; staging: R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY; production: PROD_R2_ACCESS_KEY_ID, PROD_R2_SECRET_ACCESS_KEY
 #
 # By hand: GitHub → Actions → this workflow, or `gh workflow run feeds-riffle.yml --ref main -f upload=false`.
 
@@ -34,7 +34,7 @@ on:
         default: staging
         options:
           - staging
-          # - production   # OWNER: uncomment to enable
+          - production
       upload:
         description: "Keep the forecast and the new state on R2 (false = the run's summary only)"
         type: boolean
@@ -53,7 +53,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: feeds-riffle
+  group: feeds-riffle-${{ inputs.target }}   # staging and production never wait for each other
   cancel-in-progress: false
 
 jobs:
@@ -63,24 +63,32 @@ jobs:
     environment: feeds
     env:
       BUCKET: ${{ inputs.target == 'production' && 'bc-fishing-regulations' || 'bc-fishing-regulations-staging' }}
+      DATA: ${{ inputs.target == 'production' && 'https://data.canifishthis.ca' || 'https://data-staging.canifishthis.ca' }}
+      TARGET: ${{ inputs.target }}
       UPLOAD: ${{ inputs.upload }}
       DAY: ${{ inputs.day }}
       AWS_DEFAULT_REGION: auto
     steps:
-      - name: Guard — staging only until the owner enables production
+      - name: Guard — the bucket, the data site and the keys must be the target's
         env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          STAGING_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          STAGING_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          PROD_ID: ${{ secrets.PROD_R2_ACCESS_KEY_ID }}
+          PROD_KEY: ${{ secrets.PROD_R2_SECRET_ACCESS_KEY }}
         run: |
-          case "$BUCKET" in
-            bc-fishing-regulations-staging) echo "target bucket: $BUCKET" ;;
-            *) echo "::error::only bc-fishing-regulations-staging is allowed (got $BUCKET)"; exit 1 ;;
+          case "$TARGET:$BUCKET:$DATA" in
+            staging:bc-fishing-regulations-staging:https://data-staging.canifishthis.ca) id=$STAGING_ID; key=$STAGING_KEY ;;
+            production:bc-fishing-regulations:https://data.canifishthis.ca) id=$PROD_ID; key=$PROD_KEY ;;
+            *) echo "::error::target '$TARGET', bucket $BUCKET and data site $DATA do not go together"; exit 1 ;;
           esac
+          echo "target: $TARGET, bucket $BUCKET"
           case "$DAY" in
             ""|[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;;
             *) echo "::error::day must be YYYY-MM-DD (got '$DAY')"; exit 1 ;;
           esac
-          # the bundle is read from R2, so the key is needed also without an upload
-          [ -n "${AWS_ACCESS_KEY_ID:-}" ] || { echo "::error::R2 keys are not set (see the header)"; exit 1; }
+          # the bundle is read from R2, so the keys are needed also without an upload. Below, an unset production key would read as staging's: it stops here
+          [ -n "$id" ] && [ -n "$key" ] || { echo "::error::the R2 keys of $TARGET are not set (see the header)"; exit 1; }
+          if [ "$TARGET" = production ] && [ "$id" = "$STAGING_ID" ]; then echo "::error::production's R2 key is staging's: each bucket has its own"; exit 1; fi
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -89,8 +97,8 @@ jobs:
 
       - name: 1/3 what RIFFLE learned, and its state (R2 private/feeds/riffle/)
         env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_ACCESS_KEY_ID: ${{ inputs.target == 'production' && secrets.PROD_R2_ACCESS_KEY_ID || secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ inputs.target == 'production' && secrets.PROD_R2_SECRET_ACCESS_KEY || secrets.R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
         run: |
           mkdir -p in
@@ -118,8 +126,8 @@ jobs:
       - name: 3/3 keep it on R2 (private/feeds/riffle/), the state last
         if: env.UPLOAD == 'true'
         env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_ACCESS_KEY_ID: ${{ inputs.target == 'production' && secrets.PROD_R2_ACCESS_KEY_ID || secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ inputs.target == 'production' && secrets.PROD_R2_SECRET_ACCESS_KEY || secrets.R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
         run: |
           read -r made name < <(python3 -c 'import json; d = json.load(open("out/riffle.json")); w = d["weather"]; print(w, d["day"] + ("" if w[11:13] == "06" else "T" + w[11:13]))')
@@ -147,8 +155,8 @@ jobs:
         continue-on-error: true
         timeout-minutes: 3
         env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_ACCESS_KEY_ID: ${{ inputs.target == 'production' && secrets.PROD_R2_ACCESS_KEY_ID || secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ inputs.target == 'production' && secrets.PROD_R2_SECRET_ACCESS_KEY || secrets.R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
         run: |
           aws s3 cp "s3://$BUCKET/private/feeds/clarity/bundle.zip" in/silt.zip --endpoint-url "$R2_ENDPOINT" --only-show-errors \
@@ -159,8 +167,6 @@ jobs:
         if: inputs.clarity && steps.silt_in.outcome == 'success'
         continue-on-error: true
         timeout-minutes: 3
-        env:
-          DATA: https://data-staging.canifishthis.ca
         run: |
           python -m pipeline.gauges.silt.run --bundle in/silt.zip --riffle out/riffle-all.json --shared out/shared.npz --data "$DATA" --out out/clarity > silt.txt
           cat silt.txt
@@ -171,8 +177,8 @@ jobs:
         continue-on-error: true
         timeout-minutes: 3
         env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_ACCESS_KEY_ID: ${{ inputs.target == 'production' && secrets.PROD_R2_ACCESS_KEY_ID || secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ inputs.target == 'production' && secrets.PROD_R2_SECRET_ACCESS_KEY || secrets.R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
         run: |
           # SILT writes nothing where RIFFLE left no weather, or for a day that is not today: then what is there stays

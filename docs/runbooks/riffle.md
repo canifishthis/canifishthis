@@ -56,13 +56,30 @@ Off again: `SILT_SHOW = "off"` takes it out of the app at the next gauge run, `S
 
 ## Production, once 1.1.0 is out and staging has run well for a few days (the owner)
 
-The workflow refuses production until all of this is done, and the production worker then says so by email, never writing to staging.
+The production worker starts the job for production's own bucket. Without that bucket's keys the job stops at its guard, and the worker says so by email; it never writes to staging. Do 1 to 3 before the pull request of T2194 is merged.
 
-1. Make R2 keys for the production bucket only, and set them as `PROD_R2_ACCESS_KEY_ID` and `PROD_R2_SECRET_ACCESS_KEY` in the GitHub Environment `feeds` (`secrets.md`).
-2. Put `bundle.zip` and staging's newest `state.npz` into `bc-fishing-regulations/private/feeds/riffle/`, as in step 1 above with that bucket's name.
-3. Merge a pull request (one review: it opens a guard) that uncomments `production` in `feeds-riffle.yml`, lets its guard pass the production bucket, and uses the two new keys for it.
-4. In the same pull request `RIFFLE_RUN = "on"` in `wrangler.prod.toml`; then `bash deploy/prod/feeds.sh` from main. Within seven hours its `latest.json` names a new weather run.
-5. `RIFFLE_SHOW = "on"` there and deploy once more. Out again: `"off"` and deploy.
+1. Make R2 keys for the production bucket only (Object Read and Write), and set them as `PROD_R2_ACCESS_KEY_ID` and `PROD_R2_SECRET_ACCESS_KEY` in the GitHub Environment `feeds`:
+   `gh secret set PROD_R2_ACCESS_KEY_ID --env feeds`, then the same with `PROD_R2_SECRET_ACCESS_KEY`. Without `--env feeds` every workflow of the repo could read them.
+2. Save the three files that staging uses, all at the same time: `state.npz` belongs to the `bundle.zip` that made it.
+   ```
+   S=bc-fishing-regulations-staging/private/feeds/riffle
+   npx --prefix app wrangler@4.171.1 r2 object get --remote $S/bundle.zip --file ~/Downloads/bundle.zip
+   npx --prefix app wrangler@4.171.1 r2 object get --remote $S/state.npz --file ~/Downloads/state.npz
+   npx --prefix app wrangler@4.171.1 r2 object get --remote $S/dams.zip --file ~/Downloads/dams.zip
+   ```
+   Then put them up for production:
+   ```
+   B=bc-fishing-regulations/private/feeds/riffle
+   npx --prefix app wrangler@4.171.1 r2 object put --remote $B/bundle.zip --file ~/Downloads/bundle.zip
+   npx --prefix app wrangler@4.171.1 r2 object put --remote $B/state.npz --file ~/Downloads/state.npz
+   npx --prefix app wrangler@4.171.1 r2 object put --remote $B/dams.zip --file ~/Downloads/dams.zip
+   ```
+   Without `dams.zip` the forecast still comes, but the gauges below dams have no warning and no range.
+3. 1.1.0's worker must be live on production, and `GITHUB_DISPATCH_TOKEN` set on it (`secrets.md`).
+4. Merge the pull request of T2194 (it opens the workflow's guard and sets `RIFFLE_RUN = "on"` in `wrangler.prod.toml`). One run by hand that keeps nothing:
+   `gh workflow run feeds-riffle.yml --ref main -f target=production -f upload=false`.
+5. `CONFIRM_PROD=bc-fishing-feeds deploy/prod/feeds.sh` from main. Within seven hours `latest.json` in the production bucket names a new weather run.
+6. Only once the app that people have names the sources (PR 1607) and says in words that a gauge is below a dam, as in step 5 for staging: `RIFFLE_SHOW = "on"` there by a pull request, and deploy once more. Out again: `"off"` and deploy.
 
 ## When something is wrong
 
