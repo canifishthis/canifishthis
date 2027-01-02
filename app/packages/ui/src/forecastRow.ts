@@ -19,7 +19,7 @@ import { basinChange, basinForecastDays, type Basin, type Parameter, type WaterS
 import { useAskAgain, useRetried } from "./askAgain";
 import { useAsync, type Async } from "./async";
 import { sourceKey } from "./conditionsColour";
-import { useFeedVersion } from "./feedVersion";
+import { askGaugesAgain, useFeedVersion } from "./feedVersion";
 import type { PanelFeed } from "./panel";
 import { useBcToday } from "./today";
 
@@ -58,8 +58,8 @@ export function useForecastRow(i: {
   }, `forecast-row:${sourceKey(source)}:${id}:${quantity}:${i.epoch ?? 0}:${feed ? 1 : 0}#${v}:${today}${ask.n ? `#${ask.n}` : ""}`, asks,
      `forecast-row:${sourceKey(source)}:${id}:${quantity}`);
   useRetried(ask, days.state, id);
-  // (T2211) a request that hangs is given up first: the new ask would only join it
-  const askAgain = ask.again, again = useCallback(() => { feed?.stuck?.()?.(); askAgain(); }, [feed, askAgain]);
+  // (T2211) a request that hangs is given up first: the new ask would only join it. The colours and the dots on the map ask with the days
+  const askAgain = ask.again, again = useCallback(() => { feed?.stuck?.()?.(); askGaugesAgain(); askAgain(); }, [feed, askAgain]);
   const now = i.now;
   const shown = useRef<{ src: number; basin: Basin; quantity: Parameter; from: Date; days: GroupForecastDay[] | null; change: GroupChange | null } | null>(null);
   return useMemo((): ForecastRowState => {

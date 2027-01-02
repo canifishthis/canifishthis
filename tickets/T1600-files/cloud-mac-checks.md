@@ -619,7 +619,11 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     (d) Cultus Lake > Facts: one press on Chart lays the chart on the map. A second press opens the list where a lake has more than one.
     (e) Search "fraser river gauge": "Show all 19 gauges" (the number may differ), open one, go back with the phone's Back and with the page's own: both return to the list.
     (f) No signal after a clean start: Conditions says "Could not load the river readings" with Try again; Facts > Stocked says "The app could not load the stocked fish". Largest text: no word is cut in (a) to (f).
-    (g) Only if (a) to (f) were seen on a build of 1f45206c83: small phone, largest text, Vedder River > Map: "No entry or no fishing" is whole and near the map's foot, over the Mapbox logo. "Show all" gauges, scroll far down, open one, Back: the same rows. Cultus Lake > Facts > Chart on a slow line: the list opens, says "opening", and shuts when the chart is there.
+    Seen on both phones on 2027-01-02 (the Mac, a build that holds 1f45206c83): (a) to (e), and (f) on Android. Left, on the newest commit:
+    (g) Android: start with no saved readings and no signal, open Conditions, give the signal back, press "Try again": rivers and gauge dots have their colours for "Now" within seconds.
+    (h) Search "fraser river", "Show all", scroll far down, open a gauge, Back: the same rows. Both phones.
+    (i) Small phone, largest text: Vedder River and Cultus Lake > Map: "No entry or no fishing" is whole, near the map's foot, over the Mapbox logo.
+    (j) On a slow line, if it is easy: Conditions says "Still loading" in the card after 5 seconds and the days do not move; Cultus Lake > Facts > Chart opens the list with "opening", and it shuts when the chart is there.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

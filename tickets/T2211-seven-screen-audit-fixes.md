@@ -26,7 +26,8 @@ Source: the screens audit of 2027-01-02, seven cards of the findings page (`hunt
 - **Computer.** Escape closes the Key and the list of fish; the chosen Facts map and the open Facts page outlive a reload (`facts=` in the address); Tab passes the search box without opening it.
 - **Chart button.** One press lays the newest chart that has a place on the map; the list stays for lakes with more charts. Where no chart has a place the list opens.
 - **After the audit of the pull request.** The Conditions map says "Still loading" with "Try again" when its readings hang, and its grey is no "No estimate" until they are in. "Try again" there and for
-  the stocked fish gives up a request that hangs and sends a new one. A single chart that is slow to come opens the list, which says "opening", and shuts it once it is laid. Back from a gauge comes to the
+  the stocked fish gives up a request that hangs and sends a new one. On the map it asks for the colours and the gauge dots too, not for the days alone (the Mac, Android: every river
+  stayed grey). A single chart that is slow to come opens the list, which says "opening", and shuts it once it is laid. Back from a gauge comes to the
   same rows. On the Map tab the "No entry or no fishing" sample stands lower and keeps its words whole.
 - **Run chart.** Its title is "Areas in B.C. with steelhead".
 
@@ -42,4 +43,4 @@ Source: the screens audit of 2027-01-02, seven cards of the findings page (`hunt
 - [x] Web export on staging's data, light and dark, 320, 390 and 1280 wide; failures made by blocking the feeds.
 - [x] One independent review: its findings are in (a website address with `facts=` opened nothing in the phone app; "Try again" joined the request that hangs; its button could come late; the day buttons could move by a
   longer line).
-- [ ] The Mac's look on both phones (T1600's cloud page, line 89).
+- [ ] The Mac's look on both phones (T1600's cloud page, line 89): (a) to (f) seen on 1f45206c83 on 2027-01-02, (f) on Android alone; (g) is left.
