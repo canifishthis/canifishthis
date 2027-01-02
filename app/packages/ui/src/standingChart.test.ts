@@ -118,6 +118,18 @@ describe("(T2213) what is left of today", () => {
   it("a fall that the forecast itself makes today is a row", () => {
     expect(rows((h) => (h === 5 ? 20 : 48)).rows.map((r) => [r.day, r.leastStanding, r.standing]).slice(0, 2)).toEqual([["2027-01-01", "normal", "normal"], ["2027-01-01", "much-below", "normal"]]);
   });
+  // MUTATION PIN (review): a forecast of whole days read between its points. By 8 in the morning most of the way to today's noon counted as done, and the rise was gone
+  it("a forecast of whole days is compared with the day before: its rise today is a row and told", () => {
+    const daily = (mid: number[], from = -1) => outlookOf(input({ forecast: { at: mid.map((_, k) => iso(8 + 24 * (k + from))), mid } }));
+    expect([daily([48, 150, 48]).rows[1], daily([48, 150, 48]).today]).toMatchObject([{ day: "2027-01-01", standing: "much-above" }, { to: "much-above", day: "2027-01-01" }]);
+    expect([daily([150, 150, 150]).rows[1]!.day, daily([150, 150, 150]).today]).toEqual(["2027-01-02", undefined]);
+    // no day before to compare with: the row stays, and no rise is claimed
+    expect([daily([150, 48], 0).rows[1]!.day, daily([150, 48], 0).today]).toEqual(["2027-01-01", undefined]);
+  });
+  it("a small climb into the next word is a row; so is a large one inside the word it starts in", () => {
+    const first = (v: (h: number) => number, now?: number) => rows(v, now).rows[1]!.day;
+    expect([first((h) => (h === 5 ? 75 : 60)), first((h) => (h === 5 ? 1000 : 150))]).toEqual(["2027-01-01", "2027-01-01"]);
+  });
   it("nor is a climb that ends at normal, or one from a forecast far under the reading", () => {
     expect([rows((h) => (h === 5 ? 50 : 15), 15).today, rows((h) => (h === 5 ? 110 : 20), 95).today]).toEqual([undefined, undefined]);
   });

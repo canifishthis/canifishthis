@@ -328,6 +328,10 @@ describe("drawCard", () => {
     expect(unsure[0]).toBe("1.60 m");
     for (const w of [tide, unsure]) expect(w).not.toContain("Very high");
     expect(await said({}, {})).toContain("Very high");
+    // no whole day of readings: no rank, no average
+    expect(cardModel("x", "X", station({ now: { ...level, percentile: null }, recent, daily: [] }), NOW, bands, { tidal: true }).average).toBeNull();
+    // the same gauge by its flow keeps its steps
+    expect(cardModel("x", "X", station(), NOW, BANDS, { ...ROW, tidal: true })).toMatchObject({ average: null, normal: expect.any(Array) });
   });
   it("(T2196) a big change is the app's own: its day within the week, or none", () => {
     expect(bigOf(ROW, NOW)).toEqual({ up: true, to: "much-above", day: "2026-11-10" });

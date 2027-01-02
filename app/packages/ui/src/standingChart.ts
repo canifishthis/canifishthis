@@ -300,18 +300,21 @@ export function outlookOf(i: Omit<NextDaysInput, "width" | "height" | "nowLabel"
     const to = word(v, b), low = word(least.get(day)!, b);
     // below a dam the range opens from the newest reading, so what is left of today says nothing of its own (`byDay`)
     // a word of today's own only where the forecast itself moves to another one: a flat forecast that starts beside the reading is no change coming
-    if (day === today && !(start !== null && (to !== rows[0]!.standing || low !== rows[0]!.standing) && (to !== word(start, b) || low !== word(start, b) || v >= CHANGE_POLICY.riseRatio * start))) continue;
+    const moves = start === null || to !== word(start, b) || low !== word(start, b) || v >= CHANGE_POLICY.riseRatio * start;
+    if (day === today && !(i.forecast && moves && (to !== rows[0]!.standing || low !== rows[0]!.standing))) continue;
     rows.push({ day, standing: to, value: v, least: least.get(day)!, leastStanding: low, forecast: true, step: i.clarityOn?.(day) ?? null });
   }
   const rise = climbsToday(start, now, rows.find((r) => r.forecast && r.day === today));
   return rise ? { rows, today: rise } : { rows };
 }
 
-/** What the forecast says for the time of the reading, between its two nearest points; before its first one, that one. Null: none, or it ended before. */
+/** Where the forecast stands at the time of the reading: between its two nearest points, or at its first one. A forecast of whole days has one point a day, and between two
+ * of them most of today's rise would count as done by the morning: there, the day before. Null: nothing to compare with. */
 function forecastAt(f: NextDaysInput["forecast"], t0: number): number | null {
   const pts = (f?.at ?? []).flatMap((s, n) => { const t = Date.parse(s), v = f!.mid[n]; return typeof v === "number" && Number.isFinite(v) && Number.isFinite(t) ? [{ t, v }] : []; });
   const after = pts.find((p) => p.t > t0), before = pts.filter((p) => p.t <= t0).pop();
-  return !after ? null : before ? before.v + ((after.v - before.v) * (t0 - before.t)) / (after.t - before.t) : after.v;
+  const daily = pts.length > 1 && pts[1]!.t - pts[0]!.t > DAY / 2;
+  return !after ? null : daily ? before?.v ?? null : before ? before.v + ((after.v - before.v) * (t0 - before.t)) / (after.t - before.t) : after.v;
 }
 
 /**
