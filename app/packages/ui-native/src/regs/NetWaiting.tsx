@@ -4,6 +4,7 @@
  * and where a part of a page is not there yet, a line in its place that says whether it is still coming or cannot come
  * ("Salmon rules: still loading (slow connection)", "…: not available offline") — never a silent gap. Words: core's.
  */
+import { Button } from "../Button";
 import { ErrorState } from "../ErrorState";
 import { LoadingState } from "../LoadingState";
 import { useEffect, useState } from "react";
@@ -53,6 +54,27 @@ export function OfflineWait({ palette }: { palette: Palette }) {
     <Text testID="offline-wait" accessibilityLiveRegion="polite" style={{ ...TYPE.body, color: palette.sub, textAlign: "center", padding: SPACE.s4 }}>
       {NET_WORDS.waiting.offline}
     </Text>
+  );
+}
+
+/** (T2211) how long a fish turns alone */
+export const STILL_AFTER_MS = 5_000;
+/**
+ * (T2211) UNDER A TURNING FISH THAT HAS TURNED FOR 5 SECONDS: that it is still loading, and "Try again" where a request of the gauge feed hangs (`stuck`): it
+ * turned for a minute and a half without a word. With no connection `OfflineWait` says why, and this nothing.
+ */
+export function StillLoading({ palette, feed }: { palette: Palette; feed?: { stuck?: () => (() => void) | null } | null }) {
+  const { mode } = useNet(), [asked, setAsked] = useState(0), [late, setLate] = useState(false);
+  useEffect(() => { setLate(false); const t = setTimeout(() => setLate(true), STILL_AFTER_MS); return () => clearTimeout(t); }, [asked]);
+  const again = late ? feed?.stuck?.() ?? null : null, look = late && !again, [, lookAgain] = useState(0);
+  // one request can hang after another has come, so while none does it is asked each second
+  useEffect(() => { if (!look) return; const t = setInterval(() => lookAgain((n) => n + 1), 1_000); return () => clearInterval(t); }, [look]);
+  if (!late || mode.offline) return null;
+  return (
+    <View testID="still-loading" style={{ alignItems: "center", gap: SPACE.s2, marginTop: SPACE.s3 }}>
+      <Text accessibilityLiveRegion="polite" style={{ ...TYPE.body, color: palette.sub, textAlign: "center" }}>{NET_WORDS.waiting.still}</Text>
+      {again && <Button palette={palette} kind="small" icon="sync" label={NET_WORDS.part.retry} testID="still-loading-again" onPress={() => { again(); setAsked((n) => n + 1); }} />}
+    </View>
   );
 }
 

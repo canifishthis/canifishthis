@@ -11,6 +11,7 @@ import { gaugeReadingVM, measuredLine, noRecordLine, readingAt, readingQuantityO
 import { ErrorState } from "./ErrorState";
 import { DoubtLine, NextDaysCard, NowHead, OutlookPending, PastYearCard, RisingStrip } from "./GaugeOutlookCards";
 import { LoadingState } from "./LoadingState";
+import { StillLoading } from "./regs/NetWaiting";
 import { SoftCard } from "./Soft";
 import { About, StationChart } from "./StationChart";
 import type { ClarityColours } from "./StandingCharts";
@@ -68,13 +69,14 @@ export function GaugeBody({ source, station, palette, feed, notes, tidal = false
   const chart = <View onLayout={measure} style={{ gap: SPACE.s3 }}>{doubt && !drawn && !o.byDam && plain.shown === "discharge" && plain.drawsForecast && plain.run && <DoubtLine palette={palette} doubt={doubt} />}<StationChart vm={plain} palette={palette} colour={palette.live} /></View>;
   return (
     <View testID="gauge-body" style={{ gap: SPACE.s4 }}>
-      {got.state === "loading" && <LoadingState palette={palette} size={48} label={GAUGE_PAGE_WORDS.reading} style={{ alignItems: "center", paddingVertical: SPACE.s3 }} />}
+      {got.state === "loading" && <LoadingState palette={palette} size={48} label={GAUGE_PAGE_WORDS.reading} style={{ alignItems: "center", paddingVertical: SPACE.s3 }}><StillLoading palette={palette} feed={feed} /></LoadingState>}
       {failed && <ErrorState palette={palette} size="body" testID="gauge-feed-failed" message={GAUGE_PAGE_WORDS.feedFailed} />}
       {r?.noReading && <SoftCard palette={palette}><Text testID="gauge-no-reading" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{r.noReading}</Text>{dam && <Text testID="now-dam" style={{ ...TYPE.body, color: palette.ink, marginTop: SPACE.s2 }}>{dam.kind === "dam" ? W.belowDam : W.belowWeir}</Text>}<RisingStrip palette={palette} rises={rises} /></SoftCard>}
       {current && (
         <NowHead palette={palette} standing={ranked && rank !== null ? standingOf(rank) : "no-record"} of={quantity} at={ranked ? rank : null} day={today} said={own !== null ? standingLong(own) : r!.standing ?? W.normalFor(today)}
                  flow={c!.discharge ?? null} level={c!.level ?? null} average={noRecord ? null : average} step={clarity?.on(today) ?? null} clarity={clarity?.colours} rises={rises} dam={dam}>
           {(noRecord || (!ranked && r!.standing)) && <Text testID="gauge-standing" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{noRecord ?? r!.standing}</Text>}
+          {r!.ice && <Text testID="gauge-ice" style={{ ...TYPE.body, color: palette.ink }}>{r!.ice}</Text>}
           {mean && !noRecord && <Text testID="gauge-mean" style={{ ...TYPE.body, color: palette.ink }}>{mean}</Text>}
           {temperature && <Text testID="gauge-temperature" style={{ ...TYPE.body, color: palette.ink }}>{gaugeTempLine(temperature.c, temperature.at, units)}</Text>}
           {r!.age && <Text testID="gauge-age" style={{ ...TYPE.meta, color: palette.sub }}>{(c && rq && measuredLine(readingAt(c, rq.quantity), !!c.kept)) ?? r!.age}</Text>}

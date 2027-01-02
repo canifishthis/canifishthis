@@ -10,7 +10,8 @@
  *             answer is the caller's own 304 or not). A `no-store` asker joins only a `no-store` request (it wants the
  *             origin's word); a default-cache asker may join either.
  *   ABORTS    each asker's `signal` cuts only that asker. The request itself is cut when every asker has gone, so one
- *             caller's timeout (T254) never fails the others'.
+ *             caller's timeout (T254) never fails the others'. (T2211) Nobody joins a request that an asker has given up: "Try again"
+ *             would otherwise wait on the one that hangs.
  *   SCOPE     "in the air" = until the response HEADERS arrive. Nothing is cached after: the next ask is a fresh fetch.
  *   THE BODY  (T760) is each asker's own from the headers on: the request runs under this wrapper's signal, so an
  *             asker's `signal` no longer reaches it, and the asker cuts a body by cancelling its reader (`fetchResilient`
@@ -21,7 +22,7 @@
  *             no read timeout (React Native's OkHttp) stayed open for ever — and the unread original buffered the whole
  *             file a second time.
  */
-type Entry = { p: Promise<Response>; ctl: AbortController; askers: number };
+type Entry = { p: Promise<Response>; ctl: AbortController; askers: number; drop: () => void };
 
 const abortError = () => { const e = new Error("aborted"); e.name = "AbortError"; return e; };
 
@@ -48,10 +49,9 @@ export function shareFetch(inner: typeof fetch): typeof fetch {
       const ctl = new AbortController();
       const key = noStore ? ns : url;
       const { signal: _gone, ...rest } = init ?? {};
-      const entry: Entry = { ctl, askers: 0, p: undefined as unknown as Promise<Response> };
+      const entry: Entry = { ctl, askers: 0, p: undefined as unknown as Promise<Response>, drop: () => { if (air.get(key) === entry) air.delete(key); } };
       entry.p = inner(url, { ...rest, signal: ctl.signal });
-      const done = () => { if (air.get(key) === entry) air.delete(key); };
-      entry.p.then(done, done);
+      entry.p.then(entry.drop, entry.drop);
       air.set(key, entry);
       e = entry;
     }
@@ -60,7 +60,7 @@ export function shareFetch(inner: typeof fetch): typeof fetch {
     return new Promise<Response>((ok, fail) => {
       let over = false;
       const left = () => { if (over) return false; over = true; signal?.removeEventListener("abort", cut); return true; };
-      const cut = () => { if (left()) { if (--entry.askers === 0) entry.ctl.abort(); fail(abortError()); } };
+      const cut = () => { if (left()) { entry.drop(); if (--entry.askers === 0) entry.ctl.abort(); fail(abortError()); } };
       signal?.addEventListener("abort", cut, { once: true });
       entry.p.then(
         (res) => { if (left()) ok(--entry.askers === 0 ? res : res.clone()); },

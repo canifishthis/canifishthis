@@ -91,6 +91,7 @@ describe("(T2198) useConditionsMap", () => {
     expect(on.current.marks!.signs!.at.map((s) => s.station)).toEqual(["UP"]);
     expect(on.current.line!.up).toEqual(new Set([3]));
     expect([after.current.marks!.signs!.at, after.current.line]).toEqual([[], null]);
+    expect(after.current.room).toEqual({ text: on.current.line!.text, short: on.current.line!.short });   // (T2211) its room stays
   });
   it("only those rivers, and back again; with none in view the colours come back by themselves", async () => {
     const { result } = hook();
@@ -118,7 +119,7 @@ describe("(T2198) useConditionsMap", () => {
     const { result } = hook({ feed: withClarity });
     await waitFor(() => expect(result.current.marks?.drops).toBeTruthy());
     act(() => result.current.setOnly(true));
-    expect([result.current.marks!.drops, result.current.clarity, result.current.known!.at(2)]).toEqual([null, "none", 1]);
+    expect([result.current.marks!.drops, result.current.clarity, result.current.known!.at(2)]).toEqual([null, "held", 1]);
   });
   it("not a proven pair, or another tab in front: nothing", async () => {
     for (const given of [{ paired: false }, { on: false }]) {

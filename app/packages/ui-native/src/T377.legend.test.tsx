@@ -61,7 +61,7 @@ describe("(T377) the tappable key", () => {
     const rows = (mode: "standard" | "salmon") => { show(col(mode, null)); const e = screen.getAllByTestId("legend-entry").map((x) => x.textContent); expect(screen.queryByTestId("legend-fold")).toBeNull(); cleanup(); return e; };
     const rest = [MAP_KEY.gear.fly, MAP_KEY.gear.bait, MAP_KEY.region, ...Object.values(MAP_KEY.land)];
     expect(rows("standard")).toEqual(["Closed", MAP_KEY.status.own, MAP_KEY.status.base, MAP_KEY.status.no_access, MAP_KEY.notFishing, ...rest]);
-    expect(rows("salmon")).toEqual([MAP_KEY.salmon.open, MAP_KEY.salmon.release, MAP_KEY.salmon.closed, MAP_KEY.salmon.check, MAP_KEY.status.no_access, ...rest]);
+    expect(rows("salmon")).toEqual([MAP_KEY.salmon.open, MAP_KEY.salmon.release, MAP_KEY.salmon.closed, MAP_KEY.salmon.check, MAP_KEY.status.no_access, MAP_KEY.notFishing, ...rest]);
   });
 });
 

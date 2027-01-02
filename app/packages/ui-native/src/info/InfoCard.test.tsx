@@ -85,7 +85,7 @@ describe("a lake with everything", () => {
     const platform = { permission: async () => "granted", ask: async () => "granted", openSettings: () => {}, schedule: async () => {}, onResume: () => () => {} };
     held.facts = { ...LAKE_FACTS, whole: { item: "wbk:9", name: "Shannon Lake" } } as WaterFactsOf; held.vm = null;
     render(<UnitsRoot setting={createUnitsSetting({ read: () => "imperial", write: () => {} })}><NotifyRoot controls={{ settings, platform } as never}>
-      <WaterInfo source={source("lake", 10) as never} item={WATER} tapSid={12 as SectionId} palette={LIGHT} runs={runs} offered stocking={{ feed, loading: false }} />
+      <WaterInfo source={source("lake", 10) as never} item={WATER} tapSid={12 as SectionId} palette={LIGHT} runs={runs} offered stocking={{ feed, loading: false, lost: false, again: () => undefined }} />
     </NotifyRoot></UnitsRoot>);
     await openTopic("stocked");
     expect(screen.getAllByTestId("info-stocked-line")[0]!.textContent).toBe("Rainbow troutDec 7, 2026Catchable size, about 1.5 lb each845");

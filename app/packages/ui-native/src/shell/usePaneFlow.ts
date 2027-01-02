@@ -15,6 +15,8 @@ const NOTHING_SEEN: readonly SectionId[] = [];
 const HIDE = hiddenLayers("conditions"), SHOW = shownLayers("conditions");
 
 export type PaneFlow = Pick<ComponentProps<typeof MapScreen>, "modes" | "standing" | "known" | "conditions" | "gauges" | "hide" | "show"> & {
+  /** the day's clarity is drawn: its drops and dashes */
+  clarity: boolean;
   /** told where the map rests: the arrows in view come first */
   note: ReturnType<typeof useConditionsMap>["note"];
 };
@@ -25,12 +27,12 @@ export function usePaneFlow({ source, feed, paired, on, epoch, camera }: {
 }): PaneFlow | null {
   const look = flowLook(paired);
   const { standing } = useConditionsColour({ source, feed, paired, onConditions: on, quantity: look.standingParam, horizon: 0, visible: NOTHING_SEEN, epoch });
-  const { known, marks, note } = useConditionsMap({ source, feed, paired, on, day: 0, temperature: false, epoch, initial: camera, cover: BARE });
+  const { known, marks, clarity, note } = useConditionsMap({ source, feed, paired, on, day: 0, temperature: false, epoch, initial: camera, cover: BARE });
   // the map may have been moved beside the Rules tab since the water opened: it is told where it stands as the flow comes on
   // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening; every later move is told by the map itself
   useEffect(() => { if (on) note(camera); }, [on, note]);
   const dots = useGaugeGeoJSON(source, feed, on, look.quantity, 0);
   const gauges = useMemo(() => plainDots(dots, null) ?? undefined, [dots]);
-  return useMemo(() => (on ? { modes: look.modes, standing, known, conditions: marks, gauges, hide: HIDE, show: SHOW, note } : null),
-    [on, look, standing, known, marks, gauges, note]);
+  return useMemo(() => (on ? { modes: look.modes, standing, known, conditions: marks, gauges, hide: HIDE, show: SHOW, clarity: clarity === "shown", note } : null),
+    [on, look, standing, known, marks, clarity, gauges, note]);
 }

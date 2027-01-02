@@ -15,7 +15,7 @@ import type { MapDrops, MapSigns, MapTemperature } from "./map-props";
 import { rgb } from "./raster";
 import { CLEAR, inkOver, paint, shape, type GroupedImage, type Rgb } from "./stocked-marks";
 
-export const SIGN_SOURCE = "t2195-signs", SIGN_FAR = "t2195-sign-far", SIGN_NEAR = "t2195-sign-near", SIGN_NAME = "t2195-sign-name";
+export const SIGN_SOURCE = "t2195-signs", SIGN_FAR = "t2195-sign-far", SIGN_NEAR = "t2195-sign-near";
 export const WARMTH_SOURCE = "t2195-warmth", WARMTH = "t2195-warmth-label";
 export const DROP_SOURCE = "t2195-drops", DROP = "t2195-drop";
 /** the drops go under the rivers' names, which they then make room for, and so under every dot and sign */
@@ -24,7 +24,7 @@ export const DROP_BEFORE = "stream__label";
 /** from here each gauge has its own arrow and its day; before it one arrow a river */
 const SIGN_NEAR_Z = 8;
 /** from here the map names the rivers itself */
-const SIGN_NAME_UNTIL = 9.5;
+export const SIGN_NAME_UNTIL = 9.5;
 /** how close a tap on a far arrow brings the map */
 const SIGN_TAP_Z = 10.5;
 /** a drop whose river's first zoom nobody gave waits until the map draws every stream (the tiles' `LADDER_BOTTOM`): never a drop with no river under it */
@@ -39,14 +39,15 @@ const signName = (theme: string, band: number, dir: string, far: boolean) => `t2
 const warmthName = (theme: string, warm: number, letters: number) => `t2195-${theme}-warmth-${warm}-${letters}`;
 const dropName = (theme: string, step: number) => `t2195-${theme}-drop-${step}`;
 
-/** `signs`: the largest change first, which takes the room first. Alone (`only`) a river's one arrow says its name and its day, near or far. */
+/** `signs`: the largest change first, which takes the room first. Alone (`only`) a river's one arrow says its name and its day, near or far; else it says both
+ * until the map names the rivers (T2211: one label beside its own arrow, for a name of its own stood under another river's). */
 export function signData(signs: MapSigns | null | undefined, theme: string): Fc {
   const shown = signs?.only ? signs.at.filter((s) => s.first) : signs?.at ?? [];
   if (!shown.length) return NONE;
   return { type: "FeatureCollection", features: shown.map((s, order) => {
     const alone = `${s.river} ${s.day}`;
     return point(s, { station: s.station, order, first: s.first, far: signName(theme, s.band, s.dir, true), near: signName(theme, s.band, s.dir, false),
-                      ...(signs!.only ? { farText: alone, text: alone } : { farText: "", text: s.day, ...(s.first ? { name: s.river } : {}) }) });
+                      text: signs!.only ? alone : s.day, farText: signs!.only ? alone : "", named: signs!.only || s.first ? alone : s.day });
   }) };
 }
 export function warmthData(temps: readonly MapTemperature[] | null | undefined, theme: string): Fc {
@@ -74,11 +75,8 @@ const words = (theme: string) => ({ "text-color": colour(theme, "color.ui.ink"),
 const BESIDE = { "text-font": ["Noto Sans Medium"], "text-size": TEXT, "text-variable-anchor": ["left", "right"], "text-justify": "auto", "text-max-width": 14, "text-padding": 1,
                  "text-optional": true };
 export const signLayers = (theme: string) => [
-  { id: SIGN_NAME, type: "symbol" as const, source: SIGN_SOURCE, minzoom: SIGN_NEAR_Z, maxzoom: SIGN_NAME_UNTIL, filter: ["has", "name"],
-    layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Medium"], "text-size": TEXT, "text-anchor": "top" as const, "text-offset": [0, 1.1], "text-padding": 0, "symbol-sort-key": ["get", "order"] },
-    paint: words(theme) },
   { id: SIGN_NEAR, type: "symbol" as const, source: SIGN_SOURCE, minzoom: SIGN_NEAR_Z,
-    layout: { ...BESIDE, "icon-image": ["get", "near"], "icon-padding": 0, "symbol-sort-key": ["get", "order"], "text-field": ["get", "text"], "text-radial-offset": 1.15 },
+    layout: { ...BESIDE, "icon-image": ["get", "near"], "icon-padding": 0, "symbol-sort-key": ["get", "order"], "text-field": ["step", ["zoom"], ["get", "named"], SIGN_NAME_UNTIL, ["get", "text"]], "text-radial-offset": 1.15 },
     paint: words(theme) },
   { id: SIGN_FAR, type: "symbol" as const, source: SIGN_SOURCE, maxzoom: SIGN_NEAR_Z, filter: ["==", ["get", "first"], true],
     layout: { ...BESIDE, "icon-image": ["get", "far"], "icon-padding": 5, "symbol-sort-key": ["get", "order"], "text-field": ["get", "farText"], "text-radial-offset": 1 },

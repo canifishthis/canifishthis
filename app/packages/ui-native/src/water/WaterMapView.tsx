@@ -47,6 +47,9 @@ import { useLowWindow, usePageHeight } from "../lowWindow";
 import { useBarFloor } from "./useBarFloor";
 import { PANE_HOLD_MS, usePaneMap, usePaneReady } from "../shell/paneReveal";
 import type { PaneFlow } from "../shell/usePaneFlow";
+import { PaneKey } from "../shell/PaneKey";
+import { ClosedLandKey } from "../shell/KeyBody";
+import { MapKeys } from "../info/FactsMapBar";
 import { arrowFocusProps, focusList } from "../arrowFocus";
 import { useEscapeClosesFirst } from "../escapeCloses";
 import { LeaveSheet } from "./LeaveSheet";
@@ -265,9 +268,11 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
   // the rules' own feeds are taken off the map while it shows the flow
   const flowMap = flow && { modes: flow.modes, standing: flow.standing, known: flow.known, conditions: flow.conditions, gauges: flow.gauges, hide: flow.hide, show: flow.show,
                             status: null, salmon: null, halves: null, closedParts: null };
+  // (T2211) the red hatching is named while it is in view: on the map's foot, so the map's own size never follows it
+  const [closedLand, setClosedLand] = useState(false);
   const mapPane = (
       <View style={split ? { flex: 1, minWidth: 0, minHeight: 0 } : { flex: 1 }}>
-        {!unplaced && <MapScreen palette={palette} {...map} onDrawn={onDrawn} compact
+        {!unplaced && <MapScreen palette={palette} {...map} onDrawn={onDrawn} compact onClosedLand={flow ? undefined : setClosedLand}
                    // (T1502, T1564 pick D) the satellite's own place: a download button in the map's right column, under Layers (and under
                    // the locate button where it shows), so the credits "i" keeps the bottom-right corner alone
                    railBelow={dv && !held && !save.panel && save.rail ? save.rail : undefined}
@@ -315,6 +320,10 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
                      if (vm && (vm.selected.includes(sid) || vm.water.includes(sid))) act({ type: "section", sid });
                      else onOtherSection(sid as SectionId, lat !== undefined && lon !== undefined ? { lat, lon } : null);
                    }} />}
+        {flow && !unplaced && <PaneKey palette={palette} theme={map.theme} clarity={flow.clarity} gauges={flow.gauges !== undefined} />}
+        {closedLand && !flow && !save.panel && (
+          <MapKeys palette={palette} floating><ClosedLandKey palette={palette} theme={map.theme} /></MapKeys>
+        )}
         {atEdge && <EdgeStrip />}
         {/* the map is read ahead under its cover while the place is on its way */}
         {noPlace && !unplaced && <FactsWindowCover palette={palette} testID="water-map-waiting" />}

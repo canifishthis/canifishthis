@@ -196,7 +196,7 @@ describe("the sentence", () => {
   });
   it("offline is its own state, not 'no reading now'", () => {
     const v = forecastRowVM("Cowichan", null, 0, "discharge", TODAY);
-    expect(v).toMatchObject({ offline: true, sentence: "Cowichan: no live gauge data", tiles: [], note: null });
+    expect(v).toMatchObject({ offline: true, sentence: "Could not load the river readings", tiles: [], note: null });
     expect(vm([HI]).offline).toBe(false);
   });
   it("HOLDS: all week only when the run reaches the row's last day, else through the last sure day", () => {
@@ -337,7 +337,7 @@ describe("(T2103) under Change", () => {
     expect(change(1, { ends: "2026-12-03" }).changeNote).toBe("To see each day, tap Flow.");
   });
   it("no feed says so, and Level answers as Now", () => {
-    expect(forecastRowVM("Harrison River", null, "change", "discharge", TODAY).sentence).toBe("Harrison River: no live gauge data");
+    expect(forecastRowVM("Harrison River", null, "change", "discharge", TODAY).sentence).toBe("Could not load the river readings");
     expect(forecastRowVM("Harrison River", days([NO, HI]), "change", "level", TODAY).changeNote).toBeUndefined();
   });
 });

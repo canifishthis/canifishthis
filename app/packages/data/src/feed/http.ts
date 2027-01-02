@@ -468,6 +468,11 @@ export interface GaugeFeed {
    */
   savedStood?(): boolean;
   /**
+   * (T2211) The way to send again what has been on its way past `SAVED_AFTER_MS`; null, nothing is. A request that hangs is given up only after 45 s,
+   * twice: whoever waits for it gets the new one's answer.
+   */
+  stuck?(): (() => void) | null;
+  /**
    * (T1951) The same feed for a caller that KEEPS what it reads (a saved visit): the saved copy never stands in for a request still on its
    * way (`SAVED_AFTER_MS`). A page shows it and is told when the feed's own is in; a visit would hold it for good.
    */
@@ -621,6 +626,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
   const inflight = new Map<string, Promise<unknown>>();
   /** (T1951) when each of them was sent; the requests past `SAVED_AFTER_MS`, and those among them whose saved copy was handed out */
   const sentAt = new Map<string, number>(), overdue = new Set<string>(), stoodIn = new Set<string>();
+  const cuts = new Map<string, () => void>();
   const cache = new Map<string, { at: number; value: unknown }>();
   /** (T254) the last good copy of each file this session read: what a dead line answers with (a refresh keeps it) */
   const good = new Map<string, unknown>();
@@ -739,7 +745,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
           // (T265) the held index is read the way the update service reads it (`no-store`: the origin's word), so a read made
           // while the service's check is in the air joins that request (`shareFetch`) instead of sending a second one
           // (T676 L2) a refused file is asked about by its validator (STRONG, as `fetchObs`)
-          const got = await fetchJsonResilient<T>(url, { fetchImpl, attempts: 2, limits: opts.limits ?? FEED_LIMITS,
+          const got = await fetchJsonResilient<T>(url, { fetchImpl, attempts: 2, limits: opts.limits ?? FEED_LIMITS, cutter: (cut) => { cuts.set(url, cut); },
                                                           ...(held(url) ? { cache: "no-store" as const } : {}),
                                                           ...(rem?.etag ? { headers: { "If-None-Match": rem.etag.replace(/^W\//, "") } } : {}) });
           lineDead = false;
@@ -800,6 +806,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
           inflight.delete(url);
           clearTimeout(timer);
           sentAt.delete(url);
+          cuts.delete(url);
           overdue.delete(url);
           // only where the feed's own copy is in: told of a failure, the readers would ask again at once, and so on for as long as the page is open
           if (stoodIn.delete(url) && justAsked(cache.get(url)?.at ?? -Infinity)) opts.onLate?.();
@@ -889,6 +896,8 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
 
     savedStood,
 
+    stuck: () => (overdue.size ? () => { for (const url of [...overdue]) cuts.get(url)?.(); } : null),
+
     asked(answered) {
       lineDead = !answered;
       if (!answered) return;
@@ -957,7 +966,8 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
       // (T1205) no index row to follow: the file's own rank, only while its reading is current by the clock
       const percentile = row ? (same ? row.percentile : null) : readingCurrentNow(f.now.at, clockNow()) ? f.now.percentile : null;
       // (T2196) the file's own word on a reading the index has not ranked: its rank, where the index ranks the gauge in that quantity, and its ice
-      const iced = row ? row.ice || (!same && f.now.ice) : f.now.ice;
+      // (T2211) with no signal `ageIndex` takes the index's ice away with its readings: the number shown is the file's, and so is what ice does to it
+      const iced = row && !row.noSignal ? row.ice || (!same && f.now.ice) : f.now.ice;
       const ownRanked = !!row && !iced && standing(f.now.percentile) !== "no-record" && standing(row.percentile) !== "no-record" && shownParameter(f.now) === shownParameter(row);
       return {
         fetchedAt: stamp(f.fetchedAt),

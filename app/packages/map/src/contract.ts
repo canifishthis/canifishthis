@@ -74,8 +74,8 @@ export interface MapRenderer {
   pressNotFishing(x: number, y: number): Promise<{ kind: NotFishingKind | null } | null>;
   /** The sections on screen (`VISIBLE_LAYERS`), as numbers, once each. */
   visible(): Promise<number[]>;
-  /** (T1296) Whether any feature of these style layers is drawn on screen now (an empty screen: false). */
-  drawn(layers: readonly string[]): Promise<boolean>;
+  /** (T1296) Whether any feature of these style layers is drawn on screen now (an empty screen: false); `box`: only in that part of it. */
+  drawn(layers: readonly string[], box?: [[number, number], [number, number]]): Promise<boolean>;
   /** The box of the given sections' features the tiles have delivered (a searched water's own shape), or null. */
   waterBox(ids: readonly number[]): Promise<Bbox | null>;
   /**

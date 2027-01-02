@@ -72,6 +72,10 @@ describe("(T625) a shared link opened by the installed app", () => {
     expect(await resolveAppLink("https://canifishthis.ca/?browse=conditions", none, NOW)).toEqual({ home: true, tab: "conditions", ...D0 });
     expect(() => parseAppLink(`https://canifishthis.ca/?browse=lakes&${at}`, NOW)).toThrow("app link: browse=lakes is not map|conditions|runs|spots|more");
     expect(() => parseAppLink("https://canifishthis.ca/?browse=conditions&gauge=08MH024", NOW)).toThrow("app link: browse=conditions is not a tab beside a gauge (a link opens one place)");
+    // (T2211) the website's own address with its Facts map or page in it
+    expect(await resolveAppLink(`https://canifishthis.ca/?browse=runs&facts=stocked`, none, NOW)).toEqual({ home: true, tab: "runs", ...D0 });
+    const facts = parseAppLink("https://canifishthis.ca/?regs=gnis:1&view=info&facts=hatch", NOW)!;
+    expect([facts.item, facts.view, facts.problems]).toEqual(["gnis:1", "info", []]);
     const beside = parseAppLink("https://canifishthis.ca/?regs=gnis:1&browse=conditions", NOW)!;
     expect([beside.item, beside.tab, beside.problems]).toEqual(["gnis:1", undefined, ["app link: browse= does nothing on a link that names a water: dropped"]]);
   });

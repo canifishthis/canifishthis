@@ -6,6 +6,9 @@
  */
 export const CLOSE_KEEPS_FOCUS: boolean = true;
 
+/** (T2211) Tab passes the field and opens nothing; typing, a click, Enter and ↓ open search. */
+export const FOCUS_OPENS: boolean = false;
+
 /**
  * A mouse click on the focused-but-closed field opens search again: the click brings no fresh focus, so the field's
  * focus never hears it (react-native-web forwards `onClick` to the input; React Native's TextInput has no click).

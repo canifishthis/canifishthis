@@ -20,7 +20,7 @@ it("the words", () => {
     park: "BC Park", parkNear: "Park nearby", trail: "Trail", back: "Back to Facts", map: "Map", satellite: "Satellite", chart: "Chart", mapLabel: "What the map shows", bigger: "Bigger map", smaller: "Close the map",
     fishOnMap: "Fish on the map", month: "Month", now: "Now", key: "Key", fishPick: "Fish", allFish: "All fish",
   });
-  expect([all(10), allKinds(13), areasWith("Steelhead"), areasWith(null), kindsNow(3), from("Jul"), mostIn("March")]).toEqual(["All 10", "All 13 fish", "Areas with steelhead", "Areas with fish", "3 kinds now", "From Jul", "Most in March"]);
+  expect([all(10), allKinds(13), areasWith("Steelhead"), areasWith(null), kindsNow(3), from("Jul"), mostIn("March")]).toEqual(["All 10", "All 13 fish", "Areas in B.C. with steelhead", "Areas in B.C. with fish", "3 kinds now", "From Jul", "Most in March"]);
 });
 
 describe("which runs are in", () => {

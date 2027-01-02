@@ -245,8 +245,8 @@ export const FORECAST_ROW_WORDS = {
   /** a headline that names no time ("Rising") reads as now: the river page's own "Expected change" stands before it */
   changeAhead: (name: string, headline: string) => FORECAST_ROW_WORDS.changeSaid(`${name}, expected change`, headline),
   changeNote: (short: boolean) => `${short ? "" : `In the next ${CHANGE_POLICY.days} days. `}To see each day, tap Flow.`,
-  /** the gauge feed itself is not here (offline): said apart from "no reading now" */
-  offline: (name: string) => `${name}: no live gauge data`,
+  /** (T2211) the gauge feed itself is not here: it is every river's readings, so no one river is named; said apart from "no reading now" */
+  offline: "Could not load the river readings",
   noForecast: "no forecast",
   /** the explicit line over days with no forecast anywhere, by quantity (Level has none in the feed, Temp none and no group) */
   noForecastFor: { discharge: "No forecast for flow", level: "No forecast for level", temperature: "No forecast for temperature" },
@@ -363,7 +363,7 @@ export function forecastRowVM(name: string, days: readonly GroupForecastDay[] | 
   const W = FORECAST_ROW_WORDS;
   const key = BAND_SHORT_ORDER.map((s) => ({ standing: s, word: bandShort(s)! }));
   if (days === null)
-    return { quantity, offline: true, sentence: W.offline(name), tiles: [], key, note: null, paleKey: null, moves: false, moveLine: false,
+    return { quantity, offline: true, sentence: W.offline, tiles: [], key, note: null, paleKey: null, moves: false, moveLine: false,
              change: null };
   if (on === "change" && quantity === "discharge") {
     const p = change?.percentile ?? null;

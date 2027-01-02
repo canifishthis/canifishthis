@@ -80,6 +80,22 @@ describe("a weak line", () => {
     expect(s.late).toBe(0);
   });
 
+  // MUTATION PIN (T2211): with nothing saved the fish turned for a minute and a half, and no press could do anything about it
+  it("(T2211) what hangs past three seconds can be sent again, and whoever waits gets the new one's answer", async () => {
+    const { s, feed } = phone(false);
+    s.line = "weak";
+    expect(feed.stuck!()).toBeNull();
+    const asked = feed.index();
+    await vi.advanceTimersByTimeAsync(SAVED_AFTER_MS - 100);
+    expect(feed.stuck!()).toBeNull();          // not yet
+    await vi.advanceTimersByTimeAsync(200);
+    const again = feed.stuck!()!;
+    s.line = "good";
+    again();
+    const got = await timed(asked);
+    expect([got.ms < 1000, got.v!.stations[ST]!.percentile, s.asked, feed.stuck!()]).toEqual([true, 0.5, ["index.json", "index.json"], null]);
+  });
+
   it("with nothing saved, the request is waited for", async () => {
     const { s, feed, answer } = phone(false);
     s.line = "weak";

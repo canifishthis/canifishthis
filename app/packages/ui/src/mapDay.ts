@@ -35,13 +35,13 @@ export function useMapDay(initial: Date | null): readonly [Date | null, (d: Date
  * come days later with no Shell to tell the change, so it is aged where it is read: the day and the Conditions horizon alike.
  */
 export function createAddressHold(): { hold(a: AddressState): void; read(): AddressState | null } {
-  let held: { readonly day: HeldDay; readonly horizon: AddressState["horizon"] } | null = null;
+  let held: { readonly day: HeldDay; readonly horizon: AddressState["horizon"]; readonly facts?: AddressState["facts"] } | null = null;
   return {
-    hold: (a) => { held = { day: heldDay(a.day), horizon: a.horizon }; },
+    hold: (a) => { held = { day: heldDay(a.day), horizon: a.horizon, ...(a.facts ? { facts: a.facts } : {}) }; },
     read: () => {
       if (held === null) return null;
       const today = wallIso(bcToday());
-      return { day: dayOf(held.day, today), horizon: horizonOf({ picked: held.horizon, on: held.day.on }, today) };
+      return { day: dayOf(held.day, today), horizon: horizonOf({ picked: held.horizon, on: held.day.on }, today), ...(held.facts ? { facts: held.facts } : {}) };
     },
   };
 }

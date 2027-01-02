@@ -4,7 +4,7 @@
  */
 import { AGE_CLOSED_WORDS, closedKey, GEAR_LEGEND, MAP_KEY, OBSTACLE_ICON_KINDS, salmonLegend, WATER_STATUS_LINE, WATER_STATUSES,
          type WaterStatus } from "@app/core";
-import { closedCueColour, gearEdgeColour, issueStripeColours, notFishingColours, regionEdgeStyle, salmonCasingColour, salmonStatusColour } from "@app/map/colours";
+import { closedCueColour, gearEdgeColour, issueStripeColours, regionEdgeStyle, salmonCasingColour, salmonStatusColour } from "@app/map/colours";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { tabsAsRail, useLayoutClass, type HeldLookStore } from "@app/ui";
@@ -12,7 +12,7 @@ import { ObstacleIcon } from "../icons";
 import { Text } from "../Text";
 import { LegendCount, LegendStrip } from "../Chrome";
 import { KeyBar, MapCard } from "./MapCard";
-import { KeyBody, landGroup, type KeyEntry } from "./KeyBody";
+import { KeyBody, landGroup, notFishingEntry, type KeyEntry } from "./KeyBody";
 import { legendColour } from "../LayersSheet";
 import { Pressable } from "../Pressable";
 import { MIN_HIT } from "../regs/hit";
@@ -77,7 +77,7 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look }: {
   const held = useHeldStep() !== null;   // (T1537) a held map has no fish switch
   const strip = col.salmonOffered && !held ? <RegsLayerStrip col={col} palette={palette} look={look} /> : null;
   if (!col.statusOk) return null;
-  const salmon = col.regsLayer === "salmon", region = regionEdgeStyle(theme), cue = closedCueColour(theme), shut = notFishingColours(theme), W = MAP_KEY.groups;
+  const salmon = col.regsLayer === "salmon", region = regionEdgeStyle(theme), cue = closedCueColour(theme), W = MAP_KEY.groups;
   const closed = closedKey(mapDay), statusWords = (s: WaterStatus) => (s === "closed" ? closed : MAP_KEY.status[s]);
   // (T377) a tap on a class shows it alone, again (or "Show all") shows all
   const cls = col.isolated, showAll = () => { if (cls != null) col.isolate(cls); };
@@ -89,11 +89,12 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look }: {
     ...salmonLegend().map((r) => ({ key: r.status, words: MAP_KEY.salmon[r.status], ...alone(r.status),
                                     mark: { ...outlined(salmonStatusColour(theme, r.status, sat)), w: 5, ...(r.status === "closed" ? { on: cue } : {}), ...(r.status === "open" && !sat && salmonCasingColour(theme) ? { edge: salmonCasingColour(theme)! } : {}) } })),
     statusRow("no_access"),   // (T937) not tappable there: no salmon class
+    notFishingEntry(theme),
     // (T759) only while the feed has a water the stripe can mark
     ...(col.issueFeed ? [{ key: "issue", words: MAP_KEY.issue, mark: { line: palette.sub, w: 6, on: issueStripeColours(theme).casing } }] : []),
   ] : [
     ...WATER_STATUSES.map((s) => ({ ...statusRow(s), ...alone(s) })),
-    { key: "off", words: MAP_KEY.notFishing, mark: { area: shut.fill, rim: shut.edge, rimDash: "4 3" } },
+    notFishingEntry(theme),
     // (T2008) only where the release says which lakes: the map draws no stripes for another. Not in Salmon, whose map has none
     ...(col.mapStatus?.index.age ? [{ key: "age", words: AGE_CLOSED_WORDS.key, mark: { area: palette.waterStatus.own, hatch: palette.waterStatus.closed, rim: palette.waterStatus.closed } }] : []),
   ];
@@ -107,7 +108,7 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look }: {
       { body: <>
         {obstacles}
         <RiverPlaceKeyRow col={col} palette={palette} />
-        {layers.effective.groups.ownership === true && <PrivateLandKeyGroup palette={palette} far={col.landFar} />}
+        {layers.effective.groups.ownership === true && <PrivateLandKeyGroup palette={palette} theme={theme} far={col.landFar} />}
         {/* (T1411) a phone's saved satellite corridors on screen */}
         <CorridorKeyGroup palette={palette} corridors={col.corridors} />
         {depthLines}

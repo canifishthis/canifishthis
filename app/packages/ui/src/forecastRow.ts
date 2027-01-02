@@ -27,7 +27,7 @@ export type ForecastRowState =
   | { readonly state: "loading" }
   | { readonly state: "failed"; readonly error: Error; /** (T2005) read the days again now */ readonly again?: () => void }
   | { readonly state: "none"; readonly line: string }
-  | { readonly state: "ready"; readonly basin: Basin; readonly vm: ForecastRowVM };
+  | { readonly state: "ready"; readonly basin: Basin; readonly vm: ForecastRowVM; /** (T2211) read the feed again now, where it is not here (`vm.offline`) */ readonly again?: () => void };
 
 export function useForecastRow(i: {
   source: WaterSource; feed: PanelFeed | undefined;
@@ -70,11 +70,11 @@ export function useForecastRow(i: {
     if (days.state === "failed" && group !== null && basin.state === "ready") return { state: "failed", error: days.error, again };
     if (group !== null && days.state === "ready" && days.value.id === group.id && days.value.quantity === quantity) {
       shown.current = { src: sourceKey(source), basin: group, quantity, from: days.value.from, days: days.value.days, change: days.value.change };
-      return { state: "ready", basin: group, vm: forecastRowVM(group.name, days.value.days, horizon, quantity, now ?? days.value.from, days.value.change) };
+      return { state: "ready", again, basin: group, vm: forecastRowVM(group.name, days.value.days, horizon, quantity, now ?? days.value.from, days.value.change) };
     }
     const held = shown.current;
     if (held && held.quantity === quantity && held.src === sourceKey(source))
-      return { state: "ready", basin: held.basin, vm: forecastRowVM(held.basin.name, held.days, horizon, quantity, now ?? held.from, held.change) };
+      return { state: "ready", again, basin: held.basin, vm: forecastRowVM(held.basin.name, held.days, horizon, quantity, now ?? held.from, held.change) };
     return { state: "loading" };
   }, [source, basin, group, days, horizon, quantity, now, again]);
 }

@@ -34,6 +34,8 @@ export interface GaugeReadingVM {
   average: number | null;
   /** the foot line: how old the reading is */
   age: string | null;
+  /** (T2211) with no signal the standing says since when, so what ice does to the number has a line of its own; else null (the standing says it) */
+  ice: string | null;
   /** no current reading: when it last reported, said plainly */
   noReading: string | null;
 }
@@ -48,14 +50,14 @@ export function gaugeReadingVM(c: Conditions | null, measured: Pick<Series, "at"
                                at: number = clockNow(), tidal = false,
                                /** (T1950) `useNoSignal`: the last reading stays, with its time, no rank and no trend */
                                noSignal: string | null = null): GaugeReadingVM {
-  const none = (last: string): GaugeReadingVM => ({ figure: null, quantity: null, standing: null, percentile: null, ranked: false, trend: null, mean: null, average: null, age: null,
+  const none = (last: string): GaugeReadingVM => ({ figure: null, quantity: null, standing: null, percentile: null, ranked: false, trend: null, mean: null, average: null, age: null, ice: null,
                                                     noReading: GAUGE_PAGE_WORDS.noReading(last) });
   if (noSignal && !(c && readingQuantityOf(c))) return { ...none(""), noReading: noSignalSentence(noSignal, at) };
   if (!c) return none("There is no live reading from this gauge.");
   const rq = readingQuantityOf(c);
   if (noSignal && rq)
     return { figure: `${figureIn(rq.figure, rq.quantity)} ${CONDITIONS_WORDS.unit[rq.quantity]}`, quantity: rq.quantity,
-             standing: noSignalSentence(noSignal, at, rq.quantity), percentile: null, ranked: false, trend: null, mean: null, average: null,
+             standing: noSignalSentence(noSignal, at, rq.quantity), percentile: null, ranked: false, trend: null, mean: null, average: null, ice: c?.ice ? ICE_LINE : null,
              age: readingAgeLine(freshness(c.fetchedAt, at), readingAt(c, rq.quantity), undefined, !!c.kept), noReading: null };
   if (!rq || !readingCurrentNow(readingAt(c, rq.quantity), at)) return none(donorLastReport(c.observedAt));
   const ranked = readingRanked(c);                // core decides what a reading is (T123); this file only switches over it
@@ -71,6 +73,7 @@ export function gaugeReadingVM(c: Conditions | null, measured: Pick<Series, "at"
     mean: measured && ranked && (tidal || c.tidal === true) ? tidalMeanLine(rq.quantity, measured) : null,
     average: measured && ranked && rq.quantity === "level" && (tidal || c.tidal === true) ? tidalMean(measured.at, measured.values) : null,
     age: readingAgeLine(freshness(c.fetchedAt, at), readingAt(c, rq.quantity), undefined, !!c.kept),
+    ice: null,
     noReading: null,
   };
 }

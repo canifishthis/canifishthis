@@ -42,7 +42,7 @@ import { BarControls, barHasControls } from "./BarControls";
 import { TOP_BAR } from "./barParts";
 
 export { TOP_BAR, BellGlyph, SyncButton, SyncGlyph } from "./barParts";
-import { clearKeepsFocus, CLOSE_KEEPS_FOCUS, closedFieldClick } from "./searchFocus";
+import { clearKeepsFocus, CLOSE_KEEPS_FOCUS, closedFieldClick, FOCUS_OPENS } from "./searchFocus";
 import { TYPE, CAPPED_SCALE } from "./type";
 import { type Palette } from "./theme";
 import { hitProps } from "./regs/hit";
@@ -123,7 +123,7 @@ export const TopBar: ForwardRefExoticComponent<TopBarProps & RefAttributes<TextI
                      value={query}
                      // typing into a focused-but-closed field opens search with what was typed (T69)
                      onChangeText={(q) => { if (!open) onOpen(); onQuery(q); }}
-                     onFocus={() => { setFocused(true); if (!open) onOpen(); }}
+                     onFocus={() => { setFocused(true); if (FOCUS_OPENS && !open) onOpen(); }}
                      onBlur={() => setFocused(false)}
                      // Escape typed IN the field is the field's on every screen: react-native-web's input stops its
                      // keys at the field, so the wide panel's window-wide Escape (`SearchSheet`) never hears it.

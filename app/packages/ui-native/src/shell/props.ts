@@ -4,7 +4,7 @@
 import type { Horizon, UpdateEvent } from "@app/core";
 import type { ItemId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
-import type { LayerStore, Locate, NumberedAsk, PairingInput, RegsStart, Route, SpotPhotos, StatusSource, SystemBack } from "@app/ui";
+import type { AddressState, FactsPlace, LayerStore, Locate, NumberedAsk, PairingInput, RegsStart, Route, SpotPhotos, StatusSource, SystemBack } from "@app/ui";
 import type { DayFlowAnswer, HydatDaily, LikeStore, Spot, VisitSpot, WeatherSource } from "@app/data/spots";
 import type { Camera, TileEndpoints } from "@app/map";
 import type { MutableRefObject } from "react";
@@ -124,7 +124,9 @@ export interface ShellProps {
   initialHorizon?: Horizon | null;
   /** (T369 D10/D11) the day and horizon on screen, told on every change: the address keeps them, and an app whose
    *  activity Android recreates reopens on them. */
-  onAddress?: (a: { day: Date | null; horizon: Horizon }) => void;
+  onAddress?: (a: AddressState) => void;
+  /** (T2211) the Facts map and the Facts page it opens on (the address's). Read once. */
+  initialFacts?: FactsPlace | null;
   /** (T1264) the browse map's camera at rest, told on every settle: the web keeps it in the address (`systemBack.web`); the phone has none. */
   onCamera?: (c: Camera) => void;
   /** (T2120) where the browse map stood when the app was last open: its start value in place of Chilliwack; the reader's location, a link and a held camera come first. */

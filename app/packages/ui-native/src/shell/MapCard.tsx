@@ -118,7 +118,7 @@ function KeyCorner({ palette, open, toggle, said }: { palette: Palette; open: bo
   );
 }
 
-export interface KeyPart { readonly colour: string; readonly word?: string; readonly flex?: number; readonly dashed?: boolean }
+export interface KeyPart { readonly colour: string; readonly word?: string; readonly flex?: number; readonly dashed?: boolean; /** (T2211) a thin edge, for a colour too near the card's */ readonly edge?: string }
 /** under this width, at its text size, a part is as wide as its words need, so that no word is broken */
 const TIGHT = 330;
 /** a letter's share of its size as these faces draw it, a little over the measured 0.46 */
@@ -152,7 +152,7 @@ export function KeyBar({ palette, parts, ends, last, open, toggle, said }: {
       </View>
       {last && (
         <View style={{ paddingVertical: SPACE.s3, paddingBottom: SPACE.s2, paddingRight: SPACE.s3, justifyContent: "center", rowGap: SPACE.s1 }}>
-          <View aria-hidden style={{ height: 10, backgroundColor: last.colour }} /><Text {...LABEL_PROPS} style={word}>{last.word}</Text>
+          <View aria-hidden style={{ height: 10, backgroundColor: last.colour, borderWidth: last.edge ? 1 : 0, borderColor: last.edge }} /><Text {...LABEL_PROPS} style={word}>{last.word}</Text>
         </View>
       )}
       <KeyCorner palette={palette} open={open} toggle={toggle} said={said} />

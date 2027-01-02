@@ -66,20 +66,23 @@ export interface ConditionsMapVM {
   readonly marks: ConditionsMarksVM | null;
   /** what the card says of the changes in view; null: none is known */
   readonly line: ChangeLine | null;
+  /** (T2211) the longest that line gets on any day: the room the card keeps for it on every day, so its day buttons never move. null: no day has one */
+  readonly room: Pick<ChangeLine, "text" | "short"> | null;
   /** only the rivers of those changes are in colour */
   readonly only: boolean;
   readonly setOnly: (on: boolean) => void;
   /** while `only`: the gauges that wear an arrow, and the sections of their rivers; null: all */
   readonly onlyGauges: ReadonlySet<string> | null;
   readonly onlySections: readonly SectionId[] | null;
-  /** how clear the water is: not known at all (no file), shown for the day, or the last day it is known for, as its chip */
-  readonly clarity: "none" | "shown" | { readonly ends: string };
+  /** how clear the water is: not known at all (no file), shown for the day, known but not shown while only some rivers are in colour, or the last day it is known for, as its chip */
+  readonly clarity: "none" | "shown" | "held" | { readonly ends: string };
   /** told where the map rests */
   readonly note: (v: MapView) => void;
 }
 
 /** what the map's line says of a river's own gauge and of its clarity (@app/map `KNOWN`) */
 const OWN_GAUGE = 1, UNCLEAR = 2;
+const NONE: readonly RiverChange[] = [];
 /** its colour on the scale; -1: not known */
 const bandOf = (percentile: number | null): number => percentile === null ? -1 : BAND_SHORT_ORDER.indexOf(standing(percentile) as (typeof BAND_SHORT_ORDER)[number]);
 
@@ -123,7 +126,7 @@ export function useConditionsMap(i: {
   // a day's clarity is told only whole, by its drops and its dashes: with no places for the drops dirty water would stand there like clear water, and
   // with no rivers' file (or no flow) to dash by, water nobody knows would
   const steps = useMemo(() => (clarity?.places ? clarityAlong(clarity.file, clarity.places, iso) : null), [clarity, iso]);
-  const covered = steps !== null, told = covered && !only && rivers !== null && now !== null;
+  const covered = steps !== null, whole = covered && rivers !== null && now !== null, told = whole && !only;
 
   const known = useMemo((): KnownVM | null => {
     if (!rivers || !now) return null;
@@ -135,10 +138,11 @@ export function useConditionsMap(i: {
   }, [rivers, now, file, told, iso]);
 
   const ahead = useMemo(() => (now ? changesAfter(now.changes, day) : []), [now, day]);
-  const [inView, setInView] = useState<readonly RiverChange[]>([]);
+  const [seenAll, setInView] = useState<readonly RiverChange[]>([]);
+  const inView = useMemo(() => seenAll.filter((c) => ahead.includes(c)), [seenAll, ahead]);
   const signs = useMemo(() => {
     if (!now) return null;
-    const { all, first } = signOrder(ahead, inView.filter((c) => ahead.includes(c)));
+    const { all, first } = signOrder(ahead, inView);
     return { only, at: all.map((c): SignVM => ({ lon: c.lon, lat: c.lat, station: c.station, dir: c.dir, band: bandOf(c.percentile), river: c.river, day: dayChip(today, c.day), first: first.has(c) })) };
   }, [now, ahead, inView, only, today]);
   // what was measured is of now: no day ahead has a water temperature
@@ -149,16 +153,21 @@ export function useConditionsMap(i: {
   const marks = useMemo((): ConditionsMarksVM | null => (signs || temps || drops ? { signs, temps, drops } : null), [signs, temps, drops]);
 
   // which of them are in the part of the map the reader sees, asked when it rests and when what covers it changes
-  const at = useRef<MapView>(i.initial), seen = useRef({ ahead, cover });
-  seen.current = { ahead, cover };
+  const at = useRef<MapView>(i.initial), changes = now?.changes ?? NONE, seen = useRef({ changes, cover });
+  seen.current = { changes, cover };
   const look = useCallback(() => {
-    const { ahead: all, cover: c } = seen.current, whole = at.current.bounds ?? startBounds(at.current, c), b = whole && uncovered(whole, c);
+    const { changes: all, cover: c } = seen.current, whole = at.current.bounds ?? startBounds(at.current, c), b = whole && uncovered(whole, c);
     const next = b ? all.filter((m) => m.lon >= b[0] && m.lon <= b[2] && m.lat >= b[1] && m.lat <= b[3]) : [];
     setInView((was) => (was.length === next.length && was.every((m, k) => m === next[k]) ? was : next));
   }, []);
-  useEffect(look, [look, ahead, cover.top, cover.bottom, cover.width, cover.height]);
+  useEffect(look, [look, changes, cover.top, cover.bottom, cover.width, cover.height]);
   const note = useCallback((v: MapView) => { at.current = v; look(); }, [look]);
   const line = useMemo(() => bigChangeLine(inView, (d) => dayChip(today, d)), [inView, today]);
+  const room = useMemo(() => {
+    const all = ROW_HORIZONS.flatMap((day) => bigChangeLine(changesAfter(seenAll, day as number), (d) => dayChip(today, d)) ?? []);
+    const long = (of: "text" | "short") => all.reduce((a, l) => (l[of].length > a.length ? l[of] : a), "");
+    return all.length ? { text: long("text"), short: long("short") } : null;
+  }, [seenAll, today]);
   // with none in view there is no button to put the colours back with, so they come back by themselves
   const none = line === null;
   useEffect(() => { if (none) setOnly(false); }, [none]);
@@ -167,6 +176,6 @@ export function useConditionsMap(i: {
   const onlySections = useMemo(() => (onlyGauges && rivers ? [...new Set([...onlyGauges].flatMap((s) => rivers.sectionsOf(s as StationId)))] as unknown as SectionId[] : null), [onlyGauges, rivers]);
   const lastDay = file?.days.at(-1);
   const ends = lastDay === undefined || covered || !clarity?.places ? null : ROW_HORIZONS.find((d) => wallIso(shiftDay(today, d as number)) === lastDay) ?? null;
-  const clarityNow = useMemo((): ConditionsMapVM["clarity"] => (told ? "shown" : covered ? "none" : ends !== null ? { ends: dayChip(today, ends as number) } : "none"), [told, covered, ends, today]);
-  return { known, marks, line, only, setOnly, onlyGauges, onlySections, clarity: clarityNow, note };
+  const clarityNow = useMemo((): ConditionsMapVM["clarity"] => (told ? "shown" : whole ? "held" : covered ? "none" : ends !== null ? { ends: dayChip(today, ends as number) } : "none"), [told, whole, covered, ends, today]);
+  return { known, marks, line, room, only, setOnly, onlyGauges, onlySections, clarity: clarityNow, note };
 }

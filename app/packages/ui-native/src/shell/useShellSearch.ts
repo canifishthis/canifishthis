@@ -149,13 +149,11 @@ export function useShellSearch({ source, nav, recentStore, map, feed }: {
       if (g && arrivals.current === n) setArrive({ key: `gauge:${station}:${n}`, bbox: boxOfSpot({ lat: g.lat, lon: g.lon, zoom: GAUGE_START_ZOOM }), refine: false });
     }, reportFailure);
   };
-  /** (T2196) A gauge picked from the results: its page, and Back comes to the map at it. */
+  /** (T2196) A gauge picked from the results: its page over the search, and Back returns to the list (T2211). */
   const openGaugeFound = (station: StationId) => {
     recents.push(searchMemory.q);
-    landOnGauge(station);
-    go({ type: "tab", tab: "conditions" });   // Back from a gauge is the map of gauges, whatever map the search was over
-    go(openGauge(station));
-    setSearchMemory(NO_SEARCH);
+    Keyboard.dismiss();
+    go(openGauge(station, { found: true }));
   };
   /** One step of search (`searchStep`): a pick lowers the sheet to half, so the keyboard goes with it. */
   const searchAct = (a: SearchAction) => {

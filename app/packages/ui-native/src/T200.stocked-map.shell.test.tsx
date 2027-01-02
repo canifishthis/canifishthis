@@ -130,13 +130,13 @@ describe("(T200) the Stocked segment of the Facts map", () => {
     act(() => { fireEvent.click(screen.getByTestId("map-key-chip")); });
     // far out the key explains the numbers alone; close up the badges alone
     act(() => { fireEvent.click(screen.getByRole("button", { name: "zoom out" })); });
-    expect(key()).toBe("3Number of lakes stocked with fish of catchable size in the last 12 months. Tap to zoom in.Zoom in to see all stocked lakes.");
+    expect(key()).toBe("3Number of lakes stocked with fish of catchable size in the last 12 months. Tap to zoom in.Zoom in to see all stocked lakes.Not fishable");
     act(() => { fireEvent.click(screen.getByRole("button", { name: "zoom in" })); });
     // (T2125) the big mark and the small squares, then the colours
-    expect(key()).toBe(`Last stocked:Last 4 months4–12 months ago1–3 years ago3–10 years ago${SIZE}Catchable size, last 12 monthsSmaller or older fish?Most likely this lake, not confirmed`);
+    expect(key()).toBe(`Last stocked:Last 4 months4–12 months ago1–3 years ago3–10 years ago${SIZE}Catchable size, last 12 monthsSmaller or older fish?Most likely this lake, not confirmedNot fishable`);
     act(() => { fireEvent.click(screen.getByRole("button", { name: "zoom close" })); });
     expect(key()).toBe("Last stocked:Last 4 months4–12 months ago1–3 years ago3–10 years ago" + SIZE + "Catchable size when stockedSmall when stocked"
-      + "Very small when stocked?Most likely this lake, not confirmed");
+      + "Very small when stocked?Most likely this lake, not confirmedNot fishable");
     act(() => { fireEvent.click(screen.getByRole("radio", { name: "Runs: when fish come in from the sea" })); });
     await waitFor(() => expect([text("map-modes"), text("map-stocked")]).toEqual(["runs runs", "null"]));
   });

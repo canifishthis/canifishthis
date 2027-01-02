@@ -40,7 +40,7 @@ import { Icon } from "./icons";
 import Svg, { Circle, Path } from "react-native-svg";
 import { Credits } from "./Credits";
 import { LoadingState } from "./LoadingState";
-import { OfflineWait } from "./regs/NetWaiting";
+import { OfflineWait, StillLoading } from "./regs/NetWaiting";
 import { usePaneReady } from "./shell/paneReveal";
 import { DonorPanel, donorTone, rampAt, WIDE_PANEL } from "./DonorPanel";
 import { Fold } from "./Fold";
@@ -271,7 +271,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
       // (T1568) the head's blocks (place, parts line, access tags) show from the first frame, as they did when pinned
       <View style={{ paddingTop: SPACE.s3, gap: SPACE.s4 }}>
         {lead}
-        <LoadingState palette={palette} size={110} label={W.readingWater} style={{ paddingVertical: 48, alignItems: "center" }} />
+        <LoadingState palette={palette} size={110} label={W.readingWater} style={{ paddingVertical: 48, alignItems: "center" }}><StillLoading palette={palette} feed={feed} /></LoadingState>
         <OfflineWait palette={palette} />
       </View>
     );
@@ -343,8 +343,8 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
           )}
           {/* (T2144) a tidal gauge is ranked by a whole day's average, not by the figure above */}
           {mean && rank !== null && <Text testID="reading-mean" style={{ ...TYPE.body, color: palette.ink }}>{mean.line}</Text>}
-          {/* (T1845) in ice water the rank is left out: the ice line says why */}
-          {reading.ice && !readingRanked(reading) ? null : <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
+          {/* (T1845) in ice water the rank is left out: the ice line says why; (T2211) not what the app can't tell now */}
+          {reading.ice && !readingRanked(reading) && !reading.notNow ? null : <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
             {rank !== null && theme ? (
               <View testID="reading-dot" style={{ width: 10, height: 10, borderRadius: round(10),
                                                   backgroundColor: rampAt(flowRampStops(theme), rank) }} />

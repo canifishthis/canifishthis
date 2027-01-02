@@ -13,7 +13,7 @@ import { now as clockNow } from "@app/core";
 import type { MapRenderer } from "../contract";
 import type { NativeLookTracker } from "./lookTracker";
 import type { MapProps } from "../map-props";
-import { DEPTH_FINE_LAYERS, visibleSections } from "../sections";
+import { CLOSED_LAND_LAYERS, DEPTH_FINE_LAYERS, visibleSections } from "../sections";
 import { COPY_LINE } from "../water-copy";
 import { notWholeBecause } from "./wholeWhy";
 import { camProbe } from "./camProbe";
@@ -25,7 +25,7 @@ import { panProbe } from "./panProbe";
 /** (T876) After the labels come back with no frame drawn for it, how long until the last full frame counts as whole. */
 const RELEASE_WHOLE_MS = 400;
 
-export function useDrawn(live: Live, p: Pick<MapProps, "highlight" | "fit" | "onDrawn" | "onVisible" | "onDepthFine"> & {
+export function useDrawn(live: Live, p: Pick<MapProps, "highlight" | "fit" | "onDrawn" | "onVisible" | "onDepthFine" | "onClosedLand" | "closedLandBand"> & {
   map: MapRefs["map"];
   renderer: MapRenderer;
   hold: ReturnType<typeof holdStore>;
@@ -36,15 +36,18 @@ export function useDrawn(live: Live, p: Pick<MapProps, "highlight" | "fit" | "on
   setDrawn: Dispatch<SetStateAction<boolean>>;
   report: (e: unknown) => void;
 }) {
-  const { highlight, fit, onDrawn, onVisible, onDepthFine, map: mapRef, renderer, hold, looks, sayLook, litText, litWritten, gen,
+  const { highlight, fit, onDrawn, onVisible, onDepthFine, onClosedLand, closedLandBand, map: mapRef, renderer, hold, looks, sayLook, litText, litWritten, gen,
           styled, setDrawn, report } = p;
   /** The visible set last reported. */
   const lastSeen = useRef("");
   /** (T1296) whether a very shallow lake's bands were drawn, last said (`onDepthFine`); null: not said to this listener */
   const lastFine = useRef<boolean | null>(null);
+  /** (T2211) the same for land of "No entry or no fishing" (`onClosedLand`), and the part of the map's height it is asked in */
+  const lastClosed = useRef<boolean | null>(null), band = useRef(closedLandBand);
+  band.current = closedLandBand;
   const reportVisible = useCallback(async () => {
-    const { onVisible: seenTo, onDepthFine: fineTo } = live.cb.current;
-    if ((!seenTo && !fineTo) || !live.rendered.current || !live.stale.current) return;
+    const { onVisible: seenTo, onDepthFine: fineTo, onClosedLand: closedTo } = live.cb.current;
+    if ((!seenTo && !fineTo && !closedTo) || !live.rendered.current || !live.stale.current) return;
     live.stale.current = false;
     if (seenTo) {
       try {
@@ -64,13 +67,20 @@ export function useDrawn(live: Live, p: Pick<MapProps, "highlight" | "fit" | "on
         if (fineNow === fineTo && drawn !== lastFine.current) { lastFine.current = drawn; fineNow(drawn); }
       } catch (e) { report(e); }
     }
+    if (closedTo) {
+      try {
+        const b = band.current, drawn = await renderer.drawn(CLOSED_LAND_LAYERS, b && [[0, b.top], [live.size.current.width, b.top + b.height]]);
+        const closedNow = live.cb.current.onClosedLand;
+        if (closedNow === closedTo && drawn !== lastClosed.current) { lastClosed.current = drawn; closedNow(drawn); }
+      } catch (e) { report(e); }
+    }
   }, [report, renderer]);
   // asked again as soon as someone (new) listens: a settled map does not draw again by itself (a tab switch). (T826) BY
   // WHO LISTENS, not only whether anyone does: the Map tab zoomed in listens too (its read-ahead), so a switch to the
   // Conditions tab handed the legend's listener a map whose set it had "already said" — the bar under the Conditions map
   // had no marks and no count until a pan (iPhone, owner 2026-11-16). Both listeners are stable callbacks.
-  useEffect(() => { lastSeen.current = ""; lastFine.current = null; live.stale.current = true; void reportVisible(); },
-            [onVisible, onDepthFine, reportVisible]);
+  useEffect(() => { lastSeen.current = ""; lastFine.current = null; lastClosed.current = null; live.stale.current = true; void reportVisible(); },
+            [onVisible, onDepthFine, onClosedLand, closedLandBand?.top, closedLandBand?.height, reportVisible]);
   /**
    * (T348, problem report 98935871: "the number of reaches coloured doesn't change when zoom or scroll changes") A
    * settle over tiles the map already holds need not render "fully" again, so nothing asked and the legend's count and

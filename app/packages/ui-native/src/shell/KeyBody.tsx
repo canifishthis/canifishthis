@@ -3,7 +3,7 @@
  * with a river or an area on it, all the same size, and its words.
  */
 import { KEY_ISOLATE_WORDS, MAP_KEY } from "@app/core";
-import { landKeyColours, type LandKind } from "@app/map/colours";
+import { landKeyColours, notFishingColours, type LandKind } from "@app/map/colours";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import { MAP_PIECE, MapPiece, type MapPieceMark } from "../icons";
@@ -25,7 +25,8 @@ function Sample({ mark, theme }: { mark: KeyMark; theme: string }) {
     : <MapPiece mark={mark} ground={ground} />;
 }
 
-function Entry({ r, palette, theme }: { r: KeyEntry; palette: Palette; theme: string }) {
+/** one mark and its words */
+export function KeyRow({ r, palette, theme }: { r: KeyEntry; palette: Palette; theme: string }) {
   const style = { flexDirection: "row", alignItems: "center", columnGap: SPACE.s3, minHeight: r.press ? MIN_HIT : 36, paddingVertical: SPACE.s1, opacity: r.off ? 0.4 : 1 } as const;
   const body = <><Sample mark={r.mark} theme={theme} /><Text style={{ ...(r.on ? TYPE.bodyStrong : TYPE.body), color: palette.ink, flexGrow: 1, flexShrink: 1 }}>{r.words}</Text></>;
   return r.press ? <Pressable testID="legend-entry" accessibilityRole="button" aria-pressed={!!r.on} accessibilityLabel={KEY_ISOLATE_WORDS.entry(r.words, !!r.on)} onPress={r.press} {...hitProps({ w: 200, h: MIN_HIT })} style={style}>{body}</Pressable>
@@ -38,7 +39,7 @@ export function KeyBody({ groups, palette, theme }: { groups: readonly (KeyGroup
       {groups.filter((g) => g !== null).map((g, i) => (
         <View key={i} style={{ paddingHorizontal: SPACE.s3, paddingVertical: SPACE.s2, rowGap: g.body ? SPACE.s1 : 0, borderTopWidth: i && g.title ? 1 : 0, borderTopColor: palette.line }}>
           {g.title && <Text accessibilityRole="header" style={{ ...TYPE.metaBold, color: palette.sub, paddingVertical: SPACE.s1 }}>{g.title}</Text>}
-          {g.rows?.map((r) => <Entry key={r.key} r={r} palette={palette} theme={theme} />)}
+          {g.rows?.map((r) => <KeyRow key={r.key} r={r} palette={palette} theme={theme} />)}
           {g.body}
           {g.note && <Text style={{ ...TYPE.meta, color: palette.sub, paddingVertical: SPACE.s1 }}>{g.note}</Text>}
         </View>
@@ -47,10 +48,26 @@ export function KeyBody({ groups, palette, theme }: { groups: readonly (KeyGroup
   );
 }
 
+/** (T2211) water nobody may fish (a lagoon, a pond of a mine), on every map: the grey with the dashed edge */
+export function notFishingEntry(theme: string): KeyEntry {
+  const shut = notFishingColours(theme);
+  return { key: "off", words: MAP_KEY.notFishing, mark: { area: shut.fill, rim: shut.edge, rimDash: "4 3" } };
+}
+
 /** the land's four areas, the same on every map */
 export function landGroup(theme: string): KeyGroup {
   const c = landKeyColours(theme);
   return { title: MAP_KEY.landTitle, rows: (Object.keys(MAP_KEY.land) as LandKind[]).map((k) => ({
     key: k, words: MAP_KEY.land[k],
     mark: c[k].hatch === "none" ? { area: c[k].colour, soft: c[k].opacity, rim: c[k].edge } : { area: c[k].ground, hatch: c[k].colour, cross: c[k].hatch === "double", rim: c[k].edge } })) };
+}
+
+/** (T2211) the red hatching and its word, for a river's own small map, which has no Key: shown while the map draws such land (`MapProps.onClosedLand`) */
+export function ClosedLandKey({ palette, theme }: { palette: Palette; theme: string }) {
+  const r = landGroup(theme).rows!.find((x) => x.key === "closed")!;
+  return (
+    <View testID="closed-land-key" style={{ flexDirection: "row", alignItems: "center", columnGap: SPACE.s2 }}>
+      <Sample mark={r.mark} theme={theme} /><Text style={{ ...TYPE.metaSemi, color: palette.ink, flexShrink: 1 }}>{r.words}</Text>
+    </View>
+  );
 }

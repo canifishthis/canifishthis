@@ -15,8 +15,12 @@ export interface KeptFeedSource<T> { kept(): T | null; latest(): Promise<T | nul
   subscribe?(listener: () => void): () => void; looks?(): number }
 const never = () => () => {};
 
+export interface KeptFeed<T> { readonly feed: T | null; readonly loading: boolean;
+  /** (T2211) there is no copy and the file was lost on the way: said until one is in, also while it is asked again */
+  readonly lost: boolean; readonly again: () => void }
+
 /** `wanted`: a page that shows it is in front. `epoch`: a sync found something new, so it is asked again. `key`: the file's name. */
-export function useKeptFeed<T>(i: { source: KeptFeedSource<T> | null; wanted: boolean; key: string; epoch?: number }): { readonly feed: T | null; readonly loading: boolean } {
+export function useKeptFeed<T>(i: { source: KeptFeedSource<T> | null; wanted: boolean; key: string; epoch?: number }): KeptFeed<T> {
   const [asked, setAsked] = useState(false);
   if (i.wanted && i.source && !asked) setAsked(true);
   const looks = useSyncExternalStore(i.source?.subscribe ?? never, () => i.source?.looks?.() ?? 0, () => 0);
@@ -25,7 +29,7 @@ export function useKeptFeed<T>(i: { source: KeptFeedSource<T> | null; wanted: bo
   // (a look is no plain refresh: the copy the check left is drawn while the server is asked)
   const got = useAsync(async () => { const feed = await i.source!.latest(); return { feed, lost: i.source!.lost() }; },
                        `${i.key}:${i.epoch ?? 0}:${looks}:${ask.n}`, asked && !!i.source, `${i.key}:${looks}`);
-  useRetried(ask, got.state === "ready" && got.value.lost ? "failed" : got.state);
+  const missing = useRetried(ask, got.state === "ready" && got.value.lost ? "failed" : got.state);
   const feed = got.state === "ready" ? got.value.feed : kept;
   const [late, setLate] = useState(false);
   const waiting = asked && feed === null && got.state === "loading";
@@ -34,6 +38,6 @@ export function useKeptFeed<T>(i: { source: KeptFeedSource<T> | null; wanted: bo
     const t = setTimeout(() => setLate(true), KEPT_FEED_WAIT_MS);
     return () => clearTimeout(t);
   }, [waiting]);
-  const loading = waiting && !late;
-  return useMemo(() => ({ feed, loading }), [feed, loading]);
+  const lost = missing && feed === null, loading = waiting && !late && !lost, { again } = ask;
+  return useMemo(() => ({ feed, loading, lost, again }), [feed, loading, lost, again]);
 }

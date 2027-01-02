@@ -362,10 +362,12 @@ export const DRAWN_LINE = { strokeWidth: 1.8, strokeLinecap: "round", strokeLine
 export type MapPieceMark =
   | { readonly line: string; readonly w?: number; readonly dash?: string; /** dashes of this colour down it */ readonly on?: string; /** a line along both its sides */ readonly edge?: string; readonly edgeDash?: string;
       /** (T940) a thin outline on it, for a colour too pale for the ground */ readonly outline?: string }
-  | { readonly area: string; readonly soft?: number; readonly rim?: string; readonly rimDash?: string; readonly hatch?: string; readonly cross?: boolean };
+  | { readonly area: string; readonly soft?: number; readonly rim?: string; readonly rimDash?: string; readonly hatch?: string; readonly cross?: boolean;
+      /** (T2211) the thin lines round its lots (private land) */ readonly lots?: { readonly width: number; readonly opacity: number } };
 
 export const MAP_PIECE = { w: 44, h: 28 } as const;
-const { w: PW, h: PH } = MAP_PIECE, PIECE_RIVER = `M-4 ${PH - 6} C8 ${PH - 3} 12 8 22 ${PH / 2} S36 ${PH - 4} ${PW + 4} 5`, HATCH_STEP = 8;
+const { w: PW, h: PH } = MAP_PIECE, PIECE_RIVER = `M-4 ${PH - 6} C8 ${PH - 3} 12 8 22 ${PH / 2} S36 ${PH - 4} ${PW + 4} 5`, HATCH_STEP = 8,
+  PIECE_LOTS = `M0 9 L${PW} 6 M0 20 L${PW} 18 M12 0 L13 8 M26 0 L27 7 M9 9 L11 19 M21 8 L22 19 M34 7 L35 18 M16 19 L17 ${PH} M30 19 L31 ${PH}`;
 const pieceHatch = (turn: 1 | -1, colour: string) => Array.from({ length: 14 }, (_, i) => {
   const x = -PH + i * HATCH_STEP;
   return <Path key={`${turn}${i}`} d={turn > 0 ? `M${x} ${PH} L${x + PH} 0` : `M${x} 0 L${x + PH} ${PH}`} stroke={colour} strokeWidth={1.8} />;
@@ -380,6 +382,7 @@ export function MapPiece({ mark, ground }: { mark: MapPieceMark; ground: string 
         {"area" in mark ? <>
           <Rect x={0} y={0} width={PW} height={PH} fill={mark.area} fillOpacity={mark.soft ?? 1} />
           {mark.hatch && pieceHatch(1, mark.hatch)}{mark.hatch && mark.cross && pieceHatch(-1, mark.hatch)}
+          {mark.lots && <Path testID="legend-lots" d={PIECE_LOTS} fill="none" stroke={mark.area} strokeWidth={mark.lots.width} strokeOpacity={mark.lots.opacity} />}
           {mark.rim && <Rect x={1} y={1} width={PW - 2} height={PH - 2} fill="none" stroke={mark.rim} strokeWidth={2} strokeDasharray={mark.rimDash} />}
         </> : <>
           {mark.edge && <Path d={PIECE_RIVER} fill="none" stroke={mark.edge} strokeWidth={width + 5} strokeDasharray={mark.edgeDash} />}
