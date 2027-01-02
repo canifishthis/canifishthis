@@ -6,7 +6,7 @@
  * Gates that throw (the release fails): a water the app would answer differently (verify.ts), JSON-LD that says what the page
  * does not, a duplicate title or description, a water no hub links to, a page count that differs from the sitemap's.
  */
-import { regionPageName } from "@app/core";
+import { NEARBY_WORDS, regionPageName, regionPath, REGIONS_PATH } from "@app/core";
 import { createHash } from "node:crypto";
 import type { RegsStore } from "@app/data/regs";
 import { fitQuery, HOME, reduce, routeSearch, slugShard, SLUG_SHARDS } from "@app/ui";
@@ -27,7 +27,7 @@ import { gaugeFindScript, gaugeWordsProblems, searchGauges, chartInputsOf, chart
 import type { StationClim } from "@app/data";
 
 export interface PageRec {
-  readonly path: string; readonly kind: "water" | "region" | "letter" | "topic" | "changes" | "about" | "privacy" | "licences" | "gauge" | "gauges";
+  readonly path: string; readonly kind: "water" | "region" | "letter" | "topic" | "changes" | "about" | "privacy" | "licences" | "gauge" | "gauges" | "regions";
   /** the page; "" for a water page the build wrote out itself (T279: compressed, by a render thread; 19,000 panes are not held) */
   readonly html: string; readonly hash: string;
   readonly title: string; readonly description: string; readonly size: PageSize;
@@ -105,9 +105,9 @@ export interface BuildOpts {
   readonly listSplitAt?: number;
   /**
    * (T269) THE WATER PAGE: the app's own document with the water's regs pane prerendered in it (build.ts over pane.tsx and
-   * prerender.ts), given the page's head tags. There is no other water page.
+   * prerender.ts), given the page's head tags and (T1152) every page's slug by its water, for the box of nearby waters. There is no other water page.
    */
-  readonly waterPage: (m: WaterModel, head: string, file: string) => Promise<WaterMade>;
+  readonly waterPage: (m: WaterModel, head: string, file: string, slugs: ReadonlyMap<string, string>) => Promise<WaterMade>;
   /** (T1643) called for each water as it is read: its pane can be drawn now, before its page's head is known (panePool.ts `draw`) */
   readonly drawAhead?: (id: string) => void;
   /** (T1643) the caller's own checks that need no water page, asked before the pages are waited for: [] = none failed */
@@ -230,7 +230,6 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
   const regionMemo = new Map<number, WaterModel[]>();
   const inRegion = (r: number) => { let l = regionMemo.get(r); if (!l) regionMemo.set(r, l = models.filter((m) => m.regions.includes(r)).sort(byName)); return l; };
   const cssHref = `/assets/site.${sha(CSS, 10)}.css`;
-  const regionPath = (r: number) => `/region/${r}`;
   const waterPath = (m: WaterModel) => `/water/${slugOf(m.id)}`;
   // (T1837) a moved address opens its water's page, or that water's region once the water has none; never a page of the site
   const live = new Map(models.map((m) => [m.id, slugOf(m.id)])), liveSlugs = new Set(live.values());
@@ -314,7 +313,7 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
     waterRules.set(m.id, rulesSha(await rulesKey(store, m.ord)));
     const head = headOf({ title, description, path, jsonld: waterLd(m, path, title, site, was), image: `/share/${slugOf(m.id)}.png` }, site);
     // (T279) asked at once, all of them: the build's render threads take them in parallel; kept in order below
-    const page = o.waterPage(m, head, outFile(path));
+    const page = o.waterPage(m, head, outFile(path), live);
     page.catch(() => {});   // said by `waterPages`, below
     made.push({ path, hash, title, description, page });
     // (T406) the card's source: build.ts draws it as `share/<slug>.png` (share.ts) and ships the PNG only
@@ -390,6 +389,18 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
       unique(titles, lt, lp); unique(descriptions, ld, lp);
       add("letter", lp, shellOf(lp, lt, ld, lb, pageLd(site, lp, lt, asOf, [["Home", "/"], [name, path], [l === "0" ? "Other" : l, lp]])));
     }
+  }
+
+  // (T1152, owner 2027-01-01) every region on one plain page: where the app's first-visit notice links ("Waters by region")
+  if (regions.length) {
+    const path = REGIONS_PATH, h1 = NEARBY_WORDS.regions, title = branded(`${h1}, B.C.`, site);
+    const body = `<nav class="crumbs"><a href="/">Home</a> › ${esc(h1)}</nav><h1>${esc(h1)}</h1>` +
+      `<ul>${regions.map((r) => `<li><a href="${regionPath(r)}">${esc(regionPageName(r))}</a> (${inRegion(r).length})</li>`).join("")}</ul>` +
+      `<div class="legal" data-nosnippet><p>${built()} This is not a legal document. Check the official B.C. Synopsis before you fish.</p></div>`;
+    const description = clip(`The rivers and lakes of B.C. in ${regions.length} fishing regions, with the full rules for each water in plain words.`);
+    unique(titles, title, path); unique(descriptions, description, path);
+    // no second list of the regions under this one
+    add("regions", path, shellOf(path, title, description, body, pageLd(site, path, title, asOf, [["Home", "/"], [h1, path]]), undefined, false));
   }
 
   const noList = regions.flatMap((r) => TOPICS.filter((t) => !topicWaters(r, t.key).length).map((t) => `${regionPath(r)}/${t.key}`));

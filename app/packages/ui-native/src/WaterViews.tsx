@@ -55,6 +55,7 @@ import { Text } from "./Text";
 import { TYPE } from "./type";
 import type { FishImages } from "./regs/types";
 import type { MapColouring } from "./shell/useMapColouring";
+import { useKeptTab } from "./keptTab";
 import { LoadingState } from "./LoadingState";
 import { ErrorState } from "./ErrorState";
 import { Again, LoadFailed } from "./LoadFailed";
@@ -127,6 +128,7 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
   const held = useRef<{ item: ItemId | null; value: readonly (readonly Parameter[])[] } | null>(null);
   if (measures.state === "ready") held.current = { item, value: measures.value };
   const measured = measures.state === "ready" ? measures.value : held.current?.item === item ? held.current.value : null;
+  const units = useUnits();
   const start = conditionsOpening(measured, opening ?? "discharge");
   const pickAt = `${item ?? ""}|${section ?? ""}`;
   if (pick && section !== null && pick.at !== pickAt) setPick(null);
@@ -179,6 +181,7 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
     stamp("parts", mapRead.settled);
   }
 
+  const came = useKeptTab("conditions", item, palette, units, { reach: { section, asked: part != null || tapSid != null } });   // (T1152) on the website, what this page came with, until the app's own is read
   // where on the water, and what land: the head of the page, the app's and the one built ahead
   const head = (<>
     {where.place && <Place place={where.place} palette={palette} coach={null} />}
@@ -190,8 +193,8 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
       {section === null ? (
         failed ? <WaterInset style={{ paddingTop: SPACE.s4 }}><LoadFailed error={failed} what={NET_WORDS.part.water} palette={palette} onRetry={onRetry} /></WaterInset>
         : waiting && (<>
-          <LoadingState palette={palette} size={110} label={WATER_SCREEN_WORDS.loading}
-                        style={{ flex: 1, alignItems: "center", justifyContent: "center" }} />
+          {came ?? <LoadingState palette={palette} size={110} label={WATER_SCREEN_WORDS.loading}
+                        style={{ flex: 1, alignItems: "center", justifyContent: "center" }} />}
           <OfflineWait palette={palette} />
         </>)
       ) : (
@@ -201,7 +204,7 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
               and the access tags scroll with the page, so the chart's own band and the reading are never under a tall head
               (this supersedes T1358's pinned tags on this view; Rules keeps its own) */}
           {/* (T2196) a web page built ahead says only what stays true (`LastingConditions`) */}
-          {isPrerendering() ? <LastingConditions source={source} section={section} here={here} lead={head} palette={palette} /> : <ConditionsPanel source={source} lead={head} section={section} palette={palette}
+          {isPrerendering() ? <LastingConditions source={source} section={section} here={here} lead={head} palette={palette} /> : <ConditionsPanel source={source} lead={head} came={came} section={section} palette={palette}
                            tiles={tiles} theme={theme} feed={feed}
                            parameter={parameter} onParameter={setOwn} gauge={gauge ?? null} onGauge={onGauge} onGaugePage={onGaugePage} clarity={clarity} from={here}
                            credits={credits} regsDay={regsDay} waterLine={item !== null && boxRead.state === "loading" ? undefined : line} lineBox={box} waterBox={here ? null : box}
@@ -351,6 +354,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   const answers = useMemo(() => infoTiles({ kind: waterKind, areaHa, facts }, units), [waterKind, areaHa, facts, units]);
   const fish = useMemo(() => fishSeen(facts?.species, facts?.reach ?? null, infoNoun(waterKind, facts?.stream ?? null)), [facts, waterKind]);
   const more = useMemo(() => moreAbout({ kind: waterKind, areaHa, facts }, units), [waterKind, areaHa, facts, units]);
+  const came = useKeptTab("info", item, palette, useUnits(), { side: desk?.side });
   const today = useBcToday(), hatchDay = { month: today.getMonth() + 1, day: today.getDate() };
   // (T200) and so is its stocking: listed, and alerted, by the whole lake
   const stocked = useMemo(() => stockingOf(stocking?.feed ?? null, wholeItem, today, units), [stocking?.feed, wholeItem, today, units]);
@@ -527,7 +531,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
                           alert={wholeItem && wholeName && stocking?.feed ? { item: wholeItem, name: wholeName, feed: stocking.feed } : null} /> });
     // (T2172) what hatches through the year
     const hatches = hatchesRead.state === "ready" ? hatchesRead.value ?? null : null;
-    if (hatches) topics.push({ key: "hatch", title: HATCH_WORDS.title, said: hatchCard(hatches, hatchDay).label, card: <HatchFace hatches={hatches} today={today} palette={palette} />,
+    if (hatches) topics.push({ key: "hatch", title: HATCH_WORDS.title, said: isPrerendering() ? undefined : hatchCard(hatches, hatchDay).label, card: <HatchFace hatches={hatches} today={today} palette={palette} />,
       body: <HatchBody hatches={hatches} day={hatchDay} palette={palette} /> });
     if (fish) topics.push({ key: "fish", title: F.fish, aside: fish.lastSeen, body: null,
       card: <FishHere fish={fish} fishImages={fishImages} palette={palette} source={source} item={item} section={section} part={part} loader={loader} /> });
@@ -591,12 +595,14 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
     </View>
   );
   if (mapOnly) return pinMap ? <View testID="desk-facts-map" style={{ flex: 1 }}>{pinMap}</View> : null;
+  // (T1152) on the website, the tab this page came with, until this one has read its facts and knows its map (`held`: it draws no card before)
+  const kept = !failed && (waiting || held || factsRead.state === "loading") ? came : null;
   return (
     <WaterFrame palette={palette} face="info" name={name} title={chipped ? undefined : <WaterTitle name={name} palette={palette} />}>
       {/* (T1506) as every layer over the window onto the browse map, it lets the map's touches through */}
-      <View ref={under} collapsable={false} pointerEvents={windowed ? "box-none" : undefined} style={{ flex: 1 }} accessibilityElementsHidden={covered} importantForAccessibility={covered ? "no-hide-descendants" : "auto"}>
+      {kept ? <>{kept}<OfflineWait palette={palette} /></> : <View ref={under} collapsable={false} pointerEvents={windowed ? "box-none" : undefined} style={{ flex: 1 }} accessibilityElementsHidden={covered} importantForAccessibility={covered ? "no-hide-descendants" : "auto"}>
         {bodySwipe && !round ? <ViewSwipe swipe={bodySwipe} testId="view-swipe-info">{page}</ViewSwipe> : page}
-      </View>
+      </View>}
       {opened && <TopicPage topic={opened} palette={palette} onBack={() => setTopicFor(null)} />}
     </WaterFrame>
   );

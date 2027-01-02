@@ -12,6 +12,7 @@
  *   document   the app's own index.html (the web export's: its script, its reset) with the page's head and the pane in it.
  */
 import type { LayoutClass } from "@app/ui";
+import { FACTS_YEAR_WORDS } from "@app/core";
 import { regionOfTile } from "@app/data/release";
 import { withIconLinks } from "../web-icons.mjs";
 import { DAYS_CSS, DAYS_SCRIPT } from "./daysScript";
@@ -137,6 +138,14 @@ export function linkHeader(html: string, item: string): string {
   return asLink(asLink(html, "water-back", mapHref(item)), "water-close", mapHref(item));
 }
 
+/** (T1152) The box of nearby waters as links to their own pages, for a search engine and a reader before the app runs; a water with no page stays words. */
+export function linkNearby(html: string, slugOf: (item: string) => string | null): string {
+  const items = new Set([...html.matchAll(/data-testid="nearby-([a-z]+:-?[^"]+)"/g)].map((m) => m[1]!));
+  let out = html;
+  for (const i of items) { const slug = slugOf(i); if (slug) out = asLink(out, `nearby-${i}`, `/water/${slug}`); }
+  return out;
+}
+
 export const LAYOUTS: readonly LayoutClass[] = ["phone", "tablet", "desktop"];
 
 /**
@@ -151,7 +160,33 @@ export const LAYOUTS: readonly LayoutClass[] = ["phone", "tablet", "desktop"];
  * off, which paints no element for the first time and is not a layout shift. Not `visibility:hidden` / `opacity:0`: an
  * element first painted when it is shown counts then, at full size (measured, T405).
  */
-export const PRERENDER_CSS = "#prerender{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;z-index:1;background:var(--cift-bg)}" +
+/** (T1152) The first words of a kept Facts tab that hold on one day only (core `FACTS_YEAR_WORDS`: a tag, how long ago); null: none. */
+export function dayWord(html: string): string | null {
+  const { now, inNow, coming, today, yesterday, next } = FACTS_YEAR_WORDS, tags: readonly string[] = [now, inNow, coming, today, yesterday, next];
+  return html.split(/<[^>]*>/).map((t) => t.trim()).find((t) => tags.includes(t) || /\b\d+ (?:days|weeks|months|years) ago\b/.test(t)) ?? null;
+}
+
+/** the tabs a page keeps, each after its mark, on the way from the renderer to the document; a tab that is null is not kept */
+export const KEPT = "<!--kept-";
+export type KeptTabs = Readonly<Record<"info" | "conditions", string | null>>;
+export const withKept = (pane: string, tabs: Partial<KeptTabs>): string =>
+  pane + Object.entries(tabs).map(([face, html]) => (html ? `${KEPT}${face}-->${html}` : "")).join("");
+/** what the kept drawing does not need: the tests' ids (the app's own tab has them), the press areas */
+const KEPT_DROP = / (?:data-testid|data-hitslop|tabindex|type)="[^"]*"/g;
+/** and pictures written out in the page (a map key's signs: 40 KB each, another for the dark): their room stays, the app's own tab draws them */
+const KEPT_PICTURES = /background-image:url\(&quot;data:[^)]*\);?| src="data:[^"]*"/g;
+/** (T1152) What a drawn tab of a water holds under the header (`WaterFrame`'s body), whatever its look. The scroll
+ *  is marked: in a wide window, whose map stands beside the tab, the app shows it without the map over it (`data-bare`). Null: it drew none. */
+export function keptTab(html: string): string | null {
+  const at = html.indexOf('data-testid="water-frame-body"');
+  if (at < 0) return null;
+  const start = html.lastIndexOf("<div", at), tag = /<(\/?)div\b[^>]*>/g;
+  tag.lastIndex = start;
+  for (let depth = 0, m = tag.exec(html); m; m = tag.exec(html)) { depth += m[1] ? -1 : 1; if (!depth) return html.slice(start, tag.lastIndex).replace(' data-testid="water-info"', " data-scroll").replace(KEPT_DROP, "").replace(KEPT_PICTURES, ""); }
+  return null;
+}
+
+export const PRERENDER_CSS = "#kept-info:not([hidden]){display:flex;flex-direction:column;flex:1;min-height:0}#kept-conditions:not([hidden]){flex:1;min-height:0;overflow:auto}#kept-info[data-bare] :has(+[data-scroll]){display:none}" + "#prerender{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;z-index:1;background:var(--cift-bg)}" +
   "#prerender~#root{transform:scale(.01);transform-origin:0 0}" + DAYS_CSS;
 
 /** (T405) Frames the app's pane must hold still (the same boxes) once it has every part the prerendered pane shows. */
@@ -248,6 +283,7 @@ export function appDocument(template: string, d: AppDocument): string {
   const need = (re: RegExp, what: string) => { if (!re.test(t)) throw new Error(`seo: the app's index.html has no ${what}`); };
   // (T304) every water page names its region: a page without one would land reading the whole core + water files
   if (d.region === null || regionOfTile(d.region) !== d.region) throw new Error(`seo: water ${d.item} names no bundle region (${d.region})`);
+  const [pane, ...kept] = d.pane.split(KEPT);
   need(/<title>[^<]*<\/title>/, "<title>"); need(/<div id="root"><\/div>/, `<div id="root"></div>`); need(/<\/head>/, "</head>");
   t = t.replace(/<html lang="[^"]*"/, `<html lang="en-CA"`)
     .replace(/<title>[^<]*<\/title>/, "")
@@ -264,7 +300,7 @@ export function appDocument(template: string, d: AppDocument): string {
     .replace(/<\/head>/, `${d.head}<meta name="cift:item" content="${d.item}"><meta name="cift:region" content="${d.region}">` +
       d.preload.map((f) => `<link rel="preload" href="${f}" as="font" type="font/woff2" crossorigin>`).join("") +
       `<style>${d.critical}</style><link rel="stylesheet" href="${d.cssHref}"></head>`)
-    .replace(/<div id="root"><\/div>/, `<div id="prerender">${d.pane}</div><div id="root"></div>${HANDOFF}`);
+    .replace(/<div id="root"><\/div>/, () => `<div id="prerender">${pane}</div><div id="root"></div>${kept.map((k) => { const at = k.indexOf("-->"); return `<div id="kept-${k.slice(0, at)}" data-item="${d.item}" hidden>${k.slice(at + 3)}</div>`; }).join("")}${HANDOFF}`);
   // (T1042) the PNG icons Google Search reads (the export's home page carries them; a template without them gets them here)
   return withIconLinks(t);
 }

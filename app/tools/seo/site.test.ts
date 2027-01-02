@@ -96,6 +96,15 @@ describe("T193 + T269 water pages (the app's own pane) and About", () => {
     }
   });
 
+  it("(T1152) a water page carries its own Facts tab once, hidden, for the app to show on the Facts press", () => {
+    const kept = (html: string) => html.slice(html.indexOf('<div id="kept-info"'), html.indexOf('<script type="module">', html.indexOf('<div id="kept-info"')));
+    for (const p of waters()) {
+      expect(p.html.split('<div id="kept-info" ').length, p.path).toBe(2);
+      expect(text(kept(p.html)).length, p.path).toBeGreaterThan(40);
+      expect(kept(p.html), p.path).not.toContain("data-testid");
+    }
+  });
+
   it("(owner 2026-10-29) the pane's ‹ and × are links to the map at that water before the app runs", () => {
     for (const p of waters()) {
       const id = /<meta name="cift:item" content="([^"]+)">/.exec(p.html)![1]!;
@@ -536,6 +545,13 @@ describe("T195 hubs and dated pages", () => {
       expect(regionPages.some((r) => r.html.includes(`href="${path}"`)), path).toBe(true);
     }
     for (const r of regionPages) expect(built.build.pages.find((p) => p.kind === "about")!.html).toContain(`href="${r.path}"`);
+  });
+
+  it("(T1152) /regions, where the app's first-visit notice links, lists every region page and is in the sitemap", () => {
+    const page = built.build.pages.find((p) => p.path === "/regions")!;
+    expect(/<h1>([^<]*)<\/h1>/.exec(page.html)![1]).toBe("Waters by region");
+    expect([...page.html.matchAll(/<li><a href="(\/region\/\d)">([^<]*)</g)].map((m) => [m[1], m[2]])).toEqual(built.build.regions.map((n) => [`/region/${n}`, regionPageName(n)]));
+    expect(built.files.get("sitemap-1.xml")).toContain("/regions</loc>");
   });
 
   it("(T605, owner 2026-11-10) the list pages carry names and links, never an open / closed word; the weekend and opening/closing pages are gone", () => {

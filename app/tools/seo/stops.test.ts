@@ -7,7 +7,8 @@ import * as server from "react-dom/server";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { makeReleaseSource } from "@app/data/release";
 import { setFailureSink } from "@app/core";
-import type { ItemId, WaterSource } from "@app/data";
+import type { ItemId, SectionId, WaterSource } from "@app/data";
+import { outlookGauge } from "../../packages/ui-native/src/outlookGauge.fixture";
 import { decodeRules } from "../../packages/data/src/regs/rulesDecode.web";
 import { readConfig } from "./build";
 import { openFixture, TODAY } from "./fixture";
@@ -16,7 +17,7 @@ import { listWaterOrds, waterModel } from "./model";
 import { expectedReport, PaneRenderer } from "./pane";
 import { PanePool } from "./panePool";
 import type { ThreadData } from "./paneWorker";
-import { hasMap, hasRules, partsFailed } from "./prerender";
+import { hasMap, hasRules, KEPT, partsFailed } from "./prerender";
 import { buildSite, checkWaterPage, type BuildOpts } from "./site";
 import { EMPTY_SLUG_MAP } from "./slug";
 
@@ -57,17 +58,32 @@ describe("a pane is drawn with its rules or the build stops", () => {
     await expect(new PaneRenderer({ source: source(), loader: fx.loader, gaps: true }).water(item))
       .rejects.toThrow(`seo: ${item} (phone, light) was drawn without its rules; the build stops`);
   }, 30_000);
-  it("once its answers are known a water is drawn once per layout and theme, and the page is the same", async () => {
+  it("once its answers are known a water is drawn once per layout and theme, its Facts tab once per theme, its Conditions once (no gauge: not kept), and the page is the same", async () => {
     const panes = new PaneRenderer({ source: makeReleaseSource(fx.loader), loader: fx.loader, gaps: true });
     await panes.water(item);
     const first = await panes.water(item);
     vi.mocked(server.renderToString).mockClear(); vi.mocked(server.renderToStaticMarkup).mockClear();
     // the first water's answers are all kept (pane.tsx `shared`), so nothing is asked again
     expect(await panes.water(item)).toBe(first);
-    expect([vi.mocked(server.renderToString).mock.calls.length, vi.mocked(server.renderToStaticMarkup).mock.calls.length]).toEqual([6, 0]);
+    expect([vi.mocked(server.renderToString).mock.calls.length, vi.mocked(server.renderToStaticMarkup).mock.calls.length]).toEqual([6 + 2 + 1, 0]);
+  }, 60_000);
+  it("(T1152) a water with a gauge of its own keeps its Conditions beside its Facts, with the reach they are of", async () => {
+    const release = makeReleaseSource(fx.loader), gauge = outlookGauge({ runs: [] }) as unknown as WaterSource;
+    const own = { gaugeSeries: gauge.gaugeSeries, lakeStationsFor: async () => new Map(),
+      panelsFor: async ([s]: readonly SectionId[]) => new Map([[s, { areaKm2: 50, members: [{ station: "G", role: "up", areaKm2: 60, years: { discharge: 40, level: 40 }, regulated: false, sameRiver: true }] }]]),
+      panelRoutes: async (s: SectionId) => [{ station: "G", name: "Lead Creek near Town", lat: 49, lon: -122, role: "up", path: [s], alongM: 3200 }],
+      gaugeWaters: async (s: SectionId) => ({ waters: [item], gauges: new Map([["G", { item, section: s }]]) }) } as unknown as Partial<WaterSource>;
+    const source = new Proxy(release, { get: (t, k) => Reflect.get(k in own ? own : t, k) });
+    const [pane, ...kept] = (await new PaneRenderer({ source, loader: fx.loader, gaps: true }).water(item)).split(KEPT);
+    expect(kept.map((k) => k.slice(0, k.indexOf("-->")))).toEqual(["info", "conditions"]);
+    expect(pane).not.toContain("Lead Creek near Town");
+    expect(kept[1]).toMatch(/data-section="\d+".*River gauge.*Lead Creek near Town.*Normal flow at this gauge, by month.*Dec/s);
   }, 60_000);
   it("a part the app itself catches and shows as failed (the access tags) stops a real build", async () => {
-    const panes = (gaps: boolean) => new PaneRenderer({ source: makeReleaseSource(fx.loader), gaps,
+    // the fixture has no gauge files, which would stop the kept Conditions first: a water with no gauge asks them nothing more
+    const none = { lakeStationsFor: async () => new Map(), panelsFor: async () => new Map(), gaugesOnWater: async () => [] } as Partial<WaterSource>;
+    const source = new Proxy(makeReleaseSource(fx.loader), { get: (t, k) => Reflect.get(k in none ? none : t, k) });
+    const panes = (gaps: boolean) => new PaneRenderer({ source, gaps,
       loader: { ...fx.loader, accessTags: () => Promise.reject(new Error("bad file")), paint: () => Promise.resolve({ access: { of: () => [] } }) } as never });
     await expect(panes(false).water(item)).rejects.toThrow(/^seo: .*(the app reported a failure while its page was drawn: Error: bad file|was drawn with a part that did not load \(access-failed\)); the build stops$/);
     expect(partsFailed(await panes(true).water(item))).toContain("access-failed");
@@ -130,7 +146,7 @@ describe("panes drawn ahead of their pages", () => {
     const jobs = new JobPool(1, { fontFiles: [], font: "x", width: 1, height: 1 }, ZIPS), pool = new PanePool(1, DATA, jobs, DRAWS);
     try {
       for (const id of ["a", "b"]) pool.draw(id);   // the thread is not up yet: both wait
-      const [a, b] = await Promise.all(["a", "b"].map((id) => pool.page(id, "2", "", `water/${id}/index.html`)));
+      const [a, b] = await Promise.all(["a", "b"].map((id) => pool.page(id, "2", "", `water/${id}/index.html`, new Map())));
       expect([a, b].map((m) => (m!.html === null ? m!.size.path : ""))).toEqual(["drew | a", "drew | b"]);
     } finally { await pool.close(); await jobs.close(); }
   }, 10_000);
@@ -139,7 +155,7 @@ describe("panes drawn ahead of their pages", () => {
     try {
       for (const id of ["a", "b"]) pool.draw(id);
       await vi.waitFor(async () => { expect((pool as unknown as { queue: unknown[] }).queue).toEqual([]); });
-      const paths = (ids: string[]) => Promise.all(ids.map(async (id) => { const m = await pool.page(id, "2", "", `water/${id}/index.html`); return m.html === null ? m.size.path : ""; }));
+      const paths = (ids: string[]) => Promise.all(ids.map(async (id) => { const m = await pool.page(id, "2", "", `water/${id}/index.html`, new Map()); return m.html === null ? m.size.path : ""; }));
       expect(await paths(["b", "c", "a"])).toEqual(["pane of b | b", "drew | c", "pane of a | a"]);
     } finally { await pool.close(); await jobs.close(); }
   }, 10_000);
@@ -149,7 +165,7 @@ describe("panes drawn ahead of their pages", () => {
     try {
       pool.draw("bad");
       await vi.waitFor(() => { expect(() => { pool.draw("a"); }).toThrow(why); });
-      for (const id of ["bad", "c"]) await expect(pool.page(id, "2", "", `water/${id}/index.html`)).rejects.toThrow(why);
+      for (const id of ["bad", "c"]) await expect(pool.page(id, "2", "", `water/${id}/index.html`, new Map())).rejects.toThrow(why);
     } finally { await pool.close(); await jobs.close(); }
   }, 10_000);
 });

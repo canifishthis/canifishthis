@@ -5,7 +5,7 @@
 import type { ReactNode } from "react";
 import { Image, useWindowDimensions, View } from "react-native";
 import { FACTS_CARD_WORDS as W, FACTS_YEAR_WORDS as Y, hatchToday, stockMonths, yearOfHatches, yearOfRuns, type Hatches, type QuickCell, type RunsTable, type Stocking, type StockRow } from "@app/core";
-import { useBackLayer } from "@app/ui";
+import { isPrerendering, useBackLayer } from "@app/ui";
 import { Chevron } from "../Chevron";
 import { Icon, type IconName } from "../icons";
 import { PageScroll } from "../PageScroll";
@@ -136,7 +136,7 @@ export function RunsFace({ table, fishImages, palette }: { table: RunsTable; fis
 
 export function HatchFace({ hatches, today, palette }: { hatches: Hatches; today: Date; palette: Palette }) {
   const now = hatchToday({ month: today.getMonth() + 1, day: today.getDate() });
-  return <YearList testID="facts-hatch-year" rows={yearOfHatches(hatches, now, INSECTS)} now={now} month={today.getMonth()} soft palette={palette} />;
+  return <YearList testID="facts-hatch-year" rows={yearOfHatches(hatches, isPrerendering() ? null : now, INSECTS)} now={now} month={today.getMonth()} soft palette={palette} />;
 }
 
 export function StockFace({ stocked, ago, rows, today, fishImages, palette }: { stocked: Stocking; ago: string; rows: readonly StockRow[]; today: Date; fishImages?: FishImages; palette: Palette }) {

@@ -112,12 +112,12 @@ export function WaterFrame({ palette, face, onBack, backLabel, name, title, blee
         {bleed ? (
           <>
             <View style={COLUMN}>{head}</View>
-            <View {...through} style={{ flex: 1 }}>{body}</View>
+            <View testID="water-frame-body" {...through} style={{ flex: 1 }}>{body}</View>
           </>
         ) : (
           <View {...through} style={[COLUMN, { flex: 1 }]}>
             {head}
-            <View {...through} style={{ flex: 1 }}>{body}</View>
+            <View testID="water-frame-body" {...through} style={{ flex: 1 }}>{body}</View>
           </View>
         )}
       </View>
