@@ -585,6 +585,12 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     node app/tools/testbed/run.mjs tab-times --no-r2; node app/tools/testbed/run.mjs gestures route-scroll --no-r2 --keep-going'`
     In `T300-mapview-a.png` and `T300-route-a.png` the box named in the step's note is the map. iPhone: both pass (modal-back may skip its photo step), About and Help say CLOSED:
     `scripts/heavy.sh t542e 30 -- bash app/tools/testbed/session-ios.sh --max-min 45 -- node app/tools/testbed/run-ios.mjs first-open modal-back`
+84. T2200, lakes of one name as one search result. BEFORE MERGE, a build of its branch's last commit on an Android phone or emulator and the iPhone simulator, on staging's data. Search "jennings lakes": one row,
+    "72 lakes · Skeena · 126 km W of Lower Post · MU 6-25". Tap it: all the lakes are lit and in view, the row has Open, and under it "Show all 72 lakes". Press that: the lakes by size (897 ha, 36 ha, 31 ha), the list still at the group's row.
+    Tap "36 ha": the map goes to that lake alone and the list does not jump; its Open opens it. Back, search again, tap the group twice quickly: the biggest lake opens. Scroll to the last of the 72 and tap it: it is lit and stays in view.
+    After a fresh start, type "jennings lakes" and tap a row in the middle at once, before the rows become one: that lake stays picked with its Open
+    in view as the group forms (say if it could not be done that fast). Search "moose lake" and then "twin lakes", and tap a "N lakes" row far down the list: that row moves to the top of the list with its Open and "Show all" in view, and the list never
+    jumps to its first row; then tap another such row lower down: the same. Search "dina lakes": three rows, one of them "14 lakes". Search "banks lakes" with the map on Salmon: two rows (14 and 3 lakes). With the largest text no word is cut. Say how long the 72 rows show before they become one (they should hardly be seen).
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

@@ -6,7 +6,7 @@
  * everything a click does, by the same press. A heading, a note and the recents' Clear are not stops.
  */
 import { isSelected, type SearchPick } from "@app/ui";
-import type { Row } from "./rows";
+import { waterTarget, type Row } from "./rows";
 
 /** The stops, in reading order. The open action follows its row, as it sits beside it. */
 export function keyStops(rows: readonly Row[], pick: SearchPick): string[] {
@@ -24,12 +24,10 @@ function stopsAt(rows: readonly Row[], pick: SearchPick): { stop: string; row: n
     // each stop once: a repeat would share its element id and trap ↓ (`stepStop` finds the first). A set, for the lists of thousands (T1981: "lake")
     const add = (stop: string) => { if (!had.has(stop)) { had.add(stop); stops.push({ stop, row }); } };
     if (r.t === "head") { if (r.back) add(r.key); }
-    else if (r.t === "place" || r.t === "point" || r.t === "more" || r.t === "gauge") add(r.key);
+    else if (r.t === "place" || r.t === "point" || r.t === "more" || r.t === "lakes" || r.t === "gauge") add(r.key);
     else if (r.t === "water" || r.t === "near") {
       add(r.key);
-      const item = r.t === "water" ? r.hit.item : r.near.item;
-      const name = r.t === "water" ? r.hit.name : r.near.name;
-      if (isSelected(pick, { kind: "water", item, name })) add(goStop(r.key));
+      if (isSelected(pick, r.t === "water" ? waterTarget(r) : { kind: "water", item: r.near.item, name: r.near.name })) add(goStop(r.key));
     } else if (r.t === "cut") {
       add(r.key);
       if (isSelected(pick, { kind: "cut", cut: r.cut })) add(goStop(r.key));

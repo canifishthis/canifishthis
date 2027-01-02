@@ -5,15 +5,15 @@ import { Text } from "../Text";
 import { ErrorState } from "../ErrorState";
 import { Pressable } from "../Pressable";
 import { Button } from "../Button";
-import { capFirst, type LatLon, searchAlsoLine, searchNameLine, SEARCH_BAR, SEARCH_FIND, nearRowSub, waterRowWords } from "@app/core";
+import { capFirst, LAKE_GROUP_WORDS, lakeOfGroupWords, type LatLon, searchAlsoLine, searchNameLine, SEARCH_BAR, SEARCH_FIND, nearRowSub, waterRowWords } from "@app/core";
 import type { ItemId } from "@app/data";
 import { isSelected, useRowDots, type DotReads, type SearchAction, type SearchPick, type SearchTarget } from "@app/ui";
 import { Icon, IconText } from "../icons";
 import { TYPE } from "../type";
 import { GUTTER, SPACE, type Palette } from "../theme";
-import { Hit } from "./Hit";
+import { Hit, UNDER } from "./Hit";
 import { PointRow } from "./PointRow";
-import { openRow, type OpensWater, type Row } from "./rows";
+import { openRow, waterTarget, type OpensWater, type Row } from "./rows";
 import { hitProps } from "../regs/hit";
 import { goStop, recentStop, seeStop } from "./keys";
 import { stopProps } from "./listKeys";
@@ -199,17 +199,28 @@ export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, onOp
            stop={r.key} highlight={highlightOf(r.key, active)} />
     );
   }
+  if (r.t === "lakes")
+    return (
+      <Pressable {...hitProps({ w: 200, h: 48 })} testID="search-all-lakes" onPress={() => act({ t: "lakes", item: r.item })}
+                 accessibilityRole="button" accessibilityLabel={LAKE_GROUP_WORDS.allOf(r.name, r.n)} {...stopProps(r.key)}
+                 style={({ pressed }) => ({ minHeight: 48, flexDirection: "row", alignItems: "center", gap: SPACE.s1, paddingLeft: UNDER, paddingRight: GUTTER,
+                                            borderTopWidth: 1, borderTopColor: palette.line, backgroundColor: pressed ? palette.tint : palette.card,
+                                            ...(active === r.key ? ring(palette.accent, -2) : null) })}>
+        <Text style={{ ...TYPE.bodyStrong, color: palette.accent, flexShrink: 1 }}>{LAKE_GROUP_WORDS.all(r.n)}</Text>
+        <Icon name="expand" colour={palette.accent} size={20} />
+      </Pressable>
+    );
   const h = r.hit;
   // (T1425 pick B) a water whose name another shares says the card's line, its region and town once (`waterRowWords`)
-  const words = waterRowWords(h, r.dup, r.same);
+  const under = r.under ? lakeOfGroupWords(h, r.same) : null, words = under ?? r.words ?? waterRowWords(h, r.dup, r.same);
   const named = words.spoken;
-  const t: SearchTarget = { kind: "water", item: h.item, name: h.name };
+  const t = waterTarget(r);
   return (
-    <WaterHit palette={palette} tone={palette.accent} name={h.name} said={named}
+    <WaterHit palette={palette} tone={palette.accent} name={under?.name ?? h.name} said={named} under={r.under}
          item={h.item} dots={dots}
-         alias={searchNameLine(h)}
+         alias={under ? null : searchNameLine(h)}
          sub={words.sub}
-         strongSub={r.dup}
+         strongSub={r.dup && !r.under}
          selected={isSelected(pick, t)}
          label={SEARCH_BAR.show(named)}
          goLabel={SEARCH_BAR.open(named)}
@@ -222,8 +233,11 @@ export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, onOp
 /** Where a line of plain words stands in the list. */
 const NOTE = { paddingHorizontal: 18, paddingTop: 10 } as const;
 
-/** A water's row: `Hit` with the dots its water wears on the map's day, in the map's view. */
+/** A water's row: `Hit` with the dots its water wears on the map's day, in the map's view. (T2200) A lake under its group has the group's. */
 function WaterHit({ item, dots, ...row }: { item: ItemId; dots: DotReads } & Omit<ComponentProps<typeof Hit>, "status" | "salmon" | "day">) {
+  return row.under ? <Hit {...row} /> : <DottedHit item={item} dots={dots} {...row} />;
+}
+function DottedHit({ item, dots, ...row }: ComponentProps<typeof WaterHit>) {
   return <Hit {...row} {...useRowDots(item, dots)} day={dots.day} />;
 }
 

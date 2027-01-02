@@ -142,7 +142,7 @@ const COVERED: Record<string, string> = {
   "packages/ui-native/src/CardPicker.tsx#CardPicker: draws CardPicker": "(T1401) the water card's Flow | Level | Temp | Change segments: a control inside the card, it opens nothing; the water view's back is the Shell's",
   "packages/ui-native/src/menu/UpdatesLogPage.tsx#ChannelPicker: draws ChannelPicker": "(T476) a section of the Developer card (Data source / channel): it opens nothing of its own; DeveloperModal's back layer closes the card",
   "packages/ui-native/src/regs/PdfViewer.web.tsx#PdfViewer: draws PdfViewer": "(T354) the web's viewer draws nothing (the browser's own PDF tab is the viewer); the native one registers its back",
-  "packages/ui-native/src/MapRail.tsx#MapRail: takes dismiss": "(T303) the rail's one-line location notice over the map (why there is no dot): a tap puts it away and the button retries; it hides nothing, so system back stays the map's",
+  "packages/ui-native/src/shell/LocationNotice.tsx#LocationNotice: takes dismiss": "(T303, moved out of MapRail in T2197) the location notice over the map (why there is no dot): a tap puts it away and the button retries; it hides nothing, so system back stays the map's",
   "packages/ui-native/src/add/AddSpot.tsx#AddSpot: takes onCancel (AddSpotProps)": "(T1315) the add page's layer is registered by its hook, `@app/ui` useAddSpot (useBackLayer): one back is one step back, a map or the coordinates back to the steps, a question first",
   "packages/ui-native/src/add/AddSpot.tsx#AddSpot: takes onCancel": "(T1315) the same: the page's ‹ / Cancel call the hook's back and cancel; useAddSpot registers the layer",
   "packages/ui-native/src/Walkthrough.tsx#GuideCard: a dialog": "(T456, owner 2026-11-06: the walk never runs the action behind the reader's back) a card over the app (T2125: with the keyboard to itself): back does what is under it (a page's ‹ closes the page, and on a step that rings ‹ Map that IS the step); leaving a step's screen any other way pauses the walk behind its Resume chip (Walkthrough.test.tsx \"every exit\")",
@@ -254,8 +254,6 @@ describe("back, everywhere: every surface registers a back layer", () => {
       // (T911) the Join the test card on the web's Spots notice: its own Modal, registered (useBackLayer)
       "packages/ui-native/src/JoinTestCard.tsx#JoinTestCard: a Modal",
       "packages/ui-native/src/LayersSheet.tsx#LayersSheet: takes onClose",
-      // (T303) the rail's one-line location notice (why there is no dot): a tap puts it away; not a surface (COVERED)
-      "packages/ui-native/src/MapRail.tsx#MapRail: takes dismiss",
       "packages/ui-native/src/MapScreen.tsx#MapScreen: opens devOpen",
       // (T723 F7) the iOS edge-back strip inside a registered Modal, handed that Modal's back; not a surface (COVERED)
       "packages/ui-native/src/ModalBack.native.tsx#ModalBack: takes onBack",
@@ -313,6 +311,8 @@ describe("back, everywhere: every surface registers a back layer", () => {
       // (T1211) the floating Map key, open: a back layer (back closes the card; a tap on the map does too, `noteMapTap`)
       // (T1189) the map key's open state is the `useMapKey` hook's now (it calls useBackLayer itself, pinned in T1211.map-key.test.tsx),
       // not a component's: the net lists components, so its line is gone; the hook is pinned by name below ("the hooks that own an open state")
+      // (T303, T2197) the location notice (why there is no dot): a tap puts it away; not a surface (COVERED)
+      "packages/ui-native/src/shell/LocationNotice.tsx#LocationNotice: takes dismiss",
       "packages/ui-native/src/shell/LostMarksBar.tsx#LostMarksBar: takes onClose",
       // (T1929) a tapped water still being looked up, over everything: registered (back drops the look-up)
       "packages/ui-native/src/shell/WaterOpening.tsx#WaterOpening: takes onClose",

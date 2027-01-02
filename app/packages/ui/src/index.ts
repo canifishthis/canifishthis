@@ -38,6 +38,7 @@ export * from "./creekDays";
 export * from "./clarity";
 export * from "./sprite";
 export * from "./search";
+export type { MapAnswers } from "./hooks/lakeGroups";
 export * from "./gaugeSearch";
 export * from "./recentSearches";
 export * from "./spots";
@@ -62,6 +63,7 @@ export * from "./pressCue";
 // (T385) the water header's Share: the reload address on the production site (`./place`'s linkSearch, through it)
 export * from "./share";
 export * from "./mapModes";
+export * from "./lastingConditions";
 export * from "./conditionsColour";
 export * from "./conditionsMap";
 export { plainDots } from "./gaugePoints";

@@ -21,9 +21,9 @@ import { Pressable } from "../Pressable";
 import { MIN_HIT, hitProps } from "../regs/hit";
 import { SIDE_PANEL, useSidePanel } from "../sidePanel";
 import { Text } from "../Text";
-import { useCappedScale } from "../textScale";
+import { useCappedScale, useScaleUpTo } from "../textScale";
 import { MAP_EDGE, SPACE, type Palette } from "../theme";
-import { LABEL_PROPS, TYPE } from "../type";
+import { LABEL_PROPS, LABEL_SCALE, TYPE, typeAt } from "../type";
 import { FadedScroll } from "./FadedScroll";
 import { FOOT_ROW_GAP, KeyRoomContext } from "./mapRoom";
 
@@ -100,9 +100,12 @@ export function MapCard({ palette, testID, children, bar, popup }: { palette: Pa
 
 const cornerWidth = (scale: number) => Math.round((scale > 1.2 ? CORNER.narrow : CORNER.w) * Math.max(1, scale));
 
+/** (T2197) what the corner's button takes at the map's foot on a phone: what lies over the card for a while (the location message) ends above it */
+export const useKeyCornerRoom = (): number => Math.round(CORNER.h * useScaleUpTo(LABEL_SCALE) + SIDE + 2 * EDGE);
+
 /** "Key", in the corner of every map's card */
 function KeyCorner({ palette, open, toggle, said }: { palette: Palette; open: boolean; toggle: () => void; said?: string }) {
-  const scale = useCappedScale(), ring = useCoachTarget("key"), held = useHeldStep() !== null;   // (T2102) the tour's colours card points at it
+  const scale = useScaleUpTo(LABEL_SCALE), ring = useCoachTarget("key"), held = useHeldStep() !== null;   // (T2102) the tour's colours card points at it
   if (held) return null;   // (T1386) the paused map has no key
   return (
     <Pressable ref={ring} testID="map-key-chip" accessibilityRole="button" accessibilityLabel={said ?? MAP_KEY.chip.chipLabel} accessibilityHint={open ? MAP_KEY.chip.hintClose : MAP_KEY.chip.hintOpen}
@@ -125,12 +128,13 @@ export function endsThatFit(ends: readonly string[], room: number, size: number)
   const needs = ends.reduce((sum, w) => sum + w.length * DRAWN_EM * size, (ends.length - 1) * SPACE.s1);
   return needs <= room || ends.length < 3 ? ends : [ends[0]!, ends[ends.length - 1]!];
 }
-/** the map's colours as one bar, their words under it (each under its part, or `ends` along it), and the corner */
+/** (at a larger text size its words stop at a label's, or "Closed" breaks inside: the open key has them in full. Scaled here: Android caps the letters
+ * but not their line, and two lines stood far apart) the map's colours as one bar, their words under it (each under its part, or `ends` along it), and the corner */
 export function KeyBar({ palette, parts, ends, last, open, toggle, said }: {
   palette: Palette; parts: readonly KeyPart[]; /** words spread along the bar in place of a word a part */ ends?: readonly string[]; /** a colour beside the bar, not on its scale */ last?: KeyPart;
   open: boolean; toggle: () => void; /** what the corner says aloud, where there is more to say than "Key" */ said?: string;
 }) {
-  const word = { ...TYPE.meta, color: palette.ink } as const, width = useWindowDimensions().width, scale = Math.max(1, useCappedScale()), tight = width / scale < TIGHT;
+  const word = { ...TYPE.meta, color: palette.ink } as const, width = useWindowDimensions().width, scale = useScaleUpTo(LABEL_SCALE), tight = width / scale < TIGHT;
   const room = (useSidePanel() ? SIDE_PANEL : Math.min(CARD_WIDTH, width - 2 * SIDE)) - 2 * EDGE - 2 * SPACE.s3 - cornerWidth(scale), along = ends && endsThatFit(ends, room, TYPE.meta.fontSize * scale);
   const share = (p: KeyPart) => (tight && p.word ? Math.max(2 + Math.max(...p.word.split(" ").map((w) => w.length)), Math.ceil(p.word.length / 2)) : p.flex ?? 1);
   return (
@@ -144,7 +148,7 @@ export function KeyBar({ palette, parts, ends, last, open, toggle, said }: {
           ))}
         </View>
         {along ? <View style={{ flexDirection: "row", justifyContent: "space-between" }}>{along.map((w) => <Text key={w} {...LABEL_PROPS} style={word}>{w}</Text>)}</View>
-              : <View style={{ flexDirection: "row" }}>{parts.map((p, i) => <View key={i} style={{ flex: share(p), marginLeft: i ? 2 : 0 }}><Text style={word}>{p.word}</Text></View>)}</View>}
+              : <View style={{ flexDirection: "row" }}>{parts.map((p, i) => <View key={i} style={{ flex: share(p), marginLeft: i ? 2 : 0 }}><Text allowFontScaling={false} style={{ ...typeAt("meta", TYPE.meta.fontSize * scale), color: palette.ink }}>{p.word}</Text></View>)}</View>}
       </View>
       {last && (
         <View style={{ paddingVertical: SPACE.s3, paddingBottom: SPACE.s2, paddingRight: SPACE.s3, justifyContent: "center", rowGap: SPACE.s1 }}>

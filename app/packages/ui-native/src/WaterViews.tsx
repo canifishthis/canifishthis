@@ -33,6 +33,7 @@ import { useAskAgain, useClarity, useFrameView, useHatches, useItemFacts, useMap
          useWaterLine, useWaterName, useWaterPlace, useWaterStreamMap } from "@app/ui";
 import type { ReleaseLoader } from "@app/data/release";
 import { ConditionsPanel } from "./ConditionsPanel";
+import { LastingConditions } from "./LastingConditions";
 import { Selectable } from "./Text";
 import { AccessNoticeBlock } from "./regs/AccessNoticeBlock";
 import { PartsOthers, Place } from "./regs/RegsHeader";
@@ -178,6 +179,12 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
     stamp("parts", mapRead.settled);
   }
 
+  // where on the water, and what land: the head of the page, the app's and the one built ahead
+  const head = (<>
+    {where.place && <Place place={where.place} palette={palette} coach={null} />}
+    {where.others && <PartsOthers words={where.others} palette={palette} onParts={views?.onParts} />}
+    <AccessNoticeBlock access={where.access} palette={palette} row={{ ground: palette.page, rule: palette.page }} />
+  </>);
   return (
     <WaterFrame palette={palette} face="conditions" name={name} title={<WaterTitle name={name} palette={palette} />}>
       {section === null ? (
@@ -193,11 +200,8 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
           {/* (T1568, owner 2026-12-14: option A) the pinned head is back, tabs and name; the place, the line to the other parts
               and the access tags scroll with the page, so the chart's own band and the reading are never under a tall head
               (this supersedes T1358's pinned tags on this view; Rules keeps its own) */}
-          <ConditionsPanel source={source} lead={(<>
-            {where.place && <Place place={where.place} palette={palette} coach={null} />}
-            {where.others && <PartsOthers words={where.others} palette={palette} onParts={views?.onParts} />}
-            <AccessNoticeBlock access={where.access} palette={palette} row={{ ground: palette.page, rule: palette.page }} />
-          </>)} section={section} palette={palette}
+          {/* (T2196) a web page built ahead says only what stays true (`LastingConditions`) */}
+          {isPrerendering() ? <LastingConditions source={source} section={section} here={here} lead={head} palette={palette} /> : <ConditionsPanel source={source} lead={head} section={section} palette={palette}
                            tiles={tiles} theme={theme} feed={feed}
                            parameter={parameter} onParameter={setOwn} gauge={gauge ?? null} onGauge={onGauge} onGaugePage={onGaugePage} clarity={clarity} from={here}
                            credits={credits} regsDay={regsDay} waterLine={item !== null && boxRead.state === "loading" ? undefined : line} lineBox={box} waterBox={here ? null : box}
@@ -206,7 +210,7 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
                            note={start.note} offer={start.offer}
                            reportAbout={{ water: item, place: name, part: part ?? null, partLabel: where.place?.full ?? null }}
                            askAgain={askGauges}
-                           holding={measured === null && measures.state !== "failed"} />
+                           holding={measured === null && measures.state !== "failed"} />}
         </>
       )}
     </WaterFrame>

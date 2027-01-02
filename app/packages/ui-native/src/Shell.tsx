@@ -34,7 +34,7 @@ import { Platform, useWindowDimensions, View } from "react-native";
 import { useLowWindow } from "./lowWindow";
 import { AreaWidthContext, SIDE_PANEL, SidePanelContext, sidePanelOn, SIDEWAYS_MIN } from "./sidePanel";
 import { useMapDay, bottomBarShown, tabsAsRail, useLayoutClass, LayoutWidthContext, spotPins, useDayFlow, useLikeVisit, useSpotRules, useMapRail, useFolderBook, useStationNames, useMyLocation, opensAtMe, useShare, useGaugePageCheck, useMenu, useNotifications, useDataFacts, useSync,
-         BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, loadRegsStore, askOfGauge, creekBox, useRegsPrefetch, holdsMapStatus, startForFrame, startSpent, pressCueStore, gaugeLitStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
+         BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, loadRegsStore, askOfGauge, creekBox, useRegsPrefetch, holdsMapStatus, startForFrame, startSpent, pressCueStore, gaugeLitStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type MapAnswers, type RegsStart } from "@app/ui";
 import { MapLayerContext, type Camera, type MapSpots } from "@app/map";
 import { hasSameSpot, openFolders, spotFromSharedLink, spotLabel, visitSpot } from "@app/data/spots";
 import { SPOTS_HERE } from "./spotParts";
@@ -60,6 +60,8 @@ import { ScreenBoundary } from "./ScreenBoundary";
 import { PairBanner } from "./shell/MapLegend";
 import { MapNotices, NOTICES_BELOW_BAR } from "./shell/MapNotices";
 import { MapFoot } from "./shell/MapFoot";
+import { LocationNotice } from "./shell/LocationNotice";
+import { noteMapTap } from "./shell/MapKey";
 import { KeyRoomContext, MapTopContext } from "./shell/mapRoom";
 import { HeldKey } from "./shell/HeldKey";
 import { NetBanner } from "./NetBanner";
@@ -209,7 +211,8 @@ export function Shell(p: ShellProps) {
   /** (T1707) the browse map has been on screen this run: until then its camera is only the start value (`reportCamera`) */
   const browsed = useRef(false);
   if (route.mode === "browse") browsed.current = true;
-  const search = useShellSearch({ source, nav, recentStore: p.recentSearches ?? null, feed });
+  const [mapAnswers, setMapAnswers] = useState<MapAnswers>({ index: null, salmon: null });
+  const search = useShellSearch({ source, nav, recentStore: p.recentSearches ?? null, map: mapAnswers, feed });
   const { searching, session, searchMemory, field } = search;
   // (T2004) held sideways, the foot of the Conditions and Facts maps is a panel beside the map; search has the whole window
   const winW = useWindowDimensions().width;
@@ -289,6 +292,8 @@ export function Shell(p: ShellProps) {
                                 infoAsked: frame?.view === "info",
                                 // (T1411) the corridors' scene follows the map in front (a water's page over the browse map)
                                 frontMap: picking ? "pick" : route.mode === "water" ? "water" : "browse" });
+  // (T2200) search comes before the map's colouring, and reads its answers once they are in
+  useEffect(() => setMapAnswers({ index: col.statusIndex, salmon: col.salmonFacts }), [col.statusIndex, col.salmonFacts]);
   /** (T1378) the app's one ground, offered to the maps with no Layers button of their own (the spot location picker) */
   const ground = useMemo<MapGround>(() => ({
     basemap: col.mm.basemap, onImageryError: col.imagery.tileFailed, corridors: col.corridors.draw,
@@ -656,7 +661,7 @@ export function Shell(p: ShellProps) {
     ? screen(tab, tab, <BrowseHost nav={nav} col={look.col} search={search} rail={rail} palette={palette} theme={theme}
                   themeName={p.themeName} themePicked={p.themePicked} onTheme={p.onTheme} tiles={tiles} camera={camera} onCamera={p.onCamera} insetTop={barBottom} insetBottom={room.insetBottom} creditsBottom={room.creditsBottom}
                   spots={spots} spotsShown={spotsShown} spotLayer={spotLayer} spotsError={p.spotsError} folderBook={folderBook}
-                  onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} refreshNone={p.refreshNone} me={me && room.keyOpen ? { ...me, offered: false } : me} photos={photos}
+                  onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} refreshNone={p.refreshNone} me={me && { ...me, offered: me.offered && !room.keyOpen, press: () => { noteMapTap(); me.press(); } }} photos={photos}
                   loader={loader} syncState={syncState} dfoCheckedAt={bell.dfoCheckedAt} sync={sync} appLine={appVM?.strength === "strong" ? appVM.text : null} onSync={onSync} menu={menu} menuInfo={menuInfo} mapDay={mapDay} regsPrefetch={regsPrefetch}
                   onDay={setMapDay} onOpenDay={() => setDayOpen(true)}
                   onSaveSpot={onSaveSpot} onLayers={() => { setSheetKind("browse"); setLayersOpen(true); }} onRegion={onRegion}
@@ -694,6 +699,7 @@ export function Shell(p: ShellProps) {
                   // (T858) the web's arrows and Enter in the list; nothing on a phone
                   onListKey={search.keys.onKey} fieldA11y={search.keys.field} />
         )}
+        {topBar && !searching && !room.keyOpen && me?.notice && room.areaH > 0 && room.railFoot > 0 && <LocationNotice notice={me.notice} dismiss={me.dismiss} railFoot={room.railFoot} area={{ w: room.areaW, h: room.areaH }} palette={palette} />}
         {topBar && (
           <SearchSheet open={searching} top={barBottom} palette={palette} session={session} pick={searchMemory.pick}
                        onAct={search.searchAct}
@@ -785,7 +791,7 @@ export function Shell(p: ShellProps) {
       {/* (T254) a slow or missing line, said once over everything: "Slow connection — showing what we have" */}
       {!topBar && <View style={railOver ? { marginLeft: NAV_RAIL.width } : undefined}><NetBanner palette={palette} onPress={() => nav.toTab("more")} /></View>}
       {/* (T1532) the map's area: its height under the credits' ceiling (`creditsCeiling`), measured on the browse screen only, as the foot is */}
-      <View style={{ flex: 1 }} onLayout={(e) => room.onArea(e.nativeEvent.layout)}>
+      <View testID="map-area" style={{ flex: 1 }} onLayout={(e) => room.onArea(e.nativeEvent.layout)}>
         {topBar && <MapNotices col={col} lapsed={regsLapsedMap(loader?.manifest?.regulations?.valid_until, clockNow())}
                                 palette={palette} top={barBottom + NOTICES_BELOW_BAR} left={topLeft} onHeight={room.onNotices} onNet={() => nav.toTab("more")} />}
         <EdgeBack drag={nav.edge}>
