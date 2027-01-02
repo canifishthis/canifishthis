@@ -36,7 +36,7 @@ describe("the list", () => {
   });
 });
 
-describe("(T2187) the forecasts of one gauge", () => {
+describe("(T2196) the forecasts of one gauge", () => {
   const OFFERED = ["RIFFLE", "CLEVER", "COFFEE", "ELF"], own = { model: "RIFFLE" };
   const at = (runs: { model: string }[], picked: string | null = null) => forecastsHere(OFFERED, runs, picked, ["CLEVER", "COFFEE", "RIFFLE"].find((m) => runs.some((r) => r.model === m)) ?? null);
   it("one forecast: nothing to pick, whoever makes it", () => {

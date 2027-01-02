@@ -82,7 +82,7 @@ function Over({ at, from, palette, onClose }: { at: Rect; from: Choice; palette:
 }
 
 /** the line, and its list while it is open */
-export function ForecastFromLine({ from, palette, over = false, soft = false }: { from: Choice; palette: Palette; /** on the map: the list opens over the days */ over?: boolean; /** (T2187) on the river and gauge cards: a field as wide as the card */ soft?: boolean }) {
+export function ForecastFromLine({ from, palette, over = false, soft = false }: { from: Choice; palette: Palette; /** on the map: the list opens over the days */ over?: boolean; /** (T2196) on the river and gauge cards: a field as wide as the card */ soft?: boolean }) {
   const line = useRef<Measurable | null>(null);
   const [open, setOpen] = useState<true | Rect | null>(null);
   const shut = () => setOpen(null), name = forecastFromName(from.use ?? from.here?.first ?? null);

@@ -1,4 +1,4 @@
-/** (T2187) The list of forecasts at one gauge says what its table says: one value, one day's limits. */
+/** (T2196) The list of forecasts at one gauge says what its table says: one value, one day's limits. */
 import { describe, expect, it } from "vitest";
 import type { Band } from "@app/core";
 import type { Forecast } from "@app/data";

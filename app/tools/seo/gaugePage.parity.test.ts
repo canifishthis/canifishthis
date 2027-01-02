@@ -213,7 +213,7 @@ describe("the gauge page shows what the app shows for one station", () => {
     const noRecord = (root: Element) => root.querySelector('[data-testid="reading-no-record"]')?.textContent ?? null;
     const page = render(h(GaugeChartRoot, { source: stationChartSource(ST, feed, clim), station: ST }));
     const pageRoot = () => page.container.querySelector('[data-testid="gauge-page-chart"]');
-    // (T2187) where the next days are drawn, the detailed chart is under its own fold: open it as a reader would
+    // (T2196) where the next days are drawn, the detailed chart is under its own fold: open it as a reader would
     const pageHtml = await settled(() => {
       const fold = pageRoot()?.querySelector('[data-testid="gauge-detailed"] [aria-expanded="false"]');
       if (fold) fireEvent.click(fold);

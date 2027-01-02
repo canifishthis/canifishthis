@@ -108,7 +108,7 @@ async function draw(scene: Scene) {
                           onHorizon={() => {}} />);
   await waitFor(() => expect(scene === "none" ? screen.queryByText(noGaugeSentence())
     : screen.queryByTestId(scene === "forecast" ? "reading-figure" : "creek-days")).toBeTruthy());
-  // (T2187) what the estimate rests on is one fold of the river page, shut until a reader asks
+  // (T2196) what the estimate rests on is one fold of the river page, shut until a reader asks
   if (scene === "estimate") {
     expect(screen.queryByText("ESTIMATE FOR THIS SPOT")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: OUTLOOK_WORDS.basedOn }));
@@ -279,7 +279,7 @@ describe("P16: one reading order", () => {
     expect(screen.getByTestId("chart-model-off").getAttribute("aria-checked")).toBe("true");
   });
 
-  // (T2187) the page shows now and every day after it at once, so nothing on it picks a day; the map's card has the only one
+  // (T2196) the page shows now and every day after it at once, so nothing on it picks a day; the map's card has the only one
   it("has no day to pick: the days are all on the page", async () => {
     await draw("estimate");
     expect([screen.queryByTestId("panel-horizons"), screen.queryByTestId("panel-horizons-list")]).toEqual([null, null]);

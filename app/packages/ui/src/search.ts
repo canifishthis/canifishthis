@@ -411,7 +411,7 @@ export interface SearchSession {
   sameNames: ReadonlyMap<string, string> | null;
   /** (T1482) the point the search text reads as ("49.0975, -121.9671", the town it is near); null: none */
   point: PointResult | null;
-  /** (T2187) the river gauges whose name or number matches */
+  /** (T2196) the river gauges whose name or number matches */
   gauges: readonly GaugeHit[];
 }
 
@@ -437,7 +437,7 @@ export function useSearchSession(source: WaterSource, memory: SearchMemory, open
   // (T1482) a point typed or pasted: the towns it may be near come from the index search already builds
   const towns = useAsync(() => townsOf(source), `point-towns:${idOfSource(source)}`, open);
   const point = useMemo(() => (typed ? pointResult(q.trim(), towns.value ?? []) : null), [typed, q, towns.value]);
-  // (T2187) only gauges that report: one that closed has nothing to open
+  // (T2196) only gauges that report: one that closed has nothing to open
   const points = useAsync(async () => {
     const [all, idx] = await Promise.all([source.gaugePoints(), feed?.index().catch(reported(null)) ?? null]);
     return idx ? all.filter((g) => idx.stations[g.station]).map((g) => ({ station: g.station, name: g.name, now: gaugeNow(idx.stations[g.station]) })) : [];

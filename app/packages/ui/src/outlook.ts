@@ -1,5 +1,5 @@
 /**
- * (T2187) ONE GAUGE'S OUTLOOK, for the river page and the gauge page alike: its next days (chart, table, what is coming) and its past years, in
+ * (T2196) ONE GAUGE'S OUTLOOK, for the river page and the gauge page alike: its next days (chart, table, what is coming) and its past years, in
  * one quantity. Asks the source for two series it already serves, the 72 hours and the year, whose normal range by day places the forecast.
  */
 import { useMemo } from "react";

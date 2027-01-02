@@ -1,5 +1,5 @@
 /**
- * (T2187, owner 2027-01-01 "Keep it, page 2: numbers first") THE GAUGE PAGE'S OWN PART in the app: the numbers, the next days, the past years, then
+ * (T2196, owner 2027-01-01 "Keep it, page 2: numbers first") THE GAUGE PAGE'S OWN PART in the app: the numbers, the next days, the past years, then
  * the plain chart in a fold. The website's gauge page still draws `GaugeReading`. What a reading may say (no reading, no signal, no record, the tide's
  * average) is `gaugeReadingVM`'s, the same as there. Flow is charted where the gauge measures it, else level.
  */

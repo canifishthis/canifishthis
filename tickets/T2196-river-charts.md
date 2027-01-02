@@ -1,10 +1,10 @@
-# T2187 — The river page's two new charts: the next days, and the past year
+# T2196 — The river page's two new charts: the next days, and the past year
 
 Status: IN PROGRESS — the two charts are built behind their own components; the river page does not draw them yet
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2187 | The river page's two new charts: the next days, and the past year | IN PROGRESS | | Put them on the river page and the gauge page; the clarity colours, once the map's are picked; the owner's look on a phone |
+| T2196 | The river page's two new charts: the next days, and the past year | IN PROGRESS | | Put them on the river page and the gauge page; the clarity colours, once the map's are picked; the owner's look on a phone |
 
 Release: this release
 Affects: both apps

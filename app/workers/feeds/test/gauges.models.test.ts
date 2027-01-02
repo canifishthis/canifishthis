@@ -281,6 +281,23 @@ describe("alone", () => {
   });
 });
 
+describe("the range of each day (T2187)", () => {
+  const of = (x: Record<string, unknown>) => riffleOf({ ...result({ b: nine(1) }), stations: { a: x } }), none = nine(0).map(() => null);
+  it("is the run's own low and high, in the unit of its forecast", () => {
+    expect(riffleRun(of({ flow: nine(5), from: nine(2), to: nine(9) }), "a")!.series).toMatchObject({ mid: nine(5), lo: nine(2), hi: nine(9), level_lo: none, level_hi: none });
+    expect(riffleRun(of({ level: nine(-1), from: nine(-2), to: nine(0) }), "a")!.series).toMatchObject({ level_mid: nine(-1), level_lo: nine(-2), level_hi: nine(0), lo: none, hi: none });
+    for (const x of [{}, { from: null, to: null }]) expect(riffleRun(of({ flow: nine(5), ...x }), "a")!.series).toMatchObject({ lo: none, hi: none });
+  });
+  it("is left out below a dam whose own range is missing", () => {
+    expect(riffleRun(of({ flow: nine(5), from: nine(2), to: nine(9), dam: { kind: "dam", warns: "well" } }), "a")!.series).toMatchObject({ lo: none, hi: none });
+  });
+  it("refuses the file where it is half, short, or does not hold the forecast", () => {
+    const five = (v: number) => [v, v, v, v, v, null, null, null, null];
+    for (const [x, why] of [[{ from: nine(2) }, "half a range"], [{ from: nine(2), to: [9] }, "to is not 9"], [{ from: nine(-1), to: nine(9) }, "from is not 9"], [{ from: nine(6), to: nine(9) }, "leaves out"], [{ from: nine(2), to: nine(4) }, "leaves out"],
+      [{ from: nine(2), to: nine(9), dam: { kind: "dam", warns: "well", low: five(1), top: five(9) } }, "two ranges"]] as const) expect(() => of({ flow: nine(5), ...x })).toThrow(why);
+  });
+});
+
 describe("a gauge below a dam (T2183)", () => {
   const five = (v: number) => [v, v, v, v, v, null, null, null, null], by = addDays(TODAY, 2), today = result(flows);
   const warned = { kind: "dam", warns: "well", warning: true, by, rise: 0.9, low: five(1), top: five(90) };
@@ -387,7 +404,7 @@ describe("shownRow, rowsNow and offer", () => {
     expect(shownRow("RIFFLE", row, old, now, [])).toEqual(row);
   });
   it("rows of another day, or of another run of ours, are not today's", () => {
-    const own = { riffle: { madeAt: "m", day: "d", days: [], weather: "w", flow: {}, level: {}, unsure: new Set<string>(), dam: {} } }, kept = { day: TODAY, madeAt: "m", rows: { RIFFLE: row, ELF: {} } };
+    const own = { riffle: { madeAt: "m", day: "d", days: [], weather: "w", flow: {}, level: {}, unsure: new Set<string>(), dam: {}, range: {} } }, kept = { day: TODAY, madeAt: "m", rows: { RIFFLE: row, ELF: {} } };
     expect(rowsNow(kept, TODAY, own).map(([m]) => m)).toEqual(["RIFFLE", "ELF"]);
     expect(rowsNow({ ...kept, madeAt: "older" }, TODAY, own).map(([m]) => m)).toEqual(["ELF"]);
     expect(rowsNow(kept, TODAY, { riffle: null, why: "" }).map(([m]) => m)).toEqual(["ELF"]);

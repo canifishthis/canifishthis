@@ -20,7 +20,7 @@ export const FORECAST_FROM_WORDS = {
 } as const;
 
 /**
- * (T2187) THE FORECASTS OF ONE GAUGE: of those the feed offers, the ones that run here. One control for the app, so the pick on the map holds here too;
+ * (T2196) THE FORECASTS OF ONE GAUGE: of those the feed offers, the ones that run here. One control for the app, so the pick on the map holds here too;
  * where the picked one does not run, `first` stands in and `missing` names it. null: a single forecast, and nothing to pick. `first`: the run a gauge draws
  * with no pick. A gauge draws one forecast's own numbers, never the blend, so its first row is that forecast, under its own name, and stands for "no pick".
  */
@@ -32,7 +32,7 @@ export function forecastsHere(offered: readonly string[], runs: readonly { reado
 }
 
 /** One day of one forecast: its percentile (null: none) and whether the app is sure of it. */
-export interface ForecastFromDay { readonly percentile: number | null; readonly unsure: boolean; /** (T2187) its word, where the caller has placed it already (one gauge's page) */ readonly band?: Standing | null }
+export interface ForecastFromDay { readonly percentile: number | null; readonly unsure: boolean; /** (T2196) its word, where the caller has placed it already (one gauge's page) */ readonly band?: Standing | null }
 type Band = (typeof BAND_SHORT_ORDER)[number];
 export interface ForecastFromRow {
   /** the model; null: the blend */
@@ -55,7 +55,7 @@ export interface ForecastFromVM {
 export const forecastFromName = (model: string | null): string =>
   model === null ? FORECAST_FROM_WORDS.blend : model === OWN_MODEL ? FORECAST_FROM_WORDS.isBeta(model) : model;
 
-/** The list: the blend first, then the models as the feed orders them. `days` are of tomorrow on. `first` (T2187): at one gauge, the forecast that stands in the blend's place. */
+/** The list: the blend first, then the models as the feed orders them. `days` are of tomorrow on. `first` (T2196): at one gauge, the forecast that stands in the blend's place. */
 export function forecastFromVM(models: readonly string[], use: string | null, today: Date,
                                daysOf: (model: string | null) => readonly ForecastFromDay[], first: string | null = null): ForecastFromVM {
   const chips = Array.from({ length: FORECAST_ROW_DAYS }, (_, i) => dayChip(today, i + 1));

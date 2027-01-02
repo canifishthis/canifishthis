@@ -45,7 +45,7 @@ export interface Palette {
   waterStatus: Readonly<Record<WaterStatus, string>>;
   /** A TEMPERATURE STEP's colour, as the map paints a river and its gauge's dot (`tempStepColour`): the Conditions legend's swatches. */
   temp: Readonly<Record<TempStep, string>>;
-  /** (T2187) how clear the water is, clear to dirty (`color.ui.clarity.c1`..`c4`) */
+  /** (T2196) how clear the water is, clear to dirty (`color.ui.clarity.c1`..`c4`) */
   clarity: Readonly<Record<ClarityStep, string>>;
   /**
    * (T1189) A STANDING BAND's TYPICAL colour, for the Conditions forecast row's key (`bandColours`: the flow ramp at the middle of
@@ -172,7 +172,7 @@ export interface Palette {
    * warn on every render on web.
    */
   lift: { boxShadow: string; elevation: number };
-  /** (T2187) the strip that says the water is coming up */
+  /** (T2196) the strip that says the water is coming up */
   rise: string;
   /** Corner radii. See RADIUS — the whole app reads these, nothing writes a literal. */
   r: Radii;

@@ -73,7 +73,7 @@ describe("(T2100) a water picked in search opens on the tab it was searched from
   }, 90_000);
 
   it("several parts: its Map with the list of parts, and the big button leads to that tab", async () => {
-    // (T2187, owner 2027-01-02 "Yes, fix all four") searched from Conditions: its Conditions, not the list of parts
+    // (T2196, owner 2027-01-02 "Yes, fix all four") searched from Conditions: its Conditions, not the list of parts
     expect(await open("conditions", "Chilliwack River", button)).toBe("Conditions");
     cleanup();
     for (const [tab, words, to] of [["runs", "Show facts for this part", "Facts"],

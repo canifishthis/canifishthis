@@ -349,7 +349,7 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
         const placed = o.placePart(item, at).catch(reported(null));
         return settle(async () => {
           const p = await placed;
-          // (T2187, owner 2027-01-02 "Yes, fix all four") searched from Conditions: its Conditions, on the part it stands on, never the Rules beside a map
+          // (T2196, owner 2027-01-02 "Yes, fix all four") searched from Conditions: its Conditions, on the part it stands on, never the Rules beside a map
           // (T2100) no part named and none missed: the water has one part (`placePartOf`)
           return openWater({ item, view: p && !p.missed && (p.part === null || view === "conditions") ? view : "map", fromSearch: true,
                              ...(p && !p.missed ? { part: p.part } : { whole: true, parts: true }) });

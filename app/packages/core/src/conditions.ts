@@ -781,7 +781,7 @@ const YEAR_SAID_MS = 180 * 86_400_000;
  * Unknown is said, never left blank: a blank reads as "never".
  */
 export function donorLastReport(observedAt: string | null | undefined, now: number = clockNow()): string {
-  // (T2187) the year only where the day alone could be this year's or another's
+  // (T2196) the year only where the day alone could be this year's or another's
   const year = (ms: number) => (now - ms > YEAR_SAID_MS ? `, ${bcFields(ms).year}` : "");
   // A DAY WITH NO CLOCK (the feed's daily mean, when nothing finer survives) names that calendar day: parsed as an
   // instant it is UTC midnight, which a Pacific reader would be told was the evening before.

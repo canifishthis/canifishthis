@@ -48,7 +48,7 @@ export function GaugeScreen({ station, source, loader, palette, theme, feed, onB
   const ports = useContext(SharePortContext);
   // the website's page for this gauge (only where the site has one: the same rule as Share) — its Open and Share
   const share = useGaugeShare(ports.port, { station, name: page.state === "ready" && page.value ? page.value.name : null }, ports.hasGaugePage);
-  // (T2187, owner 2027-01-01 "Also desktop too") a wide window puts the waters beside the charts
+  // (T2196, owner 2027-01-01 "Also desktop too") a wide window puts the waters beside the charts
   const wide = useWindowDimensions().width >= WIDE_PANEL;
   const facts = page.state === "ready" ? page.value : null;
   const heading = usePageName(facts?.name ?? null);

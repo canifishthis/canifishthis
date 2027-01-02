@@ -146,7 +146,7 @@ export interface WaterRoute {
   adding?: AddingSpot;
 }
 /** (T1194) One gauge's page: the station, over the browse state it was opened from. */
-/** `over`: (T2187) the river page it was opened from, which Back returns to; absent: the browse state */
+/** `over`: (T2196) the river page it was opened from, which Back returns to; absent: the browse state */
 export interface GaugeRoute { mode: "gauge"; station: StationId; from: BrowseRoute; over?: WaterRoute }
 export type Route = BrowseRoute | WaterRoute | GaugeRoute;
 
@@ -177,7 +177,7 @@ export type RouteAction =
    * (T1194) A gauge dot tapped on the Conditions map (or `?gauge=`): that gauge's page. Built ONLY by `openGauge`
    * (openWater.ts). Only from browse mode.
    */
-  | { type: "openGauge"; station: StationId; /** keep the open water under it (T2187) */ over?: true }
+  | { type: "openGauge"; station: StationId; /** keep the open water under it (T2196) */ over?: true }
   /** (T48) Open or close search over the map on screen. */
   | { type: "search"; open: boolean }
   /** `parts` (T1140): onto the Map with its list of parts open (`WaterFrame.parts`; on another view it means nothing). */
@@ -378,7 +378,7 @@ export function reduce(r: Route, a: RouteAction): Route {
     case "openSpot": return { ...r, spot: a.id };
     case "addSpot": return a.water ? { ...r, adding: { at: null, visitOf: null, water: a.water } } : r;
     // (T1683) a link to a gauge no card lists, with a water open: its page, over the browse state (as from the map)
-    // (T2187) the river page's own "More from this gauge": back is the river page, one step deep (a page that page opened is not kept under it)
+    // (T2196) the river page's own "More from this gauge": back is the river page, one step deep (a page that page opened is not kept under it)
     case "openGauge": {
       const { via: _gone, ...water } = r;
       return { mode: "gauge", station: a.station, from: r.from, ...(a.over ? { over: water } : {}) };

@@ -50,14 +50,14 @@ describe("(T168) the conditions panel, grouped", () => {
   it("a panel: the count line, the switch and the rows group from one answer", async () => {
     render(<ConditionsPanel source={source({ panel: PANEL })} section={SEC} palette={LIGHT} feed={feed}
                             scroll={false} day={new Date(2026, 9, 23, 12)} />);
-    // (T2187) what the estimate rests on is one fold of the page; in it (T920) the gauge legend is a fold of its own, closed by default
+    // (T2196) what the estimate rests on is one fold of the page; in it (T920) the gauge legend is a fold of its own, closed by default
     fireEvent.click(await screen.findByRole("button", { name: OUTLOOK_WORDS.basedOn }));
     await waitFor(() => expect(screen.getByTestId("gauges-fold")).toBeTruthy());
     expect(screen.queryByTestId("gauge-count")).toBeNull();
     fireEvent.click(screen.getByTestId("gauges-fold").querySelector("[role=button]")!);
     await waitFor(() => expect(screen.getByTestId("gauge-count")).toBeTruthy());
     expect(screen.getByTestId("gauge-count").textContent).toBe("1 gauge on this water · 1 not reporting");
-    // (T2187) the page's own switch offers this water's gauges alone: with one there is no switch. MUTATION PIN: FAR, of another river, offered
+    // (T2196) the page's own switch offers this water's gauges alone: with one there is no switch. MUTATION PIN: FAR, of another river, offered
     expect([screen.queryByTestId("gauge-pick"), screen.getByTestId("water-now") !== null]).toEqual([null, true]);
     // the rows: the same grouping
     expect(screen.getByTestId("donor-groups-own").textContent?.startsWith("ON THIS WATEROWN")).toBe(true);
@@ -74,7 +74,7 @@ describe("(T168) the conditions panel, grouped", () => {
   });
 });
 
-describe("(T2187) the switch without headings", () => {
+describe("(T2196) the switch without headings", () => {
   it("every gauge that reports stands before every fold, so none reads as one of the folded", () => {
     const row = (station: string) => ({ station }) as never;
     render(<GaugeGroups groups={[

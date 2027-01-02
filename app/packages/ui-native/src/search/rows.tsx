@@ -18,7 +18,7 @@ export type Row =
   /** (T927) a boundary place on a water: where its rules change */
   | { t: "cut"; key: string; cut: CutHit }
   | { t: "near"; key: string; near: NearHit }
-  /** (T2187) a river gauge: one tap opens its page */
+  /** (T2196) a river gauge: one tap opens its page */
   | { t: "gauge"; key: string; gauge: GaugeHit }
   /** A group name that only points: its line (`seeLine`) and a way to open each water it names. */
   | { t: "see"; key: string; line: string; see: readonly { name: string; item: ItemId | null }[] }
@@ -54,7 +54,7 @@ export function sheetRows(pick: SearchPick, s: SearchSession, recents: readonly 
       rows.push({ t: "head", key: "pth", label: POINT_WORDS.head });
       rows.push({ t: "point", key: "pt", point: s.point });
     }
-    // (T2187) the gauges follow a short list of waters; a long one would bury them, so there they come first
+    // (T2196) the gauges follow a short list of waters; a long one would bury them, so there they come first
     let told = !s.gauges.length;
     const gauges = () => {
       if (told) return;
@@ -103,7 +103,7 @@ export interface OpensWater {
   onOpenWater: (item: ItemId, from?: FromTown) => void;
   /** (T927) a boundary place's: its water, at the part holding the place (absent: the water as a name opens it) */
   onOpenPlace?: (item: ItemId, at: StreamPlace) => void;
-  /** (T2187) a gauge's page */
+  /** (T2196) a gauge's page */
   onOpenGauge?: (station: GaugeHit["station"]) => void;
 }
 /** What opening a water's row does: its second tap, its button (T2100). A row that opens nothing: nothing. */

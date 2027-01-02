@@ -15,7 +15,7 @@ import { TYPE } from "./type";
  */
 export function Fold({ palette, children, label = CONDITIONS_WORDS.fold, testID, head, plain = false }: {
   palette: Palette; children: ReactNode;
-  /** (T2187) inside a card of its own: no line over it, its words as a strong body line */
+  /** (T2196) inside a card of its own: no line over it, its words as a strong body line */
   plain?: boolean;
   /** (T920) the fold's words; default "Sources and notes" (the gauge legend's is its count, `gaugesFold`) */
   label?: string; testID?: string;

@@ -1,5 +1,5 @@
 /**
- * (T2187, owner 2027-01-01 "Chart 3: filled with the water's clarity", "I think we need normal band plus edge bands.") THE TWO CHARTS of the river
+ * (T2196, owner 2027-01-01 "Chart 3: filled with the water's clarity", "I think we need normal band plus edge bands.") THE TWO CHARTS of the river
  * page and the gauge page, drawn from `@app/ui` `standingChart`; nothing is decided here.
  *
  *   NextDaysChart  the flow over the ranges that are low, normal and high on each day, named at the side in the map's own band colours. Measured

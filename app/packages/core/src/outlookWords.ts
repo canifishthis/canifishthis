@@ -1,5 +1,5 @@
 /**
- * (T2187, owner 2027-01-01: "We want minimal words with as much data conveyed as possible without overwhelming") THE WORDS of the river page and
+ * (T2196, owner 2027-01-01: "We want minimal words with as much data conveyed as possible without overwhelming") THE WORDS of the river page and
  * the gauge page: what the water does now, in the next days and over the past year. As jasij saw them on the picked pictures; each is a proposal
  * until these pages are approved.
  */

@@ -418,7 +418,7 @@ export interface GaugeFeed {
   realtime(): Promise<ReadonlySet<string> | null>;
   /** The whole index, for colouring the map. Null when it could not be fetched. */
   index(): Promise<IndexFile | null>;
-  /** (T2187) How clear the rivers are, for the sections in use (`httpClarity.latest`): null while the feed offers none. Absent: a feed that knows nothing of it. */
+  /** (T2196) How clear the rivers are, for the sections in use (`httpClarity.latest`): null while the feed offers none. Absent: a feed that knows nothing of it. */
   clarity?(handles: string): Promise<RiverClarity | null>;
   /** (T2169) The forecasts a reader can pick from, each as an index of its own; null: the feed offers none. */
   choices?(): Promise<ForecastChoices | null>;

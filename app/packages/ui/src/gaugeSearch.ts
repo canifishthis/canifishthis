@@ -1,5 +1,5 @@
 /**
- * (T2187, owner 2027-01-01: "I meant using search bar to find gauges too.") THE GAUGES A SEARCH FINDS: by the words of their name in any order, each
+ * (T2196, owner 2027-01-01: "I meant using search bar to find gauges too.") THE GAUGES A SEARCH FINDS: by the words of their name in any order, each
  * from a word's start ("chilliwack vedder"), or by their number ("08MH001"). The name that starts as typed comes first, then the shortest.
  */
 import { bandShort, nameKey, standing } from "@app/core";

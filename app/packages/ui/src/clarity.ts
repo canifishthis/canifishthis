@@ -1,5 +1,5 @@
 /**
- * (T2187, owner 2027-01-01 "We want clarity to be included in new conditions look too.") THE CLARITY OF ONE STRETCH BY DAY, for its page. Undefined
+ * (T2196, owner 2027-01-01 "We want clarity to be included in new conditions look too.") THE CLARITY OF ONE STRETCH BY DAY, for its page. Undefined
  * while the feed offers none for the sections in use, has none for this stretch, or can't be read (reported there): the page then shows nothing of it.
  */
 import { useMemo } from "react";

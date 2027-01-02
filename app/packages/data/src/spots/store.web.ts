@@ -110,7 +110,7 @@ export function openInSeasonStore(): { read(): string | null; write(text: string
 }
 /** (T2165) the river lists the gauge feed gave (`feed/rivers.ts`), used from the next start */
 export const openRiverStore = (): RiverStore | null => cachedText("canifishthis.rivers.v1", "/river-lists.json");
-/** (T2187) the rivers' clarity (`feed/clarity.ts`): the last file, for a reader with no signal */
+/** (T2196) the rivers' clarity (`feed/clarity.ts`): the last file, for a reader with no signal */
 export const openClarityStore = (): RiverStore | null => cachedText("canifishthis.clarity.v1", "/river-clarity.json");
 function cachedText(CACHE: string, KEY: string): RiverStore | null {
   if (typeof caches === "undefined") return null;

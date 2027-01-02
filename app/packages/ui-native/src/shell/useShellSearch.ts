@@ -28,7 +28,7 @@ const GAUGE_START_ZOOM = 11;
 
 export function useShellSearch({ source, nav, recentStore, feed }: {
   source: WaterSource; nav: ShellNav;
-  /** (T2187) which gauges report, and how the water stands there */
+  /** (T2196) which gauges report, and how the water stands there */
   feed?: Parameters<typeof useSearchSession>[3];
   /** (T247) where recent searches are kept (device-only); absent: kept for this run */
   recentStore?: import("@app/ui").RecentStore | null;
@@ -147,7 +147,7 @@ export function useShellSearch({ source, nav, recentStore, feed }: {
       if (g && arrivals.current === n) setArrive({ key: `gauge:${station}:${n}`, bbox: boxOfSpot({ lat: g.lat, lon: g.lon, zoom: GAUGE_START_ZOOM }), refine: false });
     }, reportFailure);
   };
-  /** (T2187) A gauge picked from the results: its page, and Back comes to the map at it. */
+  /** (T2196) A gauge picked from the results: its page, and Back comes to the map at it. */
   const openGaugeFound = (station: StationId) => {
     recents.push(searchMemory.q);
     landOnGauge(station);

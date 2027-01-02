@@ -1,4 +1,4 @@
-/** (T2187, owner 2027-01-01: "I meant using search bar to find gauges too.") */
+/** (T2196, owner 2027-01-01: "I meant using search bar to find gauges too.") */
 import { describe, expect, it } from "vitest";
 import { gaugeHits, gaugeNow, GAUGES_FOUND } from "./gaugeSearch";
 

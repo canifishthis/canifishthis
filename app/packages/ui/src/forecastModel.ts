@@ -62,14 +62,14 @@ export function useModelInUse(index: (() => Promise<{ readonly model?: string } 
 
 /** The place the list's days are of: a watershed group (the map), a section of water (its page) or one gauge. */
 export type ForecastPlace = { readonly basin: string } | { readonly section: SectionId } | { readonly station: StationId };
-/** (T2187) One gauge's forecasts, each with its days as the page's own chart and table place them, so the list can never say another word than they do. */
+/** (T2196) One gauge's forecasts, each with its days as the page's own chart and table place them, so the list can never say another word than they do. */
 export interface GaugeForecasts extends ForecastsHere { readonly daysOf: (model: string | null) => readonly ForecastFromDay[] }
 export interface ForecastFrom {
   /** the forecast in use; null: the blend */
   readonly use: string | null;
   readonly pick: (model: string | null) => void;
   readonly source: WaterSource; readonly feed: PanelFeed; readonly place: ForecastPlace;
-  /** (T2187) at one gauge: the forecasts that run there */
+  /** (T2196) at one gauge: the forecasts that run there */
   readonly here?: GaugeForecasts;
 }
 
@@ -82,7 +82,7 @@ export function useForecastFrom(source: WaterSource, feed: PanelFeed | undefined
   return { use: got.value.use, pick: setting.set, source, feed, place };
 }
 
-/** (T2187) The control at one gauge, and the picked forecast where this gauge has none of it. `runs`: the gauge's own, as its chart reads them. */
+/** (T2196) The control at one gauge, and the picked forecast where this gauge has none of it. `runs`: the gauge's own, as its chart reads them. */
 export function useForecastAtGauge(source: Pick<WaterSource, "gaugeSeries">, feed: Partial<PanelFeed> | null | undefined, station: StationId | null, runs: readonly Forecast[], first: string | null,
                                    daysOf: (model: string) => readonly ForecastFromDay[]): { readonly from: ForecastFrom | null; readonly missing: string | null } {
   const place = useMemo(() => (station === null ? null : { station }), [station]);

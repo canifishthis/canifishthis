@@ -23,7 +23,7 @@ beforeEach(() => { clearPanelCache(); clearAnswers(); resetChartPrefs(); });
 
 const SEC = 7 as SectionId;
 const DAY = new Date(2026, 8, 4, 12);
-/** no catchment area: no estimate, so the page is the gauge's own card (T2187: with an estimate that card is the gauge's own page) */
+/** no catchment area: no estimate, so the page is the gauge's own card (T2196: with an estimate that card is the gauge's own page) */
 const PANEL: Panel = { areaKm2: null as never, members: [
   { station: "LEAD" as never, role: "up", areaKm2: 60, years: { discharge: 40, level: 40 }, regulated: false, sameRiver: true },
   { station: "DAM" as never, role: "down", areaKm2: 55, years: { discharge: 6, level: 6 }, regulated: true, sameRiver: true },

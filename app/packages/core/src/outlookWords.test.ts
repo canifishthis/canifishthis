@@ -1,4 +1,4 @@
-/** (T2187) The words of the river and gauge pages, whole, as jasij approved them on 2027-01-02 ("Yes, use them all"; "Yes, use that line"). */
+/** (T2196) The words of the river and gauge pages, whole, as jasij approved them on 2027-01-02 ("Yes, use them all"; "Yes, use that line"). */
 import { describe, expect, it } from "vitest";
 import { OUTLOOK_WORDS as W } from "./outlookWords";
 

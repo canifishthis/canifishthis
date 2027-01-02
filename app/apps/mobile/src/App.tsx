@@ -218,7 +218,7 @@ export default function App() {
   const feedGate = useMemo(() => appFeedGate(APP_VERSION), []);
   // (T2165) which gauges answer a stretch of river, where the gauge feed says so; nothing gives it yet, and then nothing is asked for
   const rivers = useMemo(() => httpRivers(FEED, openRiverStore(), fetch, { onPoints: () => feedMoved("gauges") }), []);
-  // (T2187) how clear the rivers are, where the gauge feed gives it; nothing gives it yet, and then nothing is asked for
+  // (T2196) how clear the rivers are, where the gauge feed gives it; nothing gives it yet, and then nothing is asked for
   const clarity = useMemo(() => httpClarity(FEED, openClarityStore()), []);
   const feed = useMemo(() => httpFeed(FEED, liveFetch(SHARED_FETCH), {
     rivers, clarity, indexHeld: true, history: gaugeHistory(openGaugeHistoryStore()),

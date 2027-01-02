@@ -1,5 +1,5 @@
 /**
- * (T2187, owner 2027-01-01 "Days 1: rows"; "streams without a gauge should be able to have a user go to the nearest gauge in terms of influence")
+ * (T2196, owner 2027-01-01 "Days 1: rows"; "streams without a gauge should be able to have a user go to the nearest gauge in terms of influence")
  * A WATER WITH NO GAUGE OF ITS OWN: the likely word for now and each of the next days, what else it could be, and the gauge that says most about
  * it. The words come from the panel's own answers (`usePanelAsk`, the map's colours), so the page and the map agree. No number is made up here.
  */
@@ -72,7 +72,7 @@ export function bestGauge(rows: readonly DonorRow[], here: { lat: number; lon: n
   return own && (!best || own.km <= best.km) ? { station: own.station, name: own.name, percentile: own.percentile, far: null } : best && best.gauge;
 }
 
-/** (T2187) A gauge standing on this water though the estimate for this stretch does not use it (the Squamish's near Brackendale). */
+/** (T2196) A gauge standing on this water though the estimate for this stretch does not use it (the Squamish's near Brackendale). */
 export interface GaugeOnWater { readonly station: string; readonly name: string; readonly percentile: number; readonly lat: number; readonly lon: number }
 export function useGaugesOnWater(source: WaterSource, feed: PanelFeed | undefined, section: SectionId | null): readonly GaugeOnWater[] {
   const v = useFeedVersion("gauges");

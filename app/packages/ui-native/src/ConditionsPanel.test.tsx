@@ -27,7 +27,7 @@ afterEach(cleanup);
 beforeEach(clearPanelCache);
 
 const SEC = 7 as SectionId;
-/** no catchment area: no estimate, so the page is the gauge's own card (T2187: with an estimate that card is the gauge's own page) */
+/** no catchment area: no estimate, so the page is the gauge's own card (T2196: with an estimate that card is the gauge's own page) */
 const PANEL: Panel = { areaKm2: null as never, members: [
   { station: "LEAD" as never, role: "up", areaKm2: 60, years: { discharge: 40, level: 40 }, regulated: false,
     sameRiver: true },
@@ -190,7 +190,7 @@ describe("the conditions panel", () => {
     expect(rankedOnWords("discharge")).toBe("(compared by flow)");
   });
 
-  // (T2187) the page has no strip over its days, so the gauge's card always has its own switch: without it Level could not be reached
+  // (T2196) the page has no strip over its days, so the gauge's card always has its own switch: without it Level could not be reached
   it("(T1561) the chart has its own Flow | Level, also where the caller gives a day to pick", async () => {
     const source = sourceWith({ discharge: 12.5, level: 1.2, percentile: 0.15, standing: "below",
                                 at: "2026-09-04T06:00:00Z", parameter: "discharge" }, PANEL);

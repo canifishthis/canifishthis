@@ -1,5 +1,5 @@
 /**
- * (T2187) THE PARTS OF THE RIVER AND GAUGE PAGES: a card and a two-way switch, in the app's square look with its hard shadow (owner 2027-01-02, after
+ * (T2196) THE PARTS OF THE RIVER AND GAUGE PAGES: a card and a two-way switch, in the app's square look with its hard shadow (owner 2027-01-02, after
  * softer trials: "D: square, hard shadow"). Roomier inside than `Card`.
  */
 import type { ReactNode } from "react";

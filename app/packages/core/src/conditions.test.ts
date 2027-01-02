@@ -461,7 +461,7 @@ describe("a quiet gauge: what it says and when it last spoke (owner 2026-10-21)"
   it("names the last report local and labelled, or says it is not known", () => {
     const now = Date.parse("2026-10-25T12:00:00-07:00");
     expect(donorLastReport("2026-10-18T20:30:00-08:00", now)).toBe("Last reported Oct 18, 9:30 p.m. PT.");
-    // (T2187) long ago: the year too, or the day could be this year's
+    // (T2196) long ago: the year too, or the day could be this year's
     expect(donorLastReport("2025-10-18T20:30:00-08:00", now)).toBe("Last reported Oct 18, 2025, 9:30 p.m. PT.");
     expect(donorLastReport(null)).toBe("The app does not know when this gauge last reported.");
     expect(donorLastReport("garbage")).toBe("The app does not know when this gauge last reported.");

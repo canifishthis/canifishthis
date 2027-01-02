@@ -53,7 +53,7 @@ describe("(T1810) a water of several parts picked in search", () => {
     expect(await searchPartOf(reads(SQUAMISH.slice(2, 3), true, 1, 2))(RIVER, null)).toEqual({ part: null, parts: true });
     expect(await searchPartOf(reads(SQUAMISH.slice(2), true, 1, 2))(RIVER, null)).toMatchObject({ parts: true });
   });
-  it("(T2100, owner 2026-12-28: \"any with one part should go straight to regs\") one part opens on the tab it was searched from, several on the Map; (T2187) from Conditions always its Conditions", async () => {
+  it("(T2100, owner 2026-12-28: \"any with one part should go straight to regs\") one part opens on the tab it was searched from, several on the Map; (T2196) from Conditions always its Conditions", async () => {
     const open = async (parts: P[], at: { blk: number; m: number } | null, ...view: ("conditions" | "info")[]) => {
       const sent: RouteAction[] = [];
       await waterOpener({ itemForSection: async () => null }, (a) => sent.push(a),

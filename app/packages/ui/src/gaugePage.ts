@@ -111,7 +111,7 @@ export function useGaugePage(loader: ReleaseLoader | null, station: string): { p
   return { page, lost: useRetried(ask, page.state, station), again: ask.again };
 }
 
-/** (T2187) The stretch a gauge stands on (the release's own match); null: on no water here, or not read yet. */
+/** (T2196) The stretch a gauge stands on (the release's own match); null: on no water here, or not read yet. */
 export function useGaugeStand(loader: ReleaseLoader | null, station: string): SectionId | null {
   const got = useAsync(async () => (loader ? (await readGaugeStand(loader, station))?.sid ?? null : null), `gauge-stand:${loader?.release ?? ""}:${station}`, loader !== null);
   return got.state === "ready" ? got.value as SectionId | null : null;
