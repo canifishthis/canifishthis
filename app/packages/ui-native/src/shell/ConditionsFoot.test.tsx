@@ -34,6 +34,16 @@ const col = (o: { line?: typeof LINE | null; room?: typeof LINE | null; only?: b
 const draw = (c = col(), window = 390) => render(<LayoutWidthContext.Provider value={window}><ConditionsFoot col={c} palette={LIGHT} theme="light" /></LayoutWidthContext.Provider>);
 const text = (id: string) => screen.getByTestId(id).textContent;
 
+// MUTATION PIN (T2215): the text's size was asked only on a phone's width, so a tablet turned past 1280 drew "The map key hit a problem" for the card
+it("the card stays when the window passes the desktop's width, and back", () => {
+  const at = (window: number) => <LayoutWidthContext.Provider value={window}><ConditionsFoot col={col({ line: LINE })} palette={LIGHT} theme="light" /></LayoutWidthContext.Provider>;
+  const { rerender } = render(at(800));
+  for (const window of [1340, 800, 390, 1280]) {
+    phone(window); rerender(at(window));
+    expect([window, screen.getAllByTestId(/^conditions-day-/).length, text("conditions-big")]).toEqual([window, 8, LINE.text]);
+  }
+});
+
 describe("the days", () => {
   it("eight of them, the one shown checked, a press is the one pick", () => {
     const pick = vi.fn();
