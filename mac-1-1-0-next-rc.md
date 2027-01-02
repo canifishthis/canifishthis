@@ -49,3 +49,8 @@ Nothing on production. No parser. No guard skipped. New bugs need the owner's ye
 - Add to the next build's phone pass, on the Conditions pages (left open by PR 1616's look): switching the forecast, the dam warning,
   the "Try again" button, and the iPhone without signal where the simulator allows it.
 - Trap: start session-ios.sh only after build-ios-sim.sh has ended, or it installs the old app. Its log names the commit it installed.
+
+## Update, 2027-01-02 02:50 MST
+- Staging feeds worker 8b47ecef, from PR 1623's branch (a51be5b06). Before it: be2ff4af.
+- PR 1623 at 8cf270645 and PR 1626 at 853c64df2 (Back keeps the place): right on both test phones. Merging is not this chat's job.
+- PR 1631 (pond name, T2204): a side build in mac-data/data/generated/side/t2204, compared with the live atlas. Never promoted from here.
