@@ -88,7 +88,7 @@ def _near(db, sid, graph, geoms, model, panels, source, *, stations, at_river, m
     area_of = lambda n: model.area_km2(getattr(n, "stream_magnitude", None), getattr(n, "wsc", ""))  # noqa: E731
     crests, silent = nearby.big_dams(source.dams)
     on, lost = nearby.dam_sections(graph, geoms, area_of, crests)
-    dammed = nearby.below_dams(graph, area_of, on)
+    dammed, mostly = (nearby.below_dams(graph, area_of, on, share) for share in (nearby.DAM_SHARE, nearby.DAM_MOST))
     tf = Transformer.from_crs("EPSG:4326", "EPSG:3005", always_xy=True)
     gauges = []
     for s in stations:
@@ -102,8 +102,8 @@ def _near(db, sid, graph, geoms, model, panels, source, *, stations, at_river, m
             gauges.append(nearby.Gauge(st, *tf.transform(s["lon"], s["lat"]), float(area), int(years), graph.nodes[sec].wsc or "", st in regulated,
                                        owner.get(sec) or ""))
     near = nearby.build(graph, area_of, panels, gauges, xy=_Middles(geoms, midpoint), water_of=owner, kind_of=kind_of,
-                        gauged={owner[n] for n in matched.values() if n in owner}, follows=panels.follows, dammed=dammed,
-                        speaking={s["station"] for s in stations if speaks_now(s)}, continues=continues)
+                        gauged={owner[n] for n in matched.values() if n in owner}, follows=panels.follows, dammed=dammed, mostly=mostly,
+                        speaking={s["station"]: at_river[s["station"]] for s in stations if speaks_now(s) and at_river.get(s["station"])}, continues=continues)
     db.executemany("INSERT INTO near_panel (sid, panel_id, area_km2, alone) VALUES (?,?,?,?)",
                    [(sid[s], p, round(a, 3), int(alone)) for s, (p, a, alone) in sorted(near.by_section.items())])
     db.executemany("INSERT INTO near_member (panel_id, ord, station, same_river, share) VALUES (?,?,?,?,?)",

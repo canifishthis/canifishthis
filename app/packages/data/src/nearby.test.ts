@@ -91,6 +91,9 @@ describe("nothing else changes", () => {
     expect(answerFrom(mixed, got).answer).toEqual({ ok: false, why: "below-dam" });
     expect(answerFrom(mixed, got, "level").rows.map((r) => r.station)).toEqual(["MINE"]);
     expect(panelStations(mixed)).toEqual(["MINE"]);
+    // silent, as the Kootenay's at Corra Linn: the dam is the reason, and the map is grey
+    expect(answerFrom(mixed, feed({ BIG: 0.9 }), "level").answer).toEqual({ ok: false, why: "below-dam" });
+    expect(panelStanding(mixed, feed({ BIG: 0.9 }), "level", 0)).toBeNull();
   });
 
   it("(T2216) a feed's model points still speak where the list has no gauge", () => {

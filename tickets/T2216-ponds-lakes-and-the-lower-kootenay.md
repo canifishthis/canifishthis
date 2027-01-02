@@ -41,22 +41,28 @@ the polygon), and "a named lake keeps its own rules":
 ## 3. Below a big dam no other river speaks
 The Slocan and Lemon Creek told the lower Kootenay "Low": they fit it by size, and its own gauge at Corra Linn (08NJ158) sends no readings. T2143 refused other
 rivers there only where the old list did not fit.
-- Every stream part below a dam of 10 m or more where no flow gauge of its own river transmits (`liveness.speaks_now`) is in `flow-near`'s empty list.
+- A stream part where a dam of 10 m or more holds at least half the land above it (`DAM_MOST`) goes into `flow-near`'s empty list, save where a flow
+  gauge transmits (`liveness.speaks_now`) that stands on its own river or below the same dam: the Puntledge's gauges still speak for the Courtenay. Under
+  half, a gauge that fits stays (the Squamish 28 %, the Stamp 39 %). T2143's rule for gauges that do not fit keeps its fifth.
+- A part with no gauges at all below such a dam now gives the dam as its reason too; it had no estimate before.
 - Boundary Dam, in Washington, counts for the Pend-d'Oreille, as Libby does for the Kootenay.
-- The app says "NO ESTIMATE", "Below a dam. Flow can jump without warning.", under Flow and under Level, and the map is grey. Under Level the river's own gauge still answers.
+- The app says "NO ESTIMATE", "Below a dam. Flow can jump without warning.", under Flow and under Level, and the map is grey. Under Level the river's own gauge answers while it reads.
 - The empty list now means a dam and nothing else: another river with no gauge in reach stops the build.
 
 ## What the Mac's diffs should show
 - `river_call_report.json`: 146 ponds.
 - Bindings and answers: the four ponds, the ten lakes, and gauge cuts moved by up to 400 m beside ponds the owner called the river. A lake with a name can
   bring a short creek piece above it onto the map (T2132).
-- Parts that lose an estimate from other rivers, worked out in the cloud from r-320ad7c78d1a and today's list of dams (the build prints its own list):
-  Kootenay (mouth to Corra Linn), Pend-d'Oreille, Bridge, Goat, Campbell, Peachland, Spillimacheen, Whatshan, Crutch, Greenhills, Hah, Pukaist, Seton Canal, Vernon.
-  The cloud's way to place a dam is rougher than the build's, so a name or two may differ; a river with no dam on it is wrong.
-- Parts with no estimate before that now give the dam as the reason: about 60 waters, such as the Stave, Powell, Goldstream and Lois.
-- Unchanged: a river whose own gauge transmits (Columbia, Peace, Elk, Shuswap, Capilano, Cheakamus).
+- Parts that lose an estimate from other rivers, worked out in the cloud with the repo's own code on r-320ad7c78d1a and today's list of dams: Kootenay (mouth to
+  Corra Linn), Pend-d'Oreille (all), Bridge (1 part, below La Joie Dam), Goat (3), Columbia (7 parts below the Revelstoke and Arrow dams, whose
+  own gauges 08ND025 and 08NE126 are silent), Peachland (4), Cold (3), Skookum (1), Trout (1). Dams were placed by hand there, so a small
+  creek may differ. The build prints its own list; a river on it with no dam is wrong.
+- Keep theirs: Courtenay, Stamp, Squamish, Somass, Puntledge, Campbell, Whatshan, Vernon, Elk (its own gauge below Elko Dam transmits), Peace, Shuswap, Capilano, Cheakamus.
+- More waters that had no estimate now give the dam as the reason (Stave, Powell, Goldstream and Lois among them).
 
 ## Left alone
 - A second pond of the Nicola (329451884, gauge 08LG028) is a lake like the first was; it is on no card.
 - Christina Lake (329351957) and Gladys Lake (329522333) have official names the atlas lacks too; they are on no card.
 - "Best gauge to check" on the lower Kootenay is now Fort Steele, above Libby and Kootenay Lake.
+- `speaks_now` is the roster's list of the day it was fetched (December 5): an own gauge below a dam that goes silent later lets other rivers speak until the next data build.
+- A visit saved for a past day below a dam still keeps the older reason ("No nearby gauge is on a river this size").

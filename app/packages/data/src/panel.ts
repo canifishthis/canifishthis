@@ -398,6 +398,8 @@ export function answerFrom(whole: Panel | undefined, index: Index,
   const chosen: "discharge" | "level" = quantity;
 
   const contributions = contributionsOf(panel, index, chosen, horizon);
+  if (belowDam(whole) && !contributions.length)      // the river's own gauge is silent
+    return { answer: { ok: false, why: "below-dam" }, rows: [], areaKm2: panel.areaKm2, routesReady: false };
   const { answer, stoodBack } = answerAt(panel, index, contributions, horizon);
   const raw: (DonorRow & { _w: number })[] = [];
   const listed = index.listed ? new Set(index.listed) : null;
@@ -713,7 +715,9 @@ export function panelStanding(whole: Panel, index: NonNullable<Index>, quantity:
   if (whole !== panel && (!panel.members.length || (nearby(panel) && isAhead(horizon) && !covers(panel, horizon, index)))) return null;
   // `answerFrom`'s "no-forecast" (a horizon no donor reaches) is a reason for the sheet; on the map it is the same
   // -0.01 any refusal is, which `estimate` gives for no contributions anyway
-  const a = answerAt(panel, index, contributionsOf(panel, index, quantity, horizon), horizon).answer;
+  const contributions = contributionsOf(panel, index, quantity, horizon);
+  if (belowDam(whole) && !contributions.length) return null;
+  const a = answerAt(panel, index, contributions, horizon).answer;
   // (T2165) nor of a day that no gauge of the feed's own list reaches
   return a.ok ? a.value.percentile : nearby(panel) && isAhead(horizon) ? null : -0.01;
 }
