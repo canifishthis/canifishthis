@@ -235,10 +235,10 @@ describe("T193 + T269 water pages (the app's own pane) and About", () => {
       + "the requests described here.");
     // (T1737) the phone's own backup holds the spots (`plugins/with-backup-rules.js`, iCloud): the page never says they are only on the device
     for (const said of ["The spots you save and their photos stay on your device, and in your phone’s own backup if you have it on. I never see either, unless you press “Tell us” on a visit (see Saved spots), and the app never sends me your GPS position.",
-      "The pictures stay on your device and are never sent to me. Your phone’s own backup can keep a copy.",
+      "The pictures of your spots stay on your device and are never sent to me. Your phone’s own backup can keep a copy.",
       "Spots, notes and photos are stored on your device, and there is no account. I never see them, unless you press “Tell us” on a visit to a river: then I get how clear the water was, the day and the place, to about 100 m, but not your notes or the visit’s photos. If your phone’s own backup is on, it can keep a copy in your Google account or iCloud. "
         + "If you delete the app or clear its data, they are gone from the device and I cannot recover them. Your phone’s backup may bring them back when you install the app again.",
-      "The pictures of your spots stay on your device and are never sent to me.", "The picture in an answer is sent to me when you press Send.", "a photo, if you add one. Your phone makes it smaller first, and leaves out where and when it was taken and with what camera;",
+      "The picture in an answer is sent to me when you press Send.", "a photo, if you add one. Your phone makes it smaller first, and leaves out where and when it was taken and with what camera;",
       "Spots, their photos, notes and settings live on your device: delete them in the app, or uninstall the app, and they are gone from it. If your phone’s own backup is on, it can keep its last copy in your Google account or iCloud; you delete that copy there."])
       expect(text(pv.html)).toContain(said);
     expect(text(pv.html)).not.toMatch(/only on your device/);
