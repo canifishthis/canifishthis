@@ -58,17 +58,15 @@ test('the end card reads the boot coho from the app, and fails naming the file w
   assert.match(cohoFilter(coho, fish), new RegExp(`mod\\(n\\\\,${coho.frames}\\)`));
 });
 
-test('(T1567) a caption over the gauge name fails the conditions check', () => {
+test('(T1567) a caption over the head of the chart card fails the conditions check', () => {
   const H = 2400, [, bottom] = captionSpan('conditions');
   const box = (y0, y1) => ({ x0: 0, x1: 1080, y0, y1 });
   const screen = (titleY) => [
     { id: 'water-view-conditions', text: 'Vedder River', box: box(400, 450) },
-    { id: 'gauge-card', box: box(titleY - 20, 2300) },
-    { id: 'gauge-title', text: 'Chilliwack River at Vedder Crossing', box: box(titleY, titleY + 60) },
+    { id: 'next-days-look', box: box(titleY, titleY + 60) },
     { text: '53.7 m³/s', box: box(titleY + 100, titleY + 160) },
-    { text: 'half of years', box: box(2250, 2280) },
-    { text: 'middle level', box: box(2250, 2280) },
-    { id: 'chart-hint', box: box(2200, 2240) },
+    { text: 'Normal', box: box(1800, 1830) },
+    { id: 'next-days-chart', box: box(titleY + 80, 2240) },
   ];
   const under = (ps) => ps.filter((p) => /under the caption/.test(p));
   assert.deepEqual(under(conditionsProblems(screen(Math.ceil(bottom * H) + 10), { water: 'Vedder River', screenH: H })), []);

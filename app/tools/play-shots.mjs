@@ -200,24 +200,12 @@ Object.assign(SCENES, {
       p.scrollTop += e.getBoundingClientRect().top - 275; return 'ok'; })()`);
     if (at !== 'ok') throw new Error('19-regs-salmon: ' + at);
     await sleep(1500); },
-  // the gauge's chart with the forecast drawn on it (the model lines are the default on the chart: CLEVER, COFFEE, ELF).
+  // the gauge's next days with the forecast drawn.
   // (T319, owner 2026-11-19 "it should be showing the forecast on the chart") the Coquitlam at Port Coquitlam (gnis:19986): on
   // 2026-11-19 its forecast rose clearly ahead of today where the Vedder's ran flat. A forecast moves daily: look before the final
-  '11-cond-chart': async (b) => { await until(b, `!!document.querySelector('[data-testid=gauge-card]')`, 120000); await sleep(6000);
-    await until(b, `!!document.querySelector('[data-testid=chart-model-CLEVER]')`); await b.evaluate(`document.querySelector('[data-testid=chart-legend]').scrollIntoView({ block: 'end' })`); await sleep(2500);
-    // (T319) every forecast model the gauge has, drawn (T895 colours each): the chips that are off are turned on
-    for (const m of ['CLEVER', 'COFFEE', 'ELF']) {
-      const sel = `document.querySelector('[data-testid=chart-model-${m}]')`;
-      if (await b.evaluate(`!!${sel} && ${sel}.getAttribute('aria-checked') === 'false'`)) { await click(b, sel); await sleep(1500); }
-    }
-    // (T1072, owner review 2026-11-25) the WHOLE chart (its forecast lines, its axis) and the legend chips under it (CLEVER / COFFEE / ELF) are what the part must
-    // hold, so the page is scrolled until the chart's own first line ("Ctrl and scroll to zoom...") is the first line of the scroller: the gauge's name, its reading and the
-    // toggles are above the picture (the water's name stays in the fixed header)
-    const at = await b.evaluate(`(() => { const h = [...document.querySelectorAll('*')].find((x) => x.children.length === 0 && /^Ctrl and scroll to zoom/.test(x.textContent.trim()) && x.getBoundingClientRect().width > 0);
-      if (!h) return 'no chart line ("Ctrl and scroll to zoom")'; let p = h.parentElement; while (p && p.scrollHeight <= p.clientHeight + 2) p = p.parentElement; if (!p) return 'nothing scrolls';
-      p.scrollTop += h.getBoundingClientRect().top - p.getBoundingClientRect().top - 4; return 'ok'; })()`);
-    if (at !== 'ok') throw new Error('11-cond-chart: ' + at);
-    await sleep(2000); },
+  // (T2196) the water now and its next days, measured and forecast in one picture: the page's top holds both
+  '11-cond-chart': async (b) => { await until(b, `!!document.querySelector('[data-testid=next-days-chart]')`, 120000); await sleep(4000);
+    await b.evaluate(`document.querySelector('[data-testid=next-days]').scrollIntoView({ block: 'end' })`); await sleep(2000); },
   // RETIRED (T1189, owner 2026-11-28): the Change chips are dropped for now, so there is no Change map to shoot; the store listing's scene stays
   // as it was until the owner decides the re-shoot (not re-shot here). Run loudly, never silently with another picture.
   '12-cond-change': async () => { throw new Error('12-cond-change is RETIRED (T1189): the Change chips are gone from the Conditions map; the owner decides the re-shoot'); },

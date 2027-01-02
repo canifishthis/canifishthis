@@ -236,14 +236,14 @@ export function useGaugeGeoJSON(
  */
 export function useSeries(
   source: Pick<WaterSource, "gaugeSeries">, station: StationId | null, span: ChartSpan,
-  parameter?: Parameter, model?: string, enabled = true,
+  parameter?: Parameter, model?: string, enabled = true, /** (T2196) asked anew after a failure */ again = 0,
 ): Async<Series | null> {
   const key = seriesKey(station, span, parameter, model);
   const v = useFeedVersion("gauges");
   const got = useAsync(
     () => (station ? askOnce(source, key, () => source.gaugeSeries(station, span, parameter, model))
                    : Promise.resolve(null)),
-    `${key}#${v}`,
+    again ? `${key}#${v}#${again}` : `${key}#${v}`,
     station !== null && enabled,
     // (owner 2026-10-29) a moved feed is a refresh of the same series: the last one stays up meanwhile
     key,

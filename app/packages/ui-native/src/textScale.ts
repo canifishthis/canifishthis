@@ -7,7 +7,7 @@
  * Dimensions change carrying the new fontScale; the web, a resize).
  */
 import { PixelRatio, useWindowDimensions } from "react-native";
-import { CAPPED_SCALE } from "./type";
+import { CAPPED_SCALE, LABEL_SCALE } from "./type";
 
 export function useCappedScale(): number {
   return useScaleUpTo(CAPPED_SCALE);
@@ -17,4 +17,14 @@ export function useCappedScale(): number {
 export function useScaleUpTo(cap: number): number {
   useWindowDimensions();
   return Math.min(Math.max(PixelRatio.getFontScale() || 1, 1), cap);
+}
+
+/** the narrowest window, in points at the default text size, whose card holds three short words in a row (a 320 pt phone's does) */
+const SHORT_WORDS = 310;
+/** the same for a day's row: its bars, its word with a number under it, and its clarity. At 320 pt the word ran under the drop */
+export const THREE_COLUMNS = 350;
+/** (T2196) Too little room for a row's words side by side: text past what a label follows, or a narrow window for the text in it. What doesn't fit goes under. */
+export function useStackedRows(room = SHORT_WORDS): boolean {
+  const { width } = useWindowDimensions(), scale = useCappedScale();
+  return scale > LABEL_SCALE || (width > 0 && width / scale < room);
 }

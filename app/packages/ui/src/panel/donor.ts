@@ -66,6 +66,10 @@ export interface DonorPinVM {
 }
 export interface DonorKeyVM { row: number | null; label: string }
 
+/** (T252) here to the gauge ALONG THE RIVER, km — only where the path is drawn and the release has reach lengths */
+export const alongKm = (r: DonorRow): number | null =>
+  (r.route?.alongM != null && r.route.path.length > 0 ? r.route.alongM / 1000 : null);
+
 /**
  * (T168) EACH STATION'S SIDE — on this water or a donor (core `gaugeSide`), by station. Null until the waters are read
  * (`useGaugeSides`), and on a saved spot, which froze none: the surfaces then draw one run, as before.
@@ -280,9 +284,6 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
   const shown = rows.filter((r) => !donorSilent(r, { ref, ...nowOf, horizon: o.horizon }));
   const toneOf = (r: DonorRow) => tone.get(r)!;
 
-  // (T252) here to the gauge ALONG THE RIVER, km — only where the path is drawn and the release has reach lengths
-  const alongKm = (r: DonorRow): number | null =>
-    r.route?.alongM != null && r.route.path.length > 0 ? r.route.alongM / 1000 : null;
   // where "here" is for a distance: the tap, else the middle of the water's box
   const here0 = o.from ?? (o.place ? { lat: (o.place[1] + o.place[3]) / 2, lon: (o.place[0] + o.place[2]) / 2 } : null);
   const located = (r: DonorRow) => r.route?.lat != null && r.route?.lon != null;
@@ -421,7 +422,7 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
   function rowVM(r: DonorRow): DonorRowVM {
     const on = o.selected != null && r.station === o.selected;
     const reads = donorReads(r, { ref, ...nowOf, horizon: o.horizon });
-    const lastReport = !donorCounted(r) ? donorLastReport(r.observedAt, o.zone) : null;
+    const lastReport = !donorCounted(r) ? donorLastReport(r.observedAt) : null;
     const facts = donorFacts(r, o.units);
     return {
       station: r.station, row: toneOf(r), name: r.route?.name ?? null, quiet: !donorCounted(r), on,
@@ -575,14 +576,15 @@ export function gaugeChoiceGroups(rows: readonly DonorRow[], lead: StationId | n
  * one run, as before — never a guess at "on this water".
  */
 export function useGaugeSides(source: WaterSource, section: SectionId | null,
-                              stations: readonly StationId[]): GaugeSides {
+                              stations: readonly StationId[]): { readonly sides: GaugeSides; /** not known is never "none of its own" */ readonly state: "loading" | "ready" | "failed" } {
   const key = stations.join(",");
   const got = useAsync(async () => {
     if (section === null || !stations.length) return null;
     const w = await source.gaugeWaters(section, stations);
     return gaugeSides(stations, { waters: w.waters, section }, w.gauges, w.own);
   }, `gaugesides:${section ?? ""}:${key}`, section !== null && stations.length > 0);
-  return got.state === "ready" ? got.value : null;
+  const asked = section !== null && stations.length > 0, sides = got.state === "ready" ? got.value : null, state = asked ? got.state : "ready";
+  return useMemo(() => ({ sides, state }), [sides, state]);
 }
 
 /** `donorView`, memoised for a component. */

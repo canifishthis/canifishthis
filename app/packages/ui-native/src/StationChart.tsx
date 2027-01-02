@@ -26,14 +26,12 @@ import { TYPE } from "./type";
 
 const W = CONDITIONS_WORDS;
 
-export function StationChart({ vm, palette, colour, hideChart = false, oneControl = false }: {
+export function StationChart({ vm, palette, colour, hideChart = false }: {
   vm: StationChartVM; palette: Palette;
   /** the trace colour, so a sheet can tint the chart to its own outcome */
   colour: string;
   /** (T367) under Change the Change chart above is the one chart: the flow chart is not drawn, nor its time cells (T2104) */
   hideChart?: boolean;
-  /** (T1561, owner 2026-12-13: "one control driving it ... it should drive all") the card's own Flow | Level | Change strip drives this chart: its Flow | Level is not drawn a second time */
-  oneControl?: boolean;
 }) {
   const chartRing = useCoachTarget("cond:chart");
   const { chart, charts, shown, options, span, runs, switches, run, drawsForecast } = vm;
@@ -50,16 +48,16 @@ export function StationChart({ vm, palette, colour, hideChart = false, oneContro
       {/* (T920, owner 2026-11-19: "level/flow selector is messy"; T1938) THE CHART'S TWO CONTROLS, together directly over the
           chart they change: the quantity's tabs over the time's cells (Flow | Level only where both are offered). The tabs are drawn whether or not
           a chart is: a gauge silent in the quantity asked keeps the other one tap away (T817) */}
-      {(!oneControl || spans) && <View testID="chart-toggles" style={{ gap: SPACE.s1 }}>
-        {!oneControl && <ChartControls<Parameter> look="tabs" palette={palette} value={shown} testID="chart-quantity" coach="cond:quantity"
+      <View testID="chart-toggles" style={{ gap: SPACE.s1 }}>
+        <ChartControls<Parameter> look="tabs" palette={palette} value={shown} testID="chart-quantity" coach="cond:quantity"
                                   label={W.controls.quantity} onPick={vm.pick}
-                                  options={options.map((p) => [p, W.quantity[p]] as const)} />}
+                                  options={options.map((p) => [p, W.quantity[p]] as const)} />
         {spans && <ChartControls<ChartSpan> look="cells" palette={palette} value={span} label={W.controls.span} testID="chart-span" coach="cond:span"
                                   onPick={vm.setSpan}
                                   options={[["72h", W.spanShort["72h"], said72],
                                             ["week", W.spanShort.week, saidWeek],
                                             ["year", W.spanShort.year, W.span.year]] as const} />}
-      </View>}
+      </View>
       {vm.recordLost && (
         <ErrorState palette={palette} size="small" message={NET_WORDS.part.failed(NET_WORDS.part.pastYears)} testID="chart-record-lost"
                     onRetry={vm.recordAgain} retryLabel={NET_WORDS.part.retry} retryTestID="chart-record-retry" />
@@ -116,11 +114,11 @@ export function StationChart({ vm, palette, colour, hideChart = false, oneContro
 }
 
 /** (T300) A shut-by-default line of detail: one toggle, its text when opened. */
-export function About({ palette, label, children, testID = "about-forecast" }: { palette: Palette; label: string; children: React.ReactNode; testID?: string }) {
+export function About({ palette, label, children, testID = "about-forecast", toggleID }: { palette: Palette; label: string; children: React.ReactNode; testID?: string; /** its button, for a phone test that presses it */ toggleID?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <View style={{ gap: SPACE.s2 }}>
-      <Pressable {...hitProps({ w: 200, h: 36 })} onPress={() => setOpen(!open)} accessibilityRole="button" aria-expanded={open}
+      <Pressable testID={toggleID} {...hitProps({ w: 200, h: 36 })} onPress={() => setOpen(!open)} accessibilityRole="button" aria-expanded={open}
                  style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, alignSelf: "flex-start" }}>
         <Text style={{ ...TYPE.metaBold, color: palette.sub }}>{label}</Text>
         <Icon name={open ? "collapse" : "expand"} colour={palette.sub} size={16} />

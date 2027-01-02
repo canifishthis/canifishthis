@@ -15,7 +15,7 @@ const INDEX = { waterCodeOn: (_i: string, on: Date) => (on.getDate() === 30 ? "c
 const HIT = { item: "gnis:1", name: "Test Creek", kind: "stream", matchedAs: null, pieces: 1, size: null, areaHa: null,
               near: null } as never;
 const SESSION = {
-  results: { waters: [HIT], places: [], pointers: [] }, typed: true, busy: false, failed: false, none: false,
+  results: { waters: [HIT], places: [], pointers: [] }, gauges: [], typed: true, busy: false, failed: false, none: false,
   focus: null, town: { state: "idle" }, size: "full",
 } as never;
 const NO_PICK = { selected: null, town: null };

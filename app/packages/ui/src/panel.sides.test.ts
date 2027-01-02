@@ -55,7 +55,7 @@ describe("(T168) on this water first", () => {
                                    folded: g.folded.map((r) => [r.station, r.row, r.quiet, r.reads, r.lastReport]),
                                    fold: g.fold }))).toEqual([
       { side: "own", heading: "ON THIS WATER", shown: [["LEAD", 0, false]],
-        folded: [["STALE", 2, true, "Not reporting today.", "Last reported 2026-10-14 at 09:00 PDT."]],
+        folded: [["STALE", 2, true, "Not reporting today.", "Last reported Oct 14, 9:00 a.m. PT."]],
         fold: { label: "1 not reporting", closed: "1 gauge on this water not reporting. Show them",
                 open: "1 gauge on this water not reporting. Hide them" } },
       { side: "donor", heading: "ESTIMATE FROM OTHER WATERS", shown: [["SECOND", 1, false]],

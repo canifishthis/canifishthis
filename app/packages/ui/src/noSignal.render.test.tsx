@@ -131,7 +131,7 @@ describe("no signal since the readings were written", () => {
     expect(old.reading?.standing).toBe("The app compared the reading from 2026-12-25 at 07:00 PT with past years. This number is from 2026-12-24 at 21:05 PT.");
     const none = await see(null);
     expect([none.reading, none.quiet?.reads, none.quiet?.lastReport, none.count]).toEqual([null,
-      "Reads far lower than normal · less water than on almost every day on record.", "Last reported 2026-12-25 at 07:00 PT.", "1 gauge on this water"]);
+      "Reads far lower than normal · less water than on almost every day on record.", "Last reported Dec 25, 7:00 a.m. PT.", "1 gauge on this water"]);
   });
 
   it("the gauge's own page: the last reading, its time, the sentence; no bar and no trend", async () => {

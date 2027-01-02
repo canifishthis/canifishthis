@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 // @ts-expect-error plain .mjs tool, no types
 import { judge } from './checks.mjs';
 
-const page = (o: Record<string, unknown> = {}) => ({ text: 'GAME FISH (B.C. RULES) Open Salmon (DFO) 34.7 m³/s', vis: { 'map-day': true, 'keep-strip': true, 'gauge-card': true },
-  keepTop: 900, salmonHeadTop: 300, clever: true, canvas: true, scale: '20 km', ...o });
+const page = (o: Record<string, unknown> = {}) => ({ text: 'GAME FISH (B.C. RULES) Open Salmon (DFO) 34.7 m³/s', vis: { 'map-day': true, 'keep-strip': true, 'water-now': true, 'next-days-chart': true, 'next-days-look': true },
+  keepTop: 900, salmonHeadTop: 300, canvas: true, scale: '20 km', ...o });
 
 describe('store shot checks', () => {
   it('shot 2 needs salmon above the game-fish calendar', () => {
@@ -31,7 +31,7 @@ describe('store shot checks', () => {
   });
   it('the conditions chart needs the forecast switched on', () => {
     expect(judge('11-cond-chart', page())).toEqual([]);
-    expect(judge('11-cond-chart', page({ clever: false }))[0]).toMatch(/forecast/);
+    expect(judge('11-cond-chart', page({ vis: { 'water-now': true, 'next-days-chart': true } }))[0]).toMatch(/forecast/);
   });
   it('the sections shot needs more than one part', () => {
     expect(judge('15-split-rules', page(), { parts: 4 })).toEqual([]);
