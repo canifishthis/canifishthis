@@ -361,9 +361,10 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   const stocked = useMemo(() => stockingOf(stocking?.feed ?? null, wholeItem, today, units), [stocking?.feed, wholeItem, today, units]);
   const stockRows = wholeItem ? stocking?.feed?.lakes[wholeItem]?.rows ?? null : null;
   const wholeName = facts?.whole?.name ?? name;
+  // (T2197) told for today, also while the big Facts map shows another month
   const vm = useMemo(() => (runs.facts && !runs.problem && section !== null && runs.chosen.length
-    ? runSheet(runs.facts, Number(section), runs.chosen, runs.pentad, runs.year) : null),
-    [runs.facts, runs.problem, section, runs.chosen, runs.pentad, runs.year]);
+    ? runSheet(runs.facts, Number(section), runs.chosen, runs.today, runs.year) : null),
+    [runs.facts, runs.problem, section, runs.chosen, runs.today, runs.year]);
   // (T1332, F5) the river's runs as ONE table (every species the water has, from `runSheet`'s rows: one load path, T369)
   const table = useMemo(() => (vm ? runsTable(vm) : null), [vm]);
   // (T1849) the fish map speaks against a listed run: the runs start folded, and the page says why
@@ -385,8 +386,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   const wholeLake = facts?.whole ? INFO_CARD_WORDS.wholeLake(facts.whole.name) : null;
   const ownCaption = damLine ? withoutDamSentence(answers?.caption) : answers?.caption ?? null;
   const tilesCaption = [wholeLake, ownCaption].filter(Boolean).join(" ") || null;
-  const runsBody = !offered ? line(RUN_WORDS.notOffered, "info-not-offered")
-    : runs.problem === "stale" ? line(RUN_WORDS.stale, "info-stale")
+  const runsBody = runs.problem === "stale" ? line(RUN_WORDS.stale, "info-stale")
     // (T1297) a failed load is a quiet line inside its own section, never the page
     : runs.problem === "failed" ? <ErrorState palette={palette} size="small" message={RUN_WORDS.failed} testID="info-runs-failed"
                                                 onRetry={runs.again} retryLabel={NET_WORDS.part.retry} retryTestID="info-runs-retry" />
@@ -439,7 +439,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
               onMap={frame && box ? { box, room: frame.room, maxZoom: PIN_FIT.maxZoom, key: `lake:${item}` } : null} />
   );
   const streamPinMap = streamPinned && (
-    <StreamPinnedMap model={streamMap.value!} tiles={tiles!} theme={theme ?? "light"} palette={palette} basemap={basemap}
+    <StreamPinnedMap key={item} model={streamMap.value!} tiles={tiles!} theme={theme ?? "light"} palette={palette} basemap={basemap}
                      width={splitMap ? pane.width : phoneWidth} name={chipped ? name ?? "" : null} fill={!!splitMap} low={low || sideways} paneHeight={pane.height} page={pageHeight} go={desk?.side === "map" ? desk.go : goTo} />
   );
   // (T1629) any lake that gets the pinned map (charted, or uncharted with access marks), not the charted alone: an uncharted lake's Facts page drew without
@@ -516,10 +516,11 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
     ) });
     if (river) topics.push({ key: "river", title: null, bare: true, body: null, card: (
       <RiverCard view={river.view} line={riverLine(facts ?? null, river.view)} theme={theme ?? "light"} palette={palette}
-                 onGo={desk?.side === "facts" ? desk.onGo : streamPinned ? (n) => setGoTo((g) => ({ n, tick: (g?.tick ?? 0) + 1 })) : null} />
+                 onGo={desk?.side === "facts" ? desk.onGo : streamPinned && !low ? (n) => setGoTo((g) => ({ n, tick: (g?.tick ?? 0) + 1 })) : null} />
     ) });
     const some = !!table && table.fish.length > 0, answer = doubt ? { big: doubt.brief, sub: null } : runsAnswer(table);
-    topics.push({ key: "runs", title: F.runs, said: [answer.big, answer.sub].filter(Boolean).join(", "),
+    // (T2197) a build with no run timing has no such card: the page that Google reads would say "not available"
+    if (offered) topics.push({ key: "runs", title: F.runs, said: [answer.big, answer.sub].filter(Boolean).join(", "),
       // no table: why, with the way to ask again
       card: some && !doubt ? <RunsFace table={table} fishImages={fishImages} palette={palette} /> : table ? <Text testID="info-runs-brief" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{answer.big}</Text> : runsBody,
       body: some ? <>{doubt && line(doubt.why, "info-runs-doubt")}{runsBody}</> : null });

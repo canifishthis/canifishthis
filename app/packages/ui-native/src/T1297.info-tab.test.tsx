@@ -49,7 +49,7 @@ const source = (kind: string, sections: number[], areaHa: number | null = 1234) 
 });
 const facts = (access_points: unknown[]) => ({ species: [], reach: null, falls: [], dams: [], rapids: [], stream: null, stream_lakes: [],
   lake: null, access: null, access_osm: null, falls_osm: [], fishways: [], access_points });
-const runs = { facts: null, problem: "failed", loading: false, chosen: [], pentad: 58 } as never;
+const runs = { facts: null, problem: "failed", loading: false, chosen: [], pentad: 58, today: 58 } as never;
 // a phone's layout (T1362: the Facts map's height and the title row are the phone's), whatever width jsdom's window has
 const mount = (src: ReturnType<typeof source>, over: Record<string, unknown> = {}) =>
   render(<LayoutWidthContext.Provider value={390}><WaterInfo source={src as never} item={LAKE} tapSid={12 as SectionId} palette={LIGHT} runs={runs} offered

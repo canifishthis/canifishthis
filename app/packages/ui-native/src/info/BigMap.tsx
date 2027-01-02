@@ -37,8 +37,9 @@ export function useBigMap({ places, box, rest, page, fill, off = false, go = nul
   const [asked, setAsked] = useState(false), [on, setOn] = useState<string | null>(null), [footH, setFootH] = useState(0), can = !fill && !!page && !off, big = asked && can;
   const close = () => { setAsked(false); setOn(null); };
   useBackLayer(big, close);
-  const tick = go?.tick ?? 0, n = go?.n;
-  useEffect(() => { if (tick) { setAsked(true); setOn(String(n)); } }, [tick, n]);
+  // each press once: a map drawn anew (the phone turned, another river) does not open again at the last one
+  const tick = go?.tick ?? 0, n = go?.n, done = useRef(tick);
+  useEffect(() => { if (tick && tick !== done.current) { setAsked(true); setOn(String(n)); } done.current = tick; }, [tick, n]);
   const [used, setUsed] = useState(false);
   if (big && !used) setUsed(true);
   const height = big ? page! : rest?.height ?? 0, spot = places.find((q) => q.key === on) ?? null, moving = big || (fill && !off && !!spot), camera = rest?.camera ?? null;

@@ -15,8 +15,8 @@ const YEAR_DAYS = 365, PENTADS = 73;
 
 export const FACTS_YEAR_WORDS = {
   allYear: "All year",
-  /** the tag of a row that is there today: a run, an insect */
-  inNow: "In now", now: "Now",
+  /** the tag of a row that is there today: fish on their way in from the sea (never "in the water", T1861), fish counted here, an insect */
+  coming: "Coming in", inNow: "In now", now: "Now",
   best: "Best", some: "Some",
   next: "Usually next",
   ofYears: (n: number, of: number) => `${n} of the last ${of} years`,
@@ -33,7 +33,7 @@ const W = FACTS_YEAR_WORDS;
 export interface YearSpan { readonly from: number; readonly to: number; readonly soft?: boolean }
 export interface YearRow {
   readonly key: string; readonly name: string; /** a fish's picture */ readonly code: string | null; readonly spans: readonly YearSpan[];
-  /** its months: "Nov–Mar" */ readonly when: string; readonly on: boolean; readonly sub: string | null; readonly said: string;
+  /** its months: "Nov–Mar" */ readonly when: string; readonly on: boolean; /** the words of a row that is there today */ readonly tag: string | null; readonly sub: string | null; readonly said: string;
 }
 
 /** a month counts when more than three of its days do */
@@ -51,9 +51,9 @@ export function monthsText(spans: readonly YearSpan[]): string {
   return out.join(", ");
 }
 
-const row = (r: Pick<YearRow, "key" | "name" | "code" | "spans" | "sub">, on: boolean, tag: string): YearRow => {
+const row = (r: Pick<YearRow, "key" | "name" | "code" | "spans" | "sub">, on: boolean, tag: string, aloud = tag): YearRow => {
   const when = monthsText(r.spans);
-  return { ...r, when, on, said: [r.name, on ? tag : null, when, r.sub].filter(Boolean).join(", ") };
+  return { ...r, when, on, tag: on ? tag : null, said: [r.name, on ? aloud : null, when, r.sub].filter(Boolean).join(", ") };
 };
 /** what is there first, then what comes next */
 const inOrder = (rows: readonly YearRow[], now: number): YearRow[] => {
@@ -65,7 +65,7 @@ const inOrder = (rows: readonly YearRow[], now: number): YearRow[] => {
 export function yearOfRuns(t: RunsTable): readonly YearRow[] {
   return inOrder(t.fish.flatMap((f) => {
     const spans = f.lanes.flatMap((l) => l.spans.map(([a, b]) => ({ from: a / PENTADS, to: b / PENTADS })));
-    return spans.length ? [row({ key: f.name, name: shortFish(f.name), code: f.code, spans, sub: f.years }, f.now, W.inNow)] : [];
+    return spans.length ? [row({ key: f.name, name: shortFish(f.name), code: f.code, spans, sub: f.years }, f.now, f.entry ? W.coming : W.inNow, f.nowWords)] : [];
   }), t.day.x);
 }
 
@@ -78,8 +78,6 @@ export function yearOfHatches(h: Hatches, now: number, most: number): readonly Y
   }, r.spans.some(([a, , , d]) => now >= at(a) && now <= at(d)), W.now)), now).slice(0, most);
 }
 
-/** where in the year a day is, 0 to 1 */
-export const yearPart = (day: Date): number => Math.min(1, (dayNumber(day) - dayNumber(new Date(day.getFullYear(), 0, 1))) / YEAR_DAYS);
 
 // ---- a lake's stocking --------------------------------------------------------------------------------------------------
 /** how long ago, in the one unit that says it shortest */

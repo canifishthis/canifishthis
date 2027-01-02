@@ -1,13 +1,13 @@
 /** (T2197) The Facts page's year charts: which months, what is now, how long ago, and a lake's usual stocking months. */
 import { describe, expect, it } from "vitest";
-import { agoText, FACTS_YEAR_WORDS, monthsText, stockMonths, stockYears, yearOfHatches, yearOfRuns, yearPart } from "./factsCharts";
-import type { Hatches } from "./hatches";
+import { agoText, FACTS_YEAR_WORDS, monthsText, stockMonths, stockYears, yearOfHatches, yearOfRuns } from "./factsCharts";
+import { hatchAt, type Hatches } from "./hatches";
 import type { RunsTable } from "./infoRuns";
 import type { StockRow } from "./stocking";
 
 it("the words", () => {
   const { ofYears, days, weeks, months, years, since, monthSaid, ...plain } = FACTS_YEAR_WORDS;
-  expect(plain).toEqual({ allYear: "All year", inNow: "In now", now: "Now", best: "Best", some: "Some", next: "Usually next", today: "Today", yesterday: "Yesterday", sizes: "Size of fish", usual: "Usual months",
+  expect(plain).toEqual({ allYear: "All year", coming: "Coming in", inNow: "In now", now: "Now", best: "Best", some: "Some", next: "Usually next", today: "Today", yesterday: "Yesterday", sizes: "Size of fish", usual: "Usual months",
                           mostYears: "Most years:", eachYear: "Fish each year", every: "Every stocking", none: "None", noneYet: "None yet" });
   expect([ofYears(6, 7), days(3), weeks(8), months(5), years(2), since(2020), monthSaid("April", 6, 7)])
     .toEqual(["6 of the last 7 years", "3 days ago", "8 weeks ago", "5 months ago", "2 years ago", "Years stocked in each month, since 2020", "April: 6 of 7 years"]);
@@ -28,11 +28,15 @@ describe("the months of a part of the year", () => {
 });
 
 it("the runs: what is in now first, then the next to come, past the year's end; a fish with no dates is no row", () => {
-  const fish = (name: string, now: boolean, ...spans: (readonly [number, number])[]) => ({ name, code: name.slice(0, 2), now, years: name.startsWith("Pink") ? "Odd years only" : null, lanes: spans.length ? [{ spans }] : [] });
+  const fish = (name: string, now: boolean, ...spans: (readonly [number, number])[]) => ({ name, code: name.slice(0, 2), now, entry: name !== "Coho salmon", nowWords: name === "Coho salmon" ? "In the water Nov 7–11" : "Coming in from the sea", years: name.startsWith("Pink") ? "Odd years only" : null, lanes: spans.length ? [{ spans }] : [] });
   const t = { day: { x: 62 / 73 }, fish: [fish("Coho salmon", false, [42, 60]), fish("Pink salmon", false, [48, 54]), fish("Chum salmon", false), fish("Steelhead", true, [61, 73], [0, 18])] } as unknown as RunsTable;
   const rows = yearOfRuns(t);
   expect(rows.map((r) => [r.name, r.when, r.on])).toEqual([["Steelhead", "Nov–Mar", true], ["Coho", "Aug–Oct", false], ["Pink", "Aug–Sep", false]]);
-  expect(rows.map((r) => r.said)).toEqual(["Steelhead, In now, Nov–Mar", "Coho, Aug–Oct", "Pink, Aug–Sep, Odd years only"]);
+  expect(rows.map((r) => r.said)).toEqual(["Steelhead, Coming in from the sea, Nov–Mar", "Coho, Aug–Oct", "Pink, Aug–Sep, Odd years only"]);
+  // (T1861) fish leaving the sea are never told as in this water; fish counted here are
+  expect(rows.map((r) => r.tag)).toEqual(["Coming in", null, null]);
+  const coho = yearOfRuns({ ...t, fish: [fish("Coho salmon", true, [42, 73])] } as unknown as RunsTable)[0]!;
+  expect([coho.tag, coho.said]).toEqual(["In now", "Coho, In the water Nov 7–11, Aug–Dec"]);
 });
 
 it("the hatches: on or next, so many, the best part over the whole, the fly or else the time of day", () => {
@@ -45,12 +49,9 @@ it("the hatches: on or next, so many, the best part over the whole, the fly or e
   expect(rows.map((r) => [r.key, r.on, r.sub])).toEqual([["c", true, null], ["b", false, "Size 14"]]);
   expect(rows[1]!.spans).toEqual([{ from: 200 / 365, to: 230 / 365, soft: true }, { from: 210 / 365, to: 220 / 365 }]);
   expect(rows[0]!.spans).toHaveLength(1);
+  // its first and its last day, as `hatchOnDay` counts them, and the day after
+  expect([89, 90, 150, 151].map((d) => yearOfHatches(h, hatchAt(d), 9).find((r) => r.key === "c")!.on)).toEqual([false, true, true, false]);
   expect(yearOfHatches(h, 100 / 365, 9).map((r) => r.key)).toEqual(["c", "b", "a"]);
-});
-
-it("where in the year a day is", () => {
-  expect([yearPart(new Date(2027, 0, 1)), yearPart(new Date(2028, 11, 31))]).toEqual([0, 1]);
-  expect(yearPart(new Date(2027, 6, 2, 23))).toBeCloseTo(0.4986, 3);
 });
 
 describe("a lake's stocking", () => {

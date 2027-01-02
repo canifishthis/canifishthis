@@ -15,12 +15,12 @@ import { makeFixtureSource } from "@app/data/fixture";
 import { LIGHT } from "../theme";
 import { fraserHope } from "./fixtures";
 
-const held = vi.hoisted(() => ({ facts: null as unknown, vm: null as unknown, stream: { state: "ready", value: null, error: null } as unknown }));
+const held = vi.hoisted(() => ({ facts: null as unknown, vm: null as unknown, day: null as unknown, stream: { state: "ready", value: null, error: null } as unknown }));
 vi.mock("@app/ui", async (orig) => ({ ...(await orig<typeof import("@app/ui")>()),
   useItemFacts: () => ({ state: "ready", value: held.facts, error: null }),
   // (T1332 U-map) the stream map card's model (its read from the release is `useStreamMap.render.test.tsx`'s)
   useWaterStreamMap: () => held.stream }));
-vi.mock("@app/core", async (orig) => ({ ...(await orig<typeof import("@app/core")>()), runSheet: () => held.vm }));
+vi.mock("@app/core", async (orig) => ({ ...(await orig<typeof import("@app/core")>()), runSheet: (...a: unknown[]) => { held.day = a[3]; return held.vm; } }));
 const opened = vi.hoisted(() => [] as string[]);
 vi.mock("../openLink", () => ({ openLink: async (u: string) => { opened.push(u); } }));
 const { WaterInfo } = await import("../WaterViews");
@@ -48,7 +48,7 @@ const source = (kind: string, areaHa: number | null) => ({
   ...makeFixtureSource(),
   water: async () => ({ item: WATER, name: "Test Water", kind, sections: [12 as unknown as SectionId], areaHa }),
 });
-const runs = { facts: {} as never, problem: null, loading: false, chosen: [{ name: "Coho" }], pentad: 51 } as never;
+const runs = { facts: {} as never, problem: null, loading: false, chosen: [{ name: "Coho" }], pentad: 5, today: 51 } as never;
 const mount = (kind: string, areaHa: number | null, f: WaterFactsOf | null, vm: RunSheetVM | null = null,
                over: Record<string, unknown> = {}) => {
   held.facts = f; held.vm = vm;
@@ -67,6 +67,7 @@ describe("a lake with everything", () => {
     mount("lake", 500, LAKE_FACTS, fraserHope());
     await screen.findByTestId("info-tiles");
     expect(cards()).toEqual(["flat quick", "runs", "hatch", "flat fish"]);
+    expect(held.day).toBe(51);   // today's. MUTATION: the month picked on the big Facts map (5) was told as "now"
     expect(screen.queryByTestId("runs-table")).toBeNull();
     const under = () => !!screen.getByTestId("facts-cards").closest('[aria-hidden="true"], [inert]');
     expect(screen.getByTestId("info-fish-RB").getAttribute("aria-label")).toBe("Rainbow trout. Last seen 2016. Seen spawning.");
@@ -136,7 +137,7 @@ describe("a stream", () => {
   it("its figures short on the card, whole in the fold with the modelled caption and the fold in the river's words", async () => {
     mount("stream", null, RIVER_FACTS);
     await screen.findByTestId("info-tiles");
-    expect(["big", "august"].map((k) => screen.getByTestId(`info-tile-${k}`).textContent)).toEqual(["Length40 km", "Water in August17 °C"]);
+    expect(["big", "august"].map((k) => screen.getByTestId(`info-tile-${k}`).textContent)).toEqual(["Length40 km", "Water in August17 °Can estimate"]);
     expect(screen.getByTestId("info-more-toggle").textContent).toBe("More about this riverDrains 320 km² · 1 m to 1,634 m · 1 named rapids");
     await openMore();
     expect(["big", "august"].map((k) => screen.getByTestId(`facts-quick-${k}`).parentElement!.textContent)).toEqual([

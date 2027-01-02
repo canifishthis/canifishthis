@@ -4,7 +4,7 @@
  */
 import type { ReactNode } from "react";
 import { Image, useWindowDimensions, View } from "react-native";
-import { FACTS_CARD_WORDS as W, FACTS_YEAR_WORDS as Y, stockMonths, yearOfHatches, yearOfRuns, yearPart, type Hatches, type QuickCell, type RunsTable, type Stocking, type StockRow } from "@app/core";
+import { FACTS_CARD_WORDS as W, FACTS_YEAR_WORDS as Y, hatchToday, stockMonths, yearOfHatches, yearOfRuns, type Hatches, type QuickCell, type RunsTable, type Stocking, type StockRow } from "@app/core";
 import { useBackLayer } from "@app/ui";
 import { Chevron } from "../Chevron";
 import { Icon, type IconName } from "../icons";
@@ -84,6 +84,7 @@ export function WaterFigures({ cells, palette }: { cells: readonly QuickCell[]; 
           <View style={{ flex: 1 }}>
             <Text style={{ ...TYPE.meta, color: palette.sub }}>{c.label}</Text>
             <Text style={{ ...TYPE.name, color: palette.ink }}>{c.answer}</Text>
+            {c.modelled && <Text style={{ ...TYPE.meta, color: palette.sub }}>{W.estimate}</Text>}
           </View>
         </View>
       ))}
@@ -125,12 +126,17 @@ const INSECTS = 5;
 
 export function RunsFace({ table, fishImages, palette }: { table: RunsTable; fishImages?: FishImages; palette: Palette }) {
   const art = (code: string | null) => { const a = code ? fishImages?.[code]?.[0]?.thumb : null; return a ? <Image source={a} resizeMode="contain" accessibilityIgnoresInvertColors style={FISH} /> : null; };
-  return <YearList testID="facts-runs-year" rows={yearOfRuns(table)} now={table.day.x} month={table.day.month} tag={Y.inNow} art={art} palette={palette} />;
+  const later = table.fish.flatMap((f) => f.lanes.map((l) => l.later)).find((w) => w !== null);
+  return <>
+    <YearList testID="facts-runs-year" rows={yearOfRuns(table)} now={table.day.x} month={table.day.month} art={art} palette={palette} />
+    {/* (T1861) the dates are the sea's: how far that is, and that the fish get here later */}
+    {later && <Text testID="facts-runs-later" style={{ ...TYPE.small, color: palette.sub }}>{later}</Text>}
+  </>;
 }
 
 export function HatchFace({ hatches, today, palette }: { hatches: Hatches; today: Date; palette: Palette }) {
-  const now = yearPart(today);
-  return <YearList testID="facts-hatch-year" rows={yearOfHatches(hatches, now, INSECTS)} now={now} month={today.getMonth()} tag={Y.now} soft palette={palette} />;
+  const now = hatchToday({ month: today.getMonth() + 1, day: today.getDate() });
+  return <YearList testID="facts-hatch-year" rows={yearOfHatches(hatches, now, INSECTS)} now={now} month={today.getMonth()} soft palette={palette} />;
 }
 
 export function StockFace({ stocked, ago, rows, today, fishImages, palette }: { stocked: Stocking; ago: string; rows: readonly StockRow[]; today: Date; fishImages?: FishImages; palette: Palette }) {

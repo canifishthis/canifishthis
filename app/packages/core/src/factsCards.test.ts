@@ -9,14 +9,14 @@ import type { WaterFactsOf } from "./waterFacts";
 /** a runs table with each fish's months ("J" is 0) and whether it comes in on the day shown */
 const table = (month: number, fish: readonly (readonly [name: string, code: string, months: readonly number[], now: boolean])[]) => ({
   monthLetters: [..."JFMAMJJASOND"], day: { month },
-  fish: fish.map(([name, code, on, now]) => ({ name, code, now, months: Array.from({ length: 12 }, (_, m) => ({ seasons: on.includes(m) ? ["run"] : [] })) })),
+  fish: fish.map(([name, code, on, now]) => ({ name, code, now, nowWords: now ? "Coming in from the sea" : "Not coming in from the sea", months: Array.from({ length: 12 }, (_, m) => ({ seasons: on.includes(m) ? ["run"] : [] })) })),
 }) as unknown as RunsTable;
 
 it("the words", () => {
   const { all, allKinds, areasWith, kindsNow, from, mostIn, ...plain } = FACTS_CARD_WORDS;
   expect(plain).toEqual({
     labels: { deep: "Deepest", year: "Charted", big: "Size", long: "Length", clear: "See down to", launch: "Boat launch", road: "Road", camping: "Camping", august: "Water in August", seaRun: "From the sea" },
-    runs: "Salmon and steelhead", fish: "Fish here", spawning: "Seen spawning", stocked: "Last stocked", comingIn: "Coming in from the sea", noRuns: "None recorded", mouth: "Mouth", source: "Source", estimate: "an estimate",
+    runs: "Salmon and steelhead", fish: "Fish here", spawning: "Seen spawning", stocked: "Last stocked", noRuns: "None recorded", mouth: "Mouth", source: "Source", estimate: "an estimate",
     park: "BC Park", parkNear: "Park nearby", trail: "Trail", back: "Back to Facts", map: "Map", satellite: "Satellite", chart: "Chart", mapLabel: "What the map shows", bigger: "Bigger map", smaller: "Close the map",
     fishOnMap: "Fish on the map", month: "Month", now: "Now", key: "Key", fishPick: "Fish", allFish: "All fish",
   });
@@ -55,6 +55,8 @@ describe("the river", () => {
   it("says how far the fish swim, once where it is the same for both, and over which row they stop", () => {
     expect(stops(KM, [["Salmon", "Up to 10 km"], ["Steelhead", "Up to 20 km"]])).toEqual({ reach: ["Salmon: up to 10 km", "Steelhead: up to 20 km"], stop: 1, few: 4 });
     expect(stops(KM, [["Salmon", "Up to 20 km"], ["Steelhead", "Up to 20 km"]]).reach).toEqual(["Salmon and steelhead: up to 20 km"]);
+    // only the lower part, how far not known: no bar on the river, the words alone
+    expect(stops(KM, [["Salmon", "Only the lower part"]], { ...LOWER, salmon_km: null, steelhead: "none", steelhead_km: null })).toMatchObject({ reach: ["Salmon: only the lower part"], stop: null });
     expect(stops(KM, [], null)).toMatchObject({ reach: [], stop: 0 });
   });
   it("shows a short list whole, and never cuts a long one before the line where the fish stop", () => {
@@ -72,7 +74,7 @@ describe("the plain figures", () => {
   });
   it("a figure from a model says it is an estimate; a river's size is its length", () => {
     const t = { key: "big", question: "Length", answer: "40 km", sub: "Small river", modelled: true, label: "Length: 40 km" };
-    expect(quickCell(t, "stream")).toEqual({ key: "big", label: "Length", answer: "40 km", whole: "40 km", sub: "Small river · an estimate", said: "Length: 40 km", link: null });
+    expect(quickCell(t, "stream")).toEqual({ key: "big", label: "Length", answer: "40 km", whole: "40 km", sub: "Small river · an estimate", modelled: true, said: "Length: 40 km", link: null });
     expect(quickCell({ ...t, sub: null, modelled: false }, "lake")).toMatchObject({ label: "Size", sub: null });
   });
   it("the depths end at the deepest line, in the reader's unit", () => {

@@ -79,5 +79,10 @@ describe("the Info foot's body", () => {
     expect([months.length, [...months].filter((m) => m.getAttribute("aria-checked") === "true").map((m) => m.getAttribute("aria-label")), screen.queryByText(/play/i)]).toEqual([12, ["October, Now"], null]);
     fireEvent.click(months[0]!); fireEvent.click(months[9]!);
     expect(setPentad.mock.calls).toEqual([[3], [58]]);
+    // a month shows five of its days on the map: they are named while they are not today's
+    expect(screen.queryByText("Jan 16–20")).toBeNull();
+    cleanup();
+    render(at(<InfoFoot col={{ ...col, runs: { ...col.runs, pentad: 3, today: 58, setPentad } } as never} palette={LIGHT} theme="light" />));
+    expect(screen.getByTestId("facts-run-days").textContent).toBe("Jan 16–20");
   });
 });

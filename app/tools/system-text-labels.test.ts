@@ -165,7 +165,7 @@ writeFileSync(join(dir, "cond.js"), `JSON.stringify((() => { const q = (id) => d
   return { w: innerWidth, cards: cards.map((k) => ({ l: box(k).left, r: box(k).right })), key: [corner.left, corner.top, corner.width, corner.height].map(Math.round).join(),
     cut: words.filter(([e]) => e.scrollWidth > e.clientWidth + 0.5).map(([e]) => e.textContent),
     out: words.filter(([e, k]) => box(e).left < k.left - 0.5 || box(e).right > k.right + 0.5).map(([e]) => e.textContent),
-    low: cards.flatMap((k) => [...k.querySelectorAll("[role=radio],[role=button]")]).filter((e) => box(e).height < 43.5 && !(e.dataset.testid ?? "").startsWith("facts-card-month")).map((e) => e.dataset.testid + " " + box(e).height),
+    low: cards.flatMap((k) => [...k.querySelectorAll("[role=radio],[role=button]")]).filter((e) => box(e).height < 43.5).map((e) => e.dataset.testid + " " + box(e).height),
     days: q("conditions-days") ? [...q("conditions-days").children].map((e) => e.textContent) : null }; })())`);
 interface CardLaid { w: number; cards: { l: number; r: number }[]; key: string; cut: string[]; out: string[]; low: string[]; days: string[] | null }
 const TO = () => {};
@@ -188,7 +188,7 @@ const MAPS = {
 } as const;
 function cardLaid(open: boolean): Record<string, CardLaid & { map: string; at: string }> {
   const jobs: { page: string; size: [number, number]; measure: string; shot?: string }[] = [], keys: { map: string; at: string }[] = [];
-  for (const map of Object.keys(MAPS) as (keyof typeof MAPS)[]) for (const scale of [1, 1.3]) for (const w of [320, 360, 390]) {
+  for (const map of Object.keys(MAPS) as (keyof typeof MAPS)[]) for (const scale of SCALES) for (const w of [320, 360, 390]) {
     SCALE.v = scale; WIN.w = w;
     const r = render(h(LayoutWidthContext.Provider, { value: w }, h(View, { testID: "the-foot", style: { flex: 1, width: w, justifyContent: "flex-end" } }, MAPS[map]())));
     if (open) fireEvent.click(r.getByTestId("map-key-chip"));
@@ -279,7 +279,7 @@ function keyOverCredits(): Record<string, { card: Box; badge: Box; face: Box; w:
 type Box = { l: number; r: number; t: number; b: number; w: number; h: number };
 
 describe("the cards at the foot of the maps (T1201's rule)", () => {
-  for (const open of [false, true]) it(`the card of each map, its key ${open ? "open" : "shut"}: nothing cut, nothing outside it, every control 44 px tall, one Key button for all, 320 to 390 wide, text 1 and 1.3`, () => {
+  for (const open of [false, true]) it(`the card of each map, its key ${open ? "open" : "shut"}: nothing cut, nothing outside it, every control 44 px tall, one Key button for all, 320 to 390 wide, text 1, 1.15 and 1.3`, () => {
     const all = cardLaid(open), chip = new Map<string, Set<string>>();
     for (const r of Object.values(all)) chip.set(r.at, (chip.get(r.at) ?? new Set()).add(r.key));
     const bad = Object.entries(all).flatMap(([k, r]) => [

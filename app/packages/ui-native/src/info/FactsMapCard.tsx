@@ -5,7 +5,7 @@
  */
 import { useMemo, useState, type ReactNode } from "react";
 import { Image, useWindowDimensions, View } from "react-native";
-import { depthBarEnds, depthWaitAria, FACTS_CARD_WORDS as W, FISH, INFO_PICKER, LAYER_WORDS, MAP_KEY, midPentad, monthAbbr, monthOfPentad, MONTHS, RUN_SPECIES_CODE, RUN_WORDS, runYear, slotsFor, STOCK_RECENCY, STOCKING_WORDS,
+import { depthBarEnds, depthWaitAria, FACTS_CARD_WORDS as W, FISH, INFO_PICKER, LAYER_WORDS, MAP_KEY, midPentad, monthAbbr, monthOfPentad, MONTHS, pentadLabel, RUN_SPECIES_CODE, RUN_WORDS, runYear, slotsFor, STOCK_RECENCY, STOCKING_WORDS,
          type InfoSegment, type RunMonth, type RunSpecies } from "@app/core";
 import { runStateColour } from "@app/map/colours";
 import { useDepthUnit } from "@app/ui";
@@ -35,13 +35,13 @@ const FACE = { width: 64, height: 28 } as const, LISTED = { width: 72, height: 3
 const YEAR_W = 94, YEAR_H = 28;
 
 /** the year: in how much of the province the fish are, in the map's own two colours */
-function RunChart({ year, month, now, title, palette, theme, onMonth }: { year: ReturnType<typeof runYear>; month: number; now: number; title: string; palette: Palette; theme: string; onMonth: (m: number) => void }) {
-  const scale = Math.max(1, useCappedScale()), long = scale < LONG.scale && useWindowDimensions().width >= LONG.width, spawn = runStateColour(theme, "spawn"), pass = runStateColour(theme, "pass");
+function RunChart({ year, month, now, days, title, palette, theme, onMonth }: { year: ReturnType<typeof runYear>; month: number; now: number; /** the days on the map, where they are not today's */ days: string | null; title: string; palette: Palette; theme: string; onMonth: (m: number) => void }) {
+  const scale = Math.max(1, useCappedScale()), { width } = useWindowDimensions(), long = scale < LONG.scale && width >= LONG.width, spawn = runStateColour(theme, "spawn"), pass = runStateColour(theme, "pass");
   return (
     <View testID="facts-run-chart" accessibilityRole="radiogroup" accessibilityLabel={W.month} {...radioKeyProps()}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", columnGap: SPACE.s2, paddingHorizontal: SPACE.s3, paddingTop: SPACE.s1, minHeight: TITLE }}>
         <Text {...LABEL_PROPS} style={{ ...TYPE.metaSemi, color: palette.ink }}>{title}</Text>
-        {year.most !== null && <Text {...LABEL_PROPS} style={{ ...TYPE.meta, color: palette.sub }}>{W.mostIn(MONTHS[year.most]!)}</Text>}
+        {(days ?? year.most) !== null && <Text testID="facts-run-days" {...LABEL_PROPS} style={{ ...TYPE.meta, color: palette.sub }}>{days ?? W.mostIn(MONTHS[year.most!]!)}</Text>}
       </View>
       <View style={{ flexDirection: "row", paddingHorizontal: SPACE.s1 }}>
         {year.months.map((v, m) => {
@@ -123,7 +123,7 @@ export function FactsMapCard({ col, segments, wait, picked, palette, theme, fish
              popup={key.open && menu ? { title: W.key, onShut: key.toggle, body: keys } : list.open && menu && runs ? { title: W.fishPick, onShut: list.toggle, list: true, above: low, body: fishList } : null}
              bar={menu ? <KeyBar palette={palette} parts={parts} ends={runs ? undefined : picked === "depth" ? depthBarEnds(unit) : STOCKING_WORDS.scale} open={key.open} toggle={() => { if (list.open) list.toggle(); key.toggle(); }} /> : undefined}>
       {fault}
-      {menu && runs && <RunChart year={year} month={month} now={now} title={r.loading && !r.problem ? RUN_WORDS.loading : W.areasWith(one?.name ?? null)} palette={palette} theme={theme} onMonth={(m) => r.setPentad(m === now ? r.today : midPentad(m))} />}
+      {menu && runs && <RunChart year={year} month={month} now={now} days={r.pentad === r.today ? null : pentadLabel(r.pentad)} title={r.loading && !r.problem ? RUN_WORDS.loading : W.areasWith(one?.name ?? null)} palette={palette} theme={theme} onMonth={(m) => r.setPentad(m === now ? r.today : midPentad(m))} />}
       {/* the list of fish opens over this */}
       <View onLayout={(e) => setLow(Math.round(e.nativeEvent.layout.height))}>
         {menu && runs && r.species.length > 0 && (

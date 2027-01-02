@@ -80,6 +80,16 @@ describe("the depth charts' menu", () => {
     expect([map().scan, screen.queryByTestId("depth-charts-open"), !!screen.getByTestId("facts-map-chart")]).toEqual([null, null, true]);
   });
 
+  it("(T2197) Map and Satellite take a laid chart off; Chart, pressed with one on, opens the menu again", async () => {
+    mount();
+    await press("open"); await press("00000002"); await press("done");
+    await act(async () => { fireEvent.click(screen.getByTestId("facts-map-chart")); });
+    expect(screen.getByTestId("depth-charts-menu")).toBeTruthy();
+    await press("done");
+    await act(async () => { fireEvent.click(screen.getByTestId("facts-map-map")); });
+    expect([map().scan, screen.getByTestId("facts-map-chart").getAttribute("aria-checked")]).toEqual([null, "false"]);
+  });
+
   it("\"Open the chart\" opens the whole chart; one that does not come is said", async () => {
     mount();
     await press("open");

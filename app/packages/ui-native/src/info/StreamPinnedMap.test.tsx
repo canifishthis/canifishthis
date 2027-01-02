@@ -90,6 +90,28 @@ describe("(T1332) the stream's map", () => {
   });
 });
 
+describe("(T2197) a place asked for by the page", () => {
+  const at = (go: { n: number; tick: number } | null, over: { low?: boolean; key?: string } = {}) =>
+    <StreamPinnedMap key={over.key} low={over.low} go={go} model={model(ENGLISHMAN)} tiles={{} as never} theme="light" palette={LIGHT} width={360} page={700} />;
+  const height = () => JSON.parse(screen.getByTestId("mini-map").textContent!).height;
+  it("grows the map once a press: a map drawn anew (the phone turned) does not open by itself", () => {
+    const { rerender } = render(at(null));
+    rerender(at({ n: 2, tick: 1 }));
+    expect(height()).toBe(700);
+    fireEvent.click(screen.getByTestId("facts-map-big"));
+    rerender(at({ n: 2, tick: 1 }, { key: "turned" }));
+    expect(height()).toBe(320);
+    rerender(at({ n: 2, tick: 2 }, { key: "turned" }));
+    expect(height()).toBe(700);
+  });
+  it("in a low window the map has no corner button, so it never grows", () => {
+    const { rerender } = render(at(null, { low: true }));
+    const small = height();
+    rerender(at({ n: 2, tick: 1 }, { low: true }));
+    expect([height(), screen.queryByTestId("facts-map-big")]).toEqual([small, null]);
+  });
+});
+
 describe("(T1332 review, W46) a failure of the map", () => {
   it("is reported and said under the map; (T1825) it goes when what was lost has come, a failure that does not mend stays", () => {
     reported.length = 0;

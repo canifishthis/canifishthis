@@ -21,8 +21,8 @@ function Letters({ month, palette }: { month: number; palette: Palette }) {
   );
 }
 
-export function YearList({ rows, now, month, tag, art, soft = false, palette, testID }: {
-  rows: readonly YearRow[]; /** today in the year, 0 to 1 */ now: number; month: number; /** the words of a row that is there today */ tag: string;
+export function YearList({ rows, now, month, art, soft = false, palette, testID }: {
+  rows: readonly YearRow[]; /** today in the year, 0 to 1 */ now: number; month: number;
   art?: (code: string | null) => ReactNode; /** some of the bands are pale: say what that is */ soft?: boolean; palette: Palette; testID?: string;
 }) {
   return (
@@ -33,7 +33,7 @@ export function YearList({ rows, now, month, tag, art, soft = false, palette, te
             <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: SPACE.s2, minHeight: 28 }}>
               {art?.(r.code)}
               <Text style={{ ...TYPE.bodyStrong, color: palette.ink, flexGrow: 1 }}>{r.name}</Text>
-              {r.on && <View style={{ backgroundColor: palette.ink, paddingHorizontal: SPACE.s2 }}><Text style={{ ...TYPE.metaBold, color: palette.card }}>{tag}</Text></View>}
+              {r.tag && <View style={{ backgroundColor: palette.ink, paddingHorizontal: SPACE.s2 }}><Text style={{ ...TYPE.metaBold, color: palette.card }}>{r.tag}</Text></View>}
               <Text style={{ ...TYPE.bodyStrong, color: palette.ink, marginLeft: "auto" }}>{r.when}</Text>
             </View>
             {r.sub && <Text style={{ ...TYPE.meta, color: palette.sub }}>{r.sub}</Text>}

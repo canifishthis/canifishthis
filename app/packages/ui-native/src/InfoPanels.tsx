@@ -206,7 +206,7 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
         {framed && name !== "" && (
           <MapNameChip name={name} palette={palette} testID={`${testID}-name`} />
         )}
-        <GroundSwitch palette={palette} named={framed && name !== ""} chart={charts ? { on: chart.active, onPress: chart.show, off: chart.close } : null} />
+        <GroundSwitch palette={palette} named={framed && name !== ""} chart={charts ? { on: chart.active, onPress: chart.show, off: () => { chart.pick(null); chart.close(); } } : null} />
         {chart.active && chartMenu}
       </View>
       {!floats && !grown.big && bar}

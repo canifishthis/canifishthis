@@ -17,7 +17,6 @@ export const FACTS_CARD_WORDS = {
   fish: "Fish here", spawning: "Seen spawning",
   stocked: "Last stocked",
   kindsNow: (n: number) => `${n} kinds now`,
-  comingIn: "Coming in from the sea",
   from: (month: string) => `From ${month}`,
   noRuns: "None recorded",
   mouth: "Mouth", source: "Source",
@@ -45,8 +44,8 @@ export const shortFish = (name: string): string => name.replace(/ salmon$/, "");
 /** WHICH RUNS ARE IN: the fish coming in on the day shown, else the next to come. */
 export function runsAnswer(t: RunsTable | null): FactsAnswer {
   if (!t || t.fish.length === 0) return { big: W.noRuns, sub: null };
-  const now = t.fish.filter((f) => f.now).map((f) => shortFish(f.name));
-  if (now.length === 1) return { big: now[0]!, sub: W.comingIn };
+  const here = t.fish.filter((f) => f.now), now = here.map((f) => shortFish(f.name));
+  if (now.length === 1) return { big: now[0]!, sub: here[0]!.nowWords };
   if (now.length > 1) return { big: W.kindsNow(now.length), sub: now.join(", ") };
   for (let k = 0; k < 12; k++) {
     const m = (t.day.month + k) % 12, on = t.fish.filter((f) => f.months[m]!.seasons.length > 0);
@@ -56,12 +55,13 @@ export function runsAnswer(t: RunsTable | null): FactsAnswer {
 }
 
 /** THE RIVER AS A LINE, mouth at 0 and source at 1: how far fish swim up it, and what stands along it. Null: its length is not known. */
-export function riverLine(f: WaterFactsOf | null, v: StreamMapView | null, outsideKm = 0): { readonly reach: number; readonly at: readonly { readonly n: number; readonly x: number }[] } | null {
+export function riverLine(f: WaterFactsOf | null, v: StreamMapView | null, outsideKm = 0): { /** null: how far up is not known */ readonly reach: number | null; readonly at: readonly { readonly n: number; readonly x: number }[] } | null {
   const km = f?.stream?.length ?? null;
   if (!km || !v) return null;
-  const part = (k: "none" | "whole" | "lower" | null | undefined, n: number | null | undefined) => (k === "whole" ? 1 : k === "lower" && n ? Math.min(1, n / km) : 0);
+  const part = (k: "none" | "whole" | "lower" | null | undefined, n: number | null | undefined) => (k === "whole" ? 1 : k === "lower" && n ? Math.min(1, n / km) : k === "lower" ? null : 0);
   const r = f?.reach ?? null;
-  return { reach: Math.max(part(r?.salmon, r?.salmon_km), part(r?.steelhead, r?.steelhead_km)),
+  const ends = [part(r?.salmon, r?.salmon_km), part(r?.steelhead, r?.steelhead_km)], far = Math.max(...ends.map((x) => x ?? 0));
+  return { reach: far < 1 && ends.includes(null) ? null : far,
            at: (v.along?.rows ?? []).map((a) => ({ n: a.n, x: Math.min(1, Math.max(0, (a.km - outsideKm) / km)) })) };
 }
 
@@ -77,7 +77,7 @@ export interface RiverStops {
 export function riverStops(v: StreamMapView, line: ReturnType<typeof riverLine>): RiverStops {
   const rows = v.along?.rows ?? [], words = v.words?.rows ?? [], first = words[0], same = !!first && words.every((r) => r.value === first.value);
   const reach = !first ? [] : same ? [`${[first.fish, ...words.slice(1).map((r) => lower(r.fish))].join(" and ")}: ${lower(first.value)}`] : words.map((r) => `${r.fish}: ${lower(r.value)}`);
-  const past = line ? rows.findIndex((r) => (line.at.find((a) => a.n === r.n)?.x ?? 1) > line.reach) : -1, stop = line ? (past < 0 ? rows.length : past) : null;
+  const end = line?.reach ?? null, past = line && end !== null ? rows.findIndex((r) => (line.at.find((a) => a.n === r.n)?.x ?? 1) > end) : -1, stop = end !== null ? (past < 0 ? rows.length : past) : null;
   return { reach, stop, few: rows.length <= FEW.all ? rows.length : Math.max(FEW.least, Math.min((past < 0 ? 0 : past) + 2, FEW.most)) };
 }
 
@@ -90,11 +90,11 @@ export function quickAnswer(t: Pick<InfoTile, "answer"> & { readonly key: string
 
 /** ONE PLAIN FIGURE of "At a glance": short on the tile, whole with what is known of it on the page. */
 export interface QuickCell<L = unknown> {
-  readonly key: string; readonly label: string; readonly answer: string; readonly whole: string; readonly sub: string | null; /** the screen reader's line */ readonly said: string; readonly link?: L | null;
+  readonly key: string; readonly label: string; readonly answer: string; readonly whole: string; readonly sub: string | null; /** a worked-out figure, not a measured one */ readonly modelled: boolean; /** the screen reader's line */ readonly said: string; readonly link?: L | null;
 }
 export function quickCell<L>(t: { readonly key: string; readonly question: string; readonly answer: string; readonly sub: string | null; readonly modelled: boolean; readonly label: string; readonly link?: L | null }, kind: string | null): QuickCell<L> {
   const label = W.labels[t.key === "big" && kind === "stream" ? "long" : t.key] ?? t.question;
-  return { key: t.key, label, answer: quickAnswer(t), whole: t.answer, sub: [t.sub, t.modelled ? W.estimate : null].filter(Boolean).join(" · ") || null, said: t.label, link: t.link ?? null };
+  return { key: t.key, label, answer: quickAnswer(t), whole: t.answer, sub: [t.sub, t.modelled ? W.estimate : null].filter(Boolean).join(" · ") || null, modelled: t.modelled, said: t.label, link: t.link ?? null };
 }
 
 /** the last of a lake's own depth colours, which begins there: "15+ m" */

@@ -61,7 +61,7 @@ export function StreamPinnedMap({ model, tiles, theme, palette, basemap, width, 
   const lock = useMemo(() => (box && frame ? infoMapLock(box, { maxZoom: FRAME_MAX_ZOOM, width, height: frame.height, pad: frame.pad }) : null), [box, frame, width]);
   const { failed, onError, onWhole } = useMapFault();
   const places = useStreamPlaces(tiles.atlas, model, info, theme);
-  const grown = useBigMap({ places, box, rest: frame, page, fill, go }), { height } = grown;
+  const grown = useBigMap({ places, box, rest: frame, page: low ? null : page, fill, go }), { height } = grown;
   // (T1506) a window onto the browse map kept under the card (`shell/factsWindow.ts`): this slot draws no map of its own
   const store = useContext(FactsWindowContext);
   // (T1570, owner 2026-12-14 "A: grey others") the other waters grey, this stream lit and plain, its reach line over it

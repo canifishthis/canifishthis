@@ -39,7 +39,7 @@ export function GroundSwitch({ palette, chart, named = false }: { palette: Palet
   const cells = [
     { key: "map", word: W.map, on: !sat && !charted, press: () => { chart?.off(); ground?.choose(false); } },
     { key: "satellite", word: W.satellite, on: sat && !charted, press: () => { chart?.off(); ground?.choose(true); } },
-    ...(chart ? [{ key: "chart", word: W.chart, on: charted, press: charted ? chart.off : chart.onPress }] : []),
+    ...(chart ? [{ key: "chart", word: W.chart, on: charted, press: chart.onPress }] : []),
   ];
   return (
     <View testID="facts-ground" accessibilityRole="radiogroup" accessibilityLabel={W.mapLabel} {...radioKeyProps()}
