@@ -5,7 +5,7 @@
  */
 import { useContext, useMemo, useRef, useState, type ComponentProps, type MutableRefObject, type ReactNode } from "react";
 import { groundGroups, now as clockNow, regsLapsedMap } from "@app/core";
-import type { ItemId, WaterSource } from "@app/data";
+import type { ItemId, StationId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { crossAction, exitAction, mapPointTap, partAction, showRegsActions, tabView, useConditionsFit, useFrameViewQuiet, useRegsStoreQuiet,
          waterFrame, type MapRail, mapError, type RegsStart, useOtherNames, useSameNameLine, useWaterGone } from "@app/ui";
@@ -29,6 +29,7 @@ import { WaterViewsContext, type WaterViews } from "../ViewSwipe";
 import { View, type ViewInstance } from "react-native";
 import { LAYOUT_BREAKPOINTS, LayoutWidthContext, PaneShownContext, WindowWidthContext } from "@app/ui";
 import { WaterPlaceShownContext } from "../water/waterPlace";
+import { usePaneFlow, type PaneFlow } from "./usePaneFlow";
 import { DESK_SPLIT, deskCardWidth, deskSplitShape, type DeskSplitShape } from "./deskSplit";
 
 import { DESK_SPLIT_ON } from "./deskSplitOn";
@@ -64,7 +65,7 @@ export function waterMapStatus<S extends { only?: unknown }>(s: S | null): S | n
 }
 
 function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, feed, rail, spotLayer, camera,
-                                waterCamera, fishImages, mapDay, onDay, onShowBox, start, onStarted, onLayers, onMapDrawn, bare = false, partsAsked = 0, deskFacts }: {
+                                waterCamera, fishImages, mapDay, onDay, onShowBox, start, onStarted, onLayers, onMapDrawn, bare = false, partsAsked = 0, deskFacts, flow = null }: {
   frame: NonNullable<ReturnType<typeof waterFrame>>; nav: ShellNav; col: MapColouring; source: WaterSource;
   palette: Palette; loader: ReleaseLoader | null; tiles: TileEndpoints; theme: string;
   feed?: import("@app/data").GaugeFeed; rail: MapRail; spotLayer: MapSpots | undefined;
@@ -89,6 +90,8 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
   partsAsked?: number;
   /** (T2105) the desk split's Facts: the facts alone, or their map alone */
   deskFacts?: DeskFacts;
+  /** (T2196) the desk split's map pane beside Conditions: the flow in place of the rules (`usePaneFlow`) */
+  flow?: PaneFlow | null;
 }) {
   const { go, back, opener } = nav;
   const item: ItemId | null = nav.item;
@@ -140,11 +143,11 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
     : frame.view === "map"
       ? <MapFrame bare={bare} source={source} item={item} tapSid={frame.tapSid} loader={loader} palette={palette}>
           {/* (T1652) the old book's colours are drawn here too: the browse map's ended-rules bar, a row over this map */}
-          {mapStatus && lapsed && <RulesLapsedBar vm={lapsed} palette={palette} row />}
+          {mapStatus && lapsed && !flow && <RulesLapsedBar vm={lapsed} palette={palette} row />}
           {/* (T1820) a water's own map draws DFO's closures (T1746), never the gear marks */}
-          <LostMarksBar notices={col.standing.map.filter((n) => n.id === "dfo")} onClose={col.standing.close} palette={palette} row />
+          <LostMarksBar notices={flow ? [] : col.standing.map.filter((n) => n.id === "dfo")} onClose={col.standing.close} palette={palette} row />
           {/* P15: the parts, lit and framed from the release; ▼ / ▲, marks, the mouth's exit */}
-          <WaterMapView loader={loader} day={mapDay} item={item} part={frame.part} tapSid={frame.tapSid} at={frame.at} whole={frame.whole} palette={palette}
+          <WaterMapView loader={loader} day={mapDay} item={item} part={frame.part} tapSid={frame.tapSid} at={frame.at} whole={frame.whole} palette={palette} flow={flow}
                         // (T1140) opened from a head's "Other parts have different rules": the list open
                         listOpen={partsAsked || (frame.parts ?? false)}
                         map={{ at: tiles, theme, camera: waterCamera.current ?? camera.current,
@@ -162,11 +165,13 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
                                corridors: col.corridors.draw,
                                // T145: a tap off every spot clears the selected spot's pin, here as on the browse maps
                                onMapPoint: mapPointTap(rail, null),
-                               onMoved: (at) => { waterCamera.current = at; col.corridors.noteCamera("water", at); },
+                               onMoved: (at) => { waterCamera.current = at; flow?.note(at); col.corridors.noteCamera("water", at); },
                                view: "plain",
                                // (T1745) always the Game fish colours: a Salmon choice is the browse map's
                                modes: mm.waterModes, groups: ownGroups,
-                               onError: mapError }}
+                               onError: mapError,
+                               // (T2196) a gauge's dot or arrow opens its page over this one
+                               ...(flow ? { onPressGauge: (station: string) => go({ type: "openGauge", station: station as StationId, over: true }) } : {}) }}
                         // (T58) through the opener: the receiving water's lake areas known, a late answer dropped
                         onOpenWater={(id, p) => void opener.flow(id, (g) => exitAction(id, p, g))}
                         askView={askView}
@@ -246,6 +251,8 @@ function DeskSplit({ split, window, ctx, ...p }: ComponentProps<typeof WaterBody
              onGo: (n) => setFacts((f) => ({ ...f, go: { n, tick: (f.go?.tick ?? 0) + 1 } })) },
     map: { side: "map", onMap: (map) => setFacts((f) => (f.map === map ? f : { ...f, map })), charts: facts.charts, go: facts.go } }), [facts.charts, facts.go]);
   const factsShown = factsOpen && facts.of === water && facts.map;
+  const flow = usePaneFlow({ source: p.source, feed: p.feed, paired: p.col.vintage.ok === true, on: !!split && cardView === "conditions", epoch: p.col.epoch,
+                             camera: p.waterCamera.current ?? p.camera.current });
   const rulesMap = useRef<ViewInstance>(null), factsMap = useRef<ViewInstance>(null);
   useInert(rulesMap, factsShown);
   useInert(factsMap, !factsShown);
@@ -271,7 +278,7 @@ function DeskSplit({ split, window, ctx, ...p }: ComponentProps<typeof WaterBody
         <View ref={rulesMap} aria-hidden={factsShown} style={{ flex: 1 }}>
           <LayoutWidthContext.Provider value={Math.min(mapW, LAYOUT_BREAKPOINTS.tablet - 1)}>
             <PaneShownContext.Provider value={!factsShown}>
-              <WaterBody {...p} frame={{ ...p.frame, view: "map" }} bare partsAsked={partsAsked} />
+              <WaterBody {...p} frame={{ ...p.frame, view: "map" }} bare partsAsked={partsAsked} flow={flow} />
             </PaneShownContext.Provider>
           </LayoutWidthContext.Provider>
         </View>

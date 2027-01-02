@@ -4,8 +4,8 @@
 // three libraries' own keep rules). A gauge alert is saved through the UI (the permission ask and the channels: expo-notifications; the
 // periodic task registered: expo-background-task / expo-task-manager), the check is run by WorkManager's own job
 // (`cmd jobscheduler run -f`, the app in the background), and the phone's clock is moved on so the gauge's newest
-// reading is older than ALERT_STALE_MS and then ALERT_SILENT_TELL_MS (core alerts.ts): the check raises the "has not
-// reported since" notice through `scheduleNotificationAsync` (the Parcelable request in the notification's
+// reading is older than ALERT_STALE_MS and then ALERT_SILENT_TELL_MS (core alerts.ts): the check raises the silence
+// notice ("No new gauge data": with the clock moved no gauge at all has a new reading, T2138; "has not reported since" when only this one has none) through `scheduleNotificationAsync` (the Parcelable request in the notification's
 // PendingIntent). A tap on it in the shade must open that water's Conditions (the response read back: onTap).
 // Read-only on staging (no test-channel write: runs under `run.mjs --no-r2`). The clock is moved as root (`su 0 date`)
 // with automatic time off, and put back (the host's time, then automatic time as it was) in a `finally` and on
@@ -19,6 +19,8 @@ import { APP_ID } from '../lib/device.mjs';
 const ALERT_Q = process.env.ALERT_Q ?? 'Coquitlam River';
 const ALERT_ROW = process.env.ALERT_ROW ?? '.* · Region 2 · MU 2-8.*';
 const PANE_BAND = { top: 720, bottom: 2300 };
+/** the silence notice's own sentence, of all gauges (T2138) or of this one */
+const SILENT = /has had no new gauge data since|has not reported since/;
 const HOUR = 3_600_000;
 const WORK = 'androidx.work.impl.background.systemjob.SystemJobService';
 
@@ -136,7 +138,7 @@ export const notifyFire = {
       });
 
       let title = '';
-      await ctx.step('31 h more (silent for over a day), the check run again: the "has not reported since" notice is raised', async () => {
+      await ctx.step('31 h more (silent for over a day), the check run again: the silence notice is raised', async () => {
         if (!saved) ctx.skip('no alert was saved');
         // only on a clock this scenario holds (the step before took it): never moved with nothing to put it back
         if (!moved) ctx.skip('the clock was not taken (the step before failed first)');
@@ -144,11 +146,11 @@ export const notifyFire = {
         await d.sleep(5000);
         const r = await runCheck(ctx);
         d.sh('cmd statusbar expand-notifications');
-        await ctx.until(() => d.screenText().some((w) => /has not reported since/.test(w)),
-          { ms: 20_000, what: 'the silent-gauge notice in the shade ("has not reported since")' });
+        await ctx.until(() => d.screenText().some((w) => SILENT.test(w)),
+          { ms: 20_000, what: 'the silence notice in the shade ("no new gauge data since" or "has not reported since")' });
         const w = d.screenText();
-        title = w.find((x) => /: (level|flow|discharge)? ?alert$/i.test(x)) ?? w.find((x) => /alert$/i.test(x)) ?? '';
-        if (!title) throw new Error(`the notice has no "<water>: … alert" title (shade: ${w.slice(0, 12).join(' | ').slice(0, 300)})`);
+        title = w.find((x) => x === 'No new gauge data') ?? w.find((x) => /: (level|flow|discharge)? ?alert$/i.test(x)) ?? w.find((x) => /alert$/i.test(x)) ?? '';
+        if (!title) throw new Error(`the notice has no "No new gauge data" or "<water>: … alert" title (shade: ${w.slice(0, 12).join(' | ').slice(0, 300)})`);
         return `${r} · "${title}"`;
       });
 
@@ -161,6 +163,8 @@ export const notifyFire = {
         return 'Conditions open on the gauge card';
       });
     } finally {
+      // the shade closed whatever happened: left open it covers the app for every script after this one
+      try { d.sh('cmd statusbar collapse'); } catch (e) { ctx.finding(`the notification shade may still be open: ${e.message.split('\n')[0]}`); }
       putBack();
     }
   },

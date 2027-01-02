@@ -46,6 +46,7 @@ import { BAR_AREA_MIN, LIST_MAX, partsRoom } from "./partsRoom";
 import { useLowWindow, usePageHeight } from "../lowWindow";
 import { useBarFloor } from "./useBarFloor";
 import { PANE_HOLD_MS, usePaneMap, usePaneReady } from "../shell/paneReveal";
+import type { PaneFlow } from "../shell/usePaneFlow";
 import { arrowFocusProps, focusList } from "../arrowFocus";
 import { useEscapeClosesFirst } from "../escapeCloses";
 import { LeaveSheet } from "./LeaveSheet";
@@ -119,6 +120,8 @@ interface WaterMapProps {
   day?: Date | null;
   /** (T1140) opened from a head's line to the list of parts (`WaterFrame.parts`): the list starts open */
   listOpen?: boolean | number | "asked";
+  /** (T2196) beside a river's Conditions tab: the flow of every river in place of the rules, no water greyed, the part edged in pink */
+  flow?: Omit<PaneFlow, "note"> | null;
 }
 
 /**
@@ -133,7 +136,7 @@ export function WaterMapView(p: WaterMapProps) {
 }
 
 function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onOpenWater, askView = "regs", onShowRegs, onOtherSection,
-                               onCross, onPart, whole = false, onWhole, day = null, listOpen = false, lost, again, onRead }: WaterMapProps & {
+                               onCross, onPart, whole = false, onWhole, day = null, listOpen = false, flow = null, lost, again, onRead }: WaterMapProps & {
   /** a read failed and none has answered since */ lost: boolean; again: () => void; onRead: (state: "loading" | "ready" | "failed") => void;
 }) {
   const sides = useTwoSides(), split = sides === "wide", sideways = sides === "sideways";
@@ -259,6 +262,9 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
 
   // (T2120) the map begins at the window's left edge: not beside the words (T752, T1817), nor in a computer's pane
   const beside = sideways && !save.panel, atEdge = !split && !beside && !inPane;
+  // the rules' own feeds are taken off the map while it shows the flow
+  const flowMap = flow && { modes: flow.modes, standing: flow.standing, known: flow.known, conditions: flow.conditions, gauges: flow.gauges, hide: flow.hide, show: flow.show,
+                            status: null, salmon: null, halves: null, closedParts: null };
   const mapPane = (
       <View style={split ? { flex: 1, minWidth: 0, minHeight: 0 } : { flex: 1 }}>
         {!unplaced && <MapScreen palette={palette} {...map} onDrawn={onDrawn} compact
@@ -270,14 +276,16 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
                    // (T1411, pick A) and the stretch is drawn on the river, its two rings dragged along it
                    stretch={save.stretch}
                    litLine={reachLine?.lines}
-                   inSeason={d.inSeason}
-                   water={dv?.water ?? []}
+                   inSeason={flow ? undefined : d.inSeason}
+                   // (T2196) the water's other parts are not faded there: each wears its own flow
+                   water={flow ? NO_NEAR : dv?.water ?? []}
                    // (T175) the whole water's line at every zoom, (T1742) read from the atlas file by the water's own box
                    // (T1545) an unnamed reach has no kept line at any zoom yet: the map steps in about the tap, a point on it, until its tiles carry it
                    waterLine={dv ? { sections: [...dv.selected, ...dv.water], ...(item === null ? { at } : { box: dv.wholeBounds }) } : undefined}
-                   selection="dim"
+                   selection={flow ? "outline" : "dim"}
                    // (T459) step mode: every other water grey, the receiving water kept
-                   focus near={d.near ?? NO_NEAR}
+                   focus={!flow} near={d.near ?? NO_NEAR}
+                   {...flowMap}
                    marks={dv?.marks.map((m) => ({ lon: m.lon, lat: m.lat, label: m.label, a11y: m.a11y, on: m.on })) ?? []}
                    onPressMark={(i) => {
                      const m = dv?.marks[i];

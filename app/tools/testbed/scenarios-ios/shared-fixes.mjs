@@ -134,21 +134,27 @@ export const sharedFixesIos = {
           });
           const was = await set('1', 't728-layers-before');
           try {
-            // Vedder River: a river with a gauge that reads Flow and Level (Android read Flow 30.4, Level 1.83 there)
-            ctx.flow('search', { Q: 'Vedder River' });
-            ctx.flow('open-result', { LINE: ROW.vedder });
-            await ctx.until(() => has(ctx, 'water-back'), { ms: 20_000, what: 'the Vedder River page' });
+            // a river whose gauge reads Flow and Level
+            ctx.flow('search', { Q: 'Coquitlam River' });
+            ctx.flow('open-result', { LINE: ROW.coquitlam });
+            await ctx.until(() => has(ctx, 'water-back'), { ms: 20_000, what: 'the Coquitlam River page' });
             if (has(ctx, 'water-view-conditions')) ctx.flow('tap-id', { ID: 'water-view-conditions' });
             await sleep(3000);
             // (T2196) the switch is on the gauge's own page, in its detailed chart
-            try { for (const ID of ['more-from-gauge', 'gauge-detailed-toggle']) { ctx.flow('scroll-to-id', { ID }); ctx.flow('tap-id', { ID }); await sleep(2500); } ctx.flow('scroll-to-id', { ID: 'chart-quantity' }); } catch { /* said below */ }
+            let lost = '';
+            try {
+              ctx.flow('scroll-to-id', { ID: 'more-from-gauge' }); ctx.flow('tap-id', { ID: 'more-from-gauge' }); await sleep(2500);
+              // on to the line under the button: the scroll stops with the button under the home bar, which takes the press
+              ctx.flow('scroll-to', { TEXT: 'Share this gauge' }); ctx.flow('tap-id', { ID: 'gauge-detailed-toggle' }); await sleep(2500);
+              ctx.flow('scroll-to-id', { ID: 'chart-quantity' });
+            } catch (e) { lost = e.message.split('\n')[0]; }
             await sleep(1000);
             shot('t728-card-level');
             const found = has(ctx, 'chart-quantity');
             if (found) { ctx.flow('tap-text', { TEXT: 'Level' }); await sleep(1500); shot('t728-card-level-picked'); }
             if (has(ctx, 'gauge-back')) { ctx.flow('tap-id', { ID: 'gauge-back' }); await sleep(1500); }
             await pageBack(ctx); await sleep(2000);
-            if (!found) ctx.skip('no Flow / Level chart (chart-quantity) on the card, scrolled');
+            if (!found) throw new Error(`no Flow / Level switch (chart-quantity) on the gauge's page${lost ? `: ${lost}` : ''}`);
             const after = await layers(() => { shot('t728-layers-after'); return state(); });
             if (after !== '1') throw new Error(`Water temperature was on before the pick and reads ${after} after it`);
             return 'Water temperature on before and after the pick';
