@@ -108,9 +108,15 @@ describe("(T2213) what is left of today", () => {
     expect([o.rows.filter((r) => r.day === "2027-01-01").length, o.today]).toEqual([1, undefined]);
   });
   // MUTATION PIN: a forecast that only starts too high told as a rise
-  it("a forecast that stands above the reading from the start is a row, and no rise", () => {
-    const o = rows(() => 150);
-    expect([o.rows[1]!.standing, o.today]).toEqual(["much-above", undefined]);
+  // MUTATION PIN (audit): a row for it. Fraser at Hope read 782 (normal) over a flat forecast of about 700 (low): "Today Low", a drop nobody forecasts
+  it("a flat forecast that stands beside the reading from the start is no row of today's, and no rise", () => {
+    for (const [v, to] of [[150, "much-above"], [20, "much-below"]] as const) {
+      const o = rows((h) => v - h / 50);
+      expect([o.rows.map((r) => [r.day, r.standing]).slice(0, 2), o.today]).toEqual([[["2027-01-01", "normal"], ["2027-01-02", to]], undefined]);
+    }
+  });
+  it("a fall that the forecast itself makes today is a row", () => {
+    expect(rows((h) => (h === 5 ? 20 : 48)).rows.map((r) => [r.day, r.leastStanding, r.standing]).slice(0, 2)).toEqual([["2027-01-01", "normal", "normal"], ["2027-01-01", "much-below", "normal"]]);
   });
   it("nor is a climb that ends at normal, or one from a forecast far under the reading", () => {
     expect([rows((h) => (h === 5 ? 50 : 15), 15).today, rows((h) => (h === 5 ? 110 : 20), 95).today]).toEqual([undefined, undefined]);

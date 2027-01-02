@@ -16,7 +16,7 @@
 //                  that words the standing (T511). No open / closed status: the card is conditions only.
 //   climatology    feeds/live/clim.json, read ONCE per run (and only when a card is to be drawn), kept for the listed
 //                  stations; a run without it draws cards without the band and says so (an event).
-import { changeShortSure, runOffered, type SourceChange } from "../../../../../packages/core/src/change";
+import { changeShortSure, OWN_MODEL, runOffered, type SourceChange } from "../../../../../packages/core/src/change";
 import { CONDITIONS_WORDS } from "../../../../../packages/core/src/conditions";
 import { PERCENTILE_KNOTS } from "../../../../../packages/core/src/gauge-policy.generated";
 import { localDate, localStamp } from "../../../../../packages/core/src/day";
@@ -28,6 +28,8 @@ import { OUTER, rowOf, ROWS } from "../../../../../packages/core/src/standingRow
 import { readingHoles } from "../../../../../packages/core/src/readingHoles";
 import { freshness, MAY_BE_OLD, readingCurrent } from "../../../../../packages/core/src/freshness";
 import { bandShort, figure, figureIn, standingLong } from "../../../../../packages/core/src/standing";
+import { tidalMean } from "../../../../../packages/core/src/gaugePage";
+import { TIDAL_MEAN } from "../../../../../packages/core/src/tidal";
 import { ICE_LINE } from "../../../../../packages/core/src/ice";
 import { byWeekdays, forecastDueBy, STALE_AFTER } from "../../../../../packages/core/src/staleness";
 import { ATTRIBUTION, onBcClock } from "../forecast";
@@ -105,6 +107,8 @@ export interface CardModel {
   forecasts: { model: string; issuedAt: string; issued: string; dueBy: number; horizonDays: number; points: [number, number][] }[];
   /** (T908) the reading's rank 0-1 (the feed's `percentile`, what `standing` was worded from), for the page's colour bar; null: none */
   percentile: number | null;
+  /** (T2213) a level the tide moves: the average of 25 hours, which the word is about; null: any other gauge */
+  average: number | null;
   /** a run exists but is past its working-day line (T347): said, not drawn */
   forecastOld: { model: string; issued: string } | null;
   /** the drawn forecast in core's words for the station's expected change ("rises to 4× (Wed)", "little change"); null = no change published */
@@ -197,7 +201,8 @@ export function cardModel(station: string, name: string, f: CardStation | null, 
                        horizonDays: run.horizonDays ?? Math.max(1, Math.round((points[points.length - 1]![0] - now) / DAY)) });
       // THE SHARE CARD'S PICTURE (unchanged): its first current flow run, cut at 10 days; an old one is said, not drawn
       // (T2213) nor where a dam's releases can't be told, by the page's own rule (`useGaugeOutlook`): below any other dam the run is drawn, and the foot names the dam
-      if (parameter !== "discharge" || forecast || row?.dam?.warns === "no") continue;
+      // and never one a reader has to ask for (core `forecastDrawn`): the low-water one and our own
+      if (parameter !== "discharge" || forecast || row?.dam?.warns === "no" || m === "ELF" || m === OWN_MODEL) continue;
       const drawn = points.filter((p) => p[0] <= now + PICTURE_DAYS * DAY);
       if (!drawn.length) continue;
       if (byWeekdays(issued, now) === "stale") { forecastOld ??= { model: m, issued: pacific(issued) }; continue; }
@@ -205,6 +210,12 @@ export function cardModel(station: string, name: string, f: CardStation | null, 
     }
   }
   const unit = parameter === null ? null : parameter === "level" ? "m" : "m³/s";
+  const current = v !== null && readingCurrent(nowRow?.at, now), rank = current ? nowRow?.percentile ?? null : null;
+  // (T2213) as on the gauge's page: a level the tide moves stands by its average of 25 hours, and each tide crosses all five steps, so it has a plain
+  // scale; so has a level that can't be told high or low
+  const tidal = parameter === "level" && row?.tidal === true, recent = tidal ? f?.recent ?? [] : [];
+  const average = tidal && rank !== null ? tidalMean(recent.map((r) => r[0]), recent.map((r) => r[1])) : null;
+  const plain = tidal || (parameter === "level" && current && rank === null && !nowRow?.ice);
   const last = forecast ? forecast.points[forecast.points.length - 1]![0] : now;
   return {
     station, name, now, parameter,
@@ -213,17 +224,17 @@ export function cardModel(station: string, name: string, f: CardStation | null, 
     value: v === null ? null : `${figureIn(v, parameter ?? "discharge")} ${parameter === "level" ? "m" : "m³/s"}`,
     // the app's own line for a reading's standing (G28: the same words for "no record" too)
     // (T550) a reading past core's age line (`readingCurrent`) is not today's: no standing, the card's age line says when
-    standing: v === null || !readingCurrent(nowRow?.at, now) ? null : nowRow?.ice ? ICE_LINE : standingLong(nowRow?.percentile ?? null, nowRow?.percentile == null ? null : standing(nowRow.percentile)),
+    standing: !current ? null : nowRow?.ice ? ICE_LINE : standingLong(nowRow?.percentile ?? null, nowRow?.percentile == null ? null : standing(nowRow.percentile)),
     atMs: Number.isFinite(t) ? t : null,
     at: Number.isFinite(t) ? pacific(t) : null,
     fetchedAt: copyAt === null ? null : new Date(copyAt).toISOString(),
     stale: !Number.isFinite(t) || freshness(copyAt, now).state !== "live",
     week, weekReadings, forecast, forecasts, forecastOld,
-    percentile: v === null || !readingCurrent(nowRow?.at, now) ? null : (nowRow?.percentile ?? null),
+    percentile: rank, average,
     // (T2118) where the app says that it is not sure of the forecast, the picture gives no "rises to 3×" either
     change: forecast && f?.change ? changeShortSure(f.change, localDate(now)) : null,
     big: parameter === "discharge" && forecast ? bigOf(row, now) : null, dam,
-    normal: parameter && clim ? normalRange(clim[parameter], now - WEEK, Math.max(now, last)) : null,
+    normal: parameter && clim && !plain ? normalRange(clim[parameter], now - WEEK, Math.max(now, last)) : null,
   };
 }
 
@@ -300,7 +311,7 @@ export async function drawCard(m: CardModel): Promise<{ png: Uint8Array; missing
   for (const c of Object.values(C)) cv.colour(c);   // theirs first: blended edges may fill the palette, and a late colour would be the nearest one
   const L = 54, R = CARD_W - 54;
   // the top right: the word and the number now, then what is coming
-  const word = m.percentile === null ? null : standing(m.percentile), now0 = m.value ? `${word ? `${bandShort(word)}, ` : ""}${m.value}` : "No current reading";
+  const word = m.percentile === null ? null : standing(m.percentile), figures = m.average === null ? m.value : `${figureIn(m.average, "level")} m`, now0 = figures ? `${word ? `${bandShort(word)}, ` : ""}${figures}` : "No current reading";
   const coming = m.dam?.by ? W.bigRise(bcWeekdayAbbr(Date.parse(`${m.dam.by}T12:00:00-08:00`)))
     : m.big ? W.rising(m.big.up, m.big.to, bcWeekdayAbbr(Date.parse(`${m.big.day}T12:00:00-08:00`))) : null;
   const chips: [string, Rgb, Rgb][] = [[now0, word && word !== "no-record" ? C[FLOW[word]] : C["color.ui.tint"], word ? card : ink]];
@@ -326,7 +337,7 @@ export async function drawCard(m: CardModel): Promise<{ png: Uint8Array; missing
   const brand = "canifishthis.ca", year = m.atMs === null ? "" : localDate(m.atMs).slice(0, 4);
   await text(cv, "bold", brand, R - measure("bold", brand), CARD_H - 30, C["color.ui.accent"]);
   const why = m.dam ? (m.dam.kind === "weir" ? W.belowWeir : W.belowDam) : m.standing === ICE_LINE ? ICE_LINE
-    : ahead.length ? "Dashed line: forecast." : m.forecastOld ? `Forecast ${CONDITIONS_WORDS.runOld}.` : `${W.noForecast}.`;
+    : m.average !== null ? TIDAL_MEAN(figureIn(m.average, "level"), "m") : ahead.length ? "Dashed line: forecast." : m.forecastOld ? `Forecast ${CONDITIONS_WORDS.runOld}.` : `${W.noForecast}.`;
   const taken = m.atMs === null ? "The live feed has no reading for this gauge." : `${W.measuredAt(`${bcDayWords(m.atMs)}, ${year}, ${bcClockWords(m.atMs)}`)}${m.stale ? ` · ${MAY_BE_OLD}` : ""}`;
   const foot = wrap("small", m.atMs === null ? taken : `${taken}. ${why}`, R - L - measure("bold", brand) - 40, 2);
   for (const [i, l] of foot.entries()) await text(cv, "small", l, L, CARD_H - 30 - (foot.length - 1 - i) * 34, sub);
@@ -431,7 +442,7 @@ export interface CardBucket {
 export interface IndexEntry {
   observedAt?: string | null; percentile?: number | null; parameter?: string | null;
   ahead?: Record<string, { discharge?: number | null; move?: number | null }> | null; change?: { ratio: number; day: string; percentile?: number | null; lowWater?: boolean } | null;
-  dam?: { kind: "dam" | "weir"; warns?: string } | null; warning?: { by: string } | null;
+  tidal?: boolean; dam?: { kind: "dam" | "weir"; warns?: string } | null; warning?: { by: string } | null;
 }
 interface StationsFile { format: string; release: string; stations: { station: string; name: string; path: string }[] }
 type State = Record<string, { s: string; t: string }>;

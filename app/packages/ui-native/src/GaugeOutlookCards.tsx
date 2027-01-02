@@ -178,6 +178,7 @@ export function LevelBars({ palette, standing, size = 22 }: { palette: Palette; 
 
 function DaysTable({ palette, o, quantity, clarity }: { palette: Palette; o: GaugeOutlook; quantity: Quantity; clarity?: ClarityColours }) {
   const unit = CONDITIONS_WORDS.unit[quantity];
+  const scale = useScaleUpTo(LABEL_SCALE);   // the day's name grows with the text, and so does its column
   const under = useStackedRows(THREE_COLUMNS);   // large text: the clarity goes under the flow, so no word is broken
   return (
     <View testID="next-days-table">
@@ -192,7 +193,7 @@ function DaysTable({ palette, o, quantity, clarity }: { palette: Palette; o: Gau
         return (
           <View key={`${k ? 1 : 0}${r.day}`} accessible accessibilityLabel={W.dayAloud(name, word, value, clarity && r.step !== null ? W.steps[r.step] : null)}
                 style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s3, minHeight: 56, paddingVertical: under ? SPACE.s2 : 0, borderTopWidth: k ? 1 : 0, borderTopColor: palette.line }}>
-            <Text {...LABEL_PROPS} style={{ ...TYPE.bodyStrong, color: palette.ink, width: 48 }}>{name}</Text>
+            <Text {...LABEL_PROPS} style={{ ...TYPE.bodyStrong, color: palette.ink, width: 48 * scale }}>{name}</Text>
             {r.standing !== "no-record" && <LevelBars palette={palette} standing={r.standing} />}
             <View style={{ flex: 1 }}>
               <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{word}</Text>

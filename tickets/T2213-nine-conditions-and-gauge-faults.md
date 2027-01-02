@@ -25,10 +25,10 @@ Source: the screens audit of 2027-01-02, nine cards of the findings page (`hunt3
 - **Deadman (08LF027)** is on the list of gauges whose zero moved. A gauge that sends its level and no flow is now judged by the last day it sent both (`levelAloneOnRating`).
 - **Tide.** A tidal gauge has the plain chart, and the average of 25 hours as its number, with "Level now: 4.02 m" under it.
 - **A silent gauge** has the red line too, and Past year opens on the newest day there is.
-- **The red line and the table** tell a rise later today; where only the low-water forecast (ELF) runs there is no red line and no arrow.
+- **The red line and the table** tell a change later today, where the forecast itself makes one (a flat forecast that starts beside the reading gives no "Today" row); the table's day names fit with large text; where only the low-water forecast (ELF) runs there is no red line and no arrow.
 - **The river page's list of gauges** says how high each one is, not its share.
 - **The gauge page** has the water's temperature. The website's own gauge page shows the same cards as the app, and the website has no "Open on the website" button.
-- **The gauge pictures** (Google and shared links) follow the page below dams, and give no red line from the low-water forecast.
+- **The gauge pictures** (Google and shared links) follow the page below dams, never draw the low-water forecast or our own, and have no five steps where the tide moves the level or nobody can tell it high or low.
 - `@app/core` is marked free of side effects, which takes 25 kB off the website's gauge script.
 
 ## Left

@@ -293,28 +293,33 @@ export function outlookOf(i: Omit<NextDaysInput, "width" | "height" | "nowLabel"
     most.set(d, Math.max(most.get(d) ?? -Infinity, v));
     least.set(d, Math.min(least.get(d) ?? Infinity, lo));
   });
+  const start = forecastAt(i.forecast, t0);
   for (const [day, v] of most) {
     const b = i.bandOn(day);
     if (!b) continue;
-    const to = word(v, b);
+    const to = word(v, b), low = word(least.get(day)!, b);
     // below a dam the range opens from the newest reading, so what is left of today says nothing of its own (`byDay`)
-    if (day !== today || (i.forecast && (to !== rows[0]!.standing || word(least.get(day)!, b) !== rows[0]!.standing))) rows.push({ day, standing: to, value: v, least: least.get(day)!, leastStanding: word(least.get(day)!, b), forecast: true, step: i.clarityOn?.(day) ?? null });
+    // a word of today's own only where the forecast itself moves to another one: a flat forecast that starts beside the reading is no change coming
+    if (day === today && !(start !== null && (to !== rows[0]!.standing || low !== rows[0]!.standing) && (to !== word(start, b) || low !== word(start, b) || v >= CHANGE_POLICY.riseRatio * start))) continue;
+    rows.push({ day, standing: to, value: v, least: least.get(day)!, leastStanding: low, forecast: true, step: i.clarityOn?.(day) ?? null });
   }
-  const rise = climbsToday(i, t0, now, rows.find((r) => r.forecast && r.day === today));
+  const rise = climbsToday(start, now, rows.find((r) => r.forecast && r.day === today));
   return rise ? { rows, today: rise } : { rows };
+}
+
+/** What the forecast says for the time of the reading, between its two nearest points; before its first one, that one. Null: none, or it ended before. */
+function forecastAt(f: NextDaysInput["forecast"], t0: number): number | null {
+  const pts = (f?.at ?? []).flatMap((s, n) => { const t = Date.parse(s), v = f!.mid[n]; return typeof v === "number" && Number.isFinite(v) && Number.isFinite(t) ? [{ t, v }] : []; });
+  const after = pts.find((p) => p.t > t0), before = pts.filter((p) => p.t <= t0).pop();
+  return !after ? null : before ? before.v + ((after.v - before.v) * (t0 - before.t)) / (after.t - before.t) : after.v;
 }
 
 /**
  * (T2213) A RISE LATER TODAY, by the same rule as a later day's (`bigChange`): a word or more higher and many times the flow. The forecast itself has to climb that
  * much from where it stands now: one that only starts above the reading is not news of a rise, it is a forecast the app is not sure of (`forecastDoubt`).
  */
-function climbsToday(i: Pick<NextDaysInput, "forecast">, t0: number, now: number, row: DayRow | undefined): Rise | null {
-  const f = i.forecast;
-  if (!f || !row || row.standing === "no-record" || BAND_SHORT_ORDER.indexOf(row.standing) < BAND_SHORT_ORDER.indexOf("above")) return null;
-  const pts = f.at.flatMap((s, n) => { const t = Date.parse(s), v = f.mid[n]; return typeof v === "number" && Number.isFinite(v) && Number.isFinite(t) ? [{ t, v }] : []; });
-  const after = pts.find((p) => p.t > t0), before = pts.filter((p) => p.t <= t0).pop();
-  if (!after) return null;
-  const from = before ? before.v + ((after.v - before.v) * (t0 - before.t)) / (after.t - before.t) : after.v;
+function climbsToday(from: number | null, now: number, row: DayRow | undefined): Rise | null {
+  if (from === null || !row || row.standing === "no-record" || BAND_SHORT_ORDER.indexOf(row.standing) < BAND_SHORT_ORDER.indexOf("above")) return null;
   const ratio = CHANGE_POLICY.riseRatio;
   return from > 0 && row.value >= ratio * from && row.value >= ratio * now ? { up: true, to: row.standing, day: row.day } : null;
 }

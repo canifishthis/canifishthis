@@ -1,6 +1,7 @@
 /** (T2196) THE HEAD of the river, creek and gauge pages, and the next days' card: what each says, whole, and what it must never say below a dam. */
-import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { Dimensions } from "react-native";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { DamAbove, GaugeOutlook, Rise } from "@app/ui";
 import { NextDaysCard, NowHead } from "./GaugeOutlookCards";
 import { ClarityDrop } from "./StandingCharts";
@@ -62,6 +63,18 @@ describe("the next days", () => {
     const doubt = "The app is not sure of this forecast. It starts far from today's reading.", run = { model: "CLEVER", issuedAt: null, horizonDays: 10 } as never;
     const says = (r: GaugeOutlook["run"], d: DamAbove | null = null, byDam = false) => { cleanup(); render(<NextDaysCard palette={LIGHT} o={{ ...o(r), byDam }} quantity="discharge" dam={d} doubt={doubt} />); return said("forecast-doubt"); };
     expect([says(run), says(null), says(run, dam()), says(run, dam(), true)]).toEqual([doubt, null, doubt, null]);
+  });
+  // MUTATION PIN (T2213, audit): "Today" stood as "To…" at text size 1.3 and up, in a column of 48
+  it("the table's column of days grows with the text", () => {
+    const wide = (fontScale: number) => {
+      const spy = vi.spyOn(Dimensions, "get").mockReturnValue({ ...Dimensions.get("window"), fontScale });
+      render(<NextDaysCard palette={LIGHT} o={o({ model: "CLEVER", issuedAt: null, horizonDays: 10 } as never)} quantity="discharge" />);
+      fireEvent.click(screen.getByTestId("next-days-look-table"));
+      const w = getComputedStyle(screen.getByTestId("next-days-table").firstElementChild!.firstElementChild!).width;
+      cleanup(); spy.mockRestore();
+      return parseFloat(w);
+    };
+    expect([wide(1), wide(1.3), wide(2)].map(Math.round)).toEqual([48, 62, 62]);
   });
   it("the forecast picked does not run here: says so, by its name", () => {
     render(<NextDaysCard palette={LIGHT} o={{ ...o(null), missing: "COFFEE" }} quantity="discharge" />);
