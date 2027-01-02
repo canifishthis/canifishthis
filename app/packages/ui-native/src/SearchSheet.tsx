@@ -94,7 +94,7 @@ export const SHEET_MS = 240;
 /** (T2100) A tap on the same place this soon after a pick is the second tap of a quick "tap twice", wherever the row has moved to, ms. */
 export const SECOND_TAP_MS = 400;
 /** (T2200) When the scroll to the picked row is made again, ms after the pick. */
-const SETTLE_MS = [60, 200, 400];
+const SETTLE_MS = [60, 200, 400, 800];
 
 export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWater, onOpenPlace, onAddSpot, onClose, statusIndex, source, salmon = null, salmonView = false, day = null, total, recents = [], onRecent, onClearRecents, active = null }: {
   /** Search is open (route `search`). Closed: the sheet slides (or fades) away and its rows go. */
@@ -261,13 +261,14 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
   const pickedKey = picked >= 0 ? rows[picked]!.key : null;
   const pickedAt = useRef(picked);
   pickedAt.current = picked;
-  // (T2200) a new list starts from its top, so it goes to the picked row too; one of a group's lakes picked in the half list was pressed in view: it stays
-  const stood = useRef<{ low: boolean; n: number }>({ low: false, n: 0 }), listNo = drawn.current.n, goes = useRef<ReturnType<typeof setTimeout>[]>([]);
+  // (T2200) a new list starts from its top, so it goes to the picked row too, and so does one whose picked lake took its place in a group only now; one of a
+  // group's lakes picked in the half list was pressed in view: it stays
+  const stood = useRef<{ low: boolean; n: number; key: string | null }>({ low: false, n: 0, key: null }), at = picked >= 0 ? rows[picked]! : null, under = at?.t === "water" && !!at.under, listNo = drawn.current.n, goes = useRef<ReturnType<typeof setTimeout>[]>([]);
   const stay = useCallback(() => { goes.current.forEach(clearTimeout); goes.current = []; }, []);
   useEffect(() => {
-    const was = stood.current, row = rowsNow.current[pickedAt.current];
-    stood.current = { low, n: listNo };
-    if (pickedKey === null || !low || (row?.t === "water" && row.under && was.low && was.n === listNo)) return;
+    const was = stood.current;
+    stood.current = { low, n: listNo, key: pickedKey };
+    if (pickedKey === null || !low || (under && was.low && was.n === listNo && was.key !== pickedKey)) return;
     const go = () => {
       const offset = stopTop(pickedKey);
       if (offset !== null) list.current?.scrollToOffset({ offset, animated: false });
@@ -277,7 +278,7 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
     // and again once the rows are measured: a new list knows no row yet, and a phone hears late that one moved. A finger on the list ends it
     goes.current = SETTLE_MS.map((ms) => setTimeout(go, ms));
     return stay;
-  }, [pickedKey, low, listNo, stay]);
+  }, [pickedKey, low, listNo, under, stay]);
   /*
    * (T2100, owner 2026-12-28 "B: Tap twice") TWO QUICK TAPS. The pick lowers the sheet and moves its row to the top, so the second tap of a
    * quick pair landed on another water's row, or on the map, and opened that one. For a moment after a pick a finger's width round the tap
@@ -362,7 +363,7 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
           <GestureDetector gesture={listPull}>
             {/* (T440's lesson) a real view between the pan's detector and the list's own: drawn as its direct child, Android
                 left the list out of the accessibility tree */}
-            <View testID="search-list-frame" collapsable={false} 
+            <View testID="search-list-frame" collapsable={false} onTouchMove={stay}   // the web's list tells of no drag
                   // (T1703) a wide screen's list ENDS where the window does: with its lower part below the edge, Tab onto a row there made
                   // the browser scroll the whole app up. A phone's keeps its room below: its sheet is dragged up by the finger
                   style={{ flex: 1, marginBottom: short }}>

@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
+import { FlatList } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { makeFixtureSource } from "@app/data/fixture";
 import { NO_PICK, resultGroups, searchStep, targetKey, type SearchPick } from "@app/ui";
@@ -19,11 +20,11 @@ const session = (size = "full") => ({ results: { waters: LAKES, places: [], poin
   town: { state: "idle" }, size, sameNames: new Map(LAKES.map((l, i) => [l.item, `Skeena · 126.${i + 1} km W of Lower Post`])),
   lakeGroups: new Map([["wbk:1", "wbk:1"], ["wbk:2", "wbk:1"], ["wbk:3", "wbk:1"]]) }) as never;
 let pickNow: SearchPick = NO_PICK;
-function Sheet({ opened = () => {} }: { opened?: (item: string) => void }) {
+function Sheet({ opened = () => {}, known = true }: { opened?: (item: string) => void; known?: boolean }) {
   const [pick, setPick] = useState<SearchPick>(NO_PICK);
   pickNow = pick;
   return <GestureHandlerRootView><SearchSheet open top={60} palette={LIGHT} pick={pick} onAct={(a) => setPick((p) => searchStep(p, a).pick)} onOpenWater={opened}
-    onClose={() => {}} statusIndex={null} source={makeFixtureSource()} session={session(pick.selected ? "half" : "full")} /></GestureHandlerRootView>;
+    onClose={() => {}} statusIndex={null} source={makeFixtureSource()} session={{ ...(session(pick.selected ? "half" : "full") as object), ...(known ? null : { lakeGroups: new Map() }) } as never} /></GestureHandlerRootView>;
 }
 const names = () => screen.getAllByTestId("hit-name").map((n) => n.textContent);
 const press = (name: RegExp) => fireEvent.click(screen.getByRole("button", { name }));
@@ -66,6 +67,19 @@ describe("(T2200) a group of lakes in the sheet", () => {
   it("a lake picked before its group was known stays picked, with its Open, among the group's lakes", () => {
     const pick = { selected: { kind: "water", item: "wbk:3", name: "Jennings Lakes" }, town: null } as unknown as SearchPick, rows = sheetRows(pick, session());
     expect(keyStops(rows, pick)).toEqual(["g:wbk:2", "w:wbk:2", "w:wbk:3", "go:w:wbk:3", "w:wbk:1", "w:wbk:4"]);
+  });
+  it("the list goes to a lake again when its group forms after the tap, and stays when one of an open group is pressed", () => {
+    const to = vi.spyOn(FlatList.prototype, "scrollToIndex").mockImplementation(() => {}), { rerender } = render(<Sheet known={false} />);
+    press(/^Show Jennings Lakes, .*126\.3 km/);
+    to.mockClear();
+    rerender(<Sheet />);
+    expect(to.mock.calls[0]?.[0]).toMatchObject({ index: 3, viewPosition: 0 });             // heading, group, 897 ha, this one
+    cleanup(); render(<Sheet />);
+    press(/^Show Jennings Lakes, 3 lakes/); fireEvent.click(screen.getByTestId("search-all-lakes"));
+    to.mockClear();
+    press(/^Show Jennings Lakes, 36 ha/);
+    expect(to).not.toHaveBeenCalled();
+    to.mockRestore();
   });
   it("the list is the same one as a group is picked and opened, so it does not go back to its top", () => {
     render(<Sheet />);
