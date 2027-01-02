@@ -38,8 +38,8 @@ export interface Conditions {
    * (null: the index names none). `percentile` is then null and the card says both times (`readingStanding`).
    */
   rankedAt?: string | null;
-  /** (T2196) the quantity that other reading was ranked in (`Reading.rankedIn`) */
-  rankedIn?: Parameter;
+  /** (T2196) this reading's own rank, from the gauge's file (`Reading.ownRank`) */
+  ownRank?: number;
   /** (T585 F14) Answered from the phone's kept copy (offline): the card's age line says so. */
   kept?: true;
   /** (T830) The quantities the publisher says the station reports live, ranked or not (`Reading.reports`). */
@@ -136,7 +136,7 @@ export async function stationReading(source: Pick<WaterSource, "gaugeNow">, stat
     ...(now.value.dischargeAt !== undefined ? { dischargeAt: now.value.dischargeAt } : {}),
     ...(now.value.levelAt !== undefined ? { levelAt: now.value.levelAt } : {}),
     ...(now.value.rankedAt !== undefined ? { rankedAt: now.value.rankedAt } : {}),
-    ...(now.value.rankedIn !== undefined ? { rankedIn: now.value.rankedIn } : {}),
+    ...(now.value.ownRank !== undefined ? { ownRank: now.value.ownRank } : {}),
     ...(now.value.reports ? { reports: now.value.reports } : {}),
     ...(now.value.ranks ? { ranks: now.value.ranks } : {}),
     ...(now.value.ice ? { ice: true as const } : {}),

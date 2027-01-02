@@ -86,10 +86,15 @@ describe("now(): one rank for one reading", () => {
     expect(r.value.discharge).toBe(15.7);
     expect([r.value.percentile, r.value.rankedAt]).toEqual([null, "2026-09-01T10:30:00Z"]);
   });
-  // MUTATION PIN (T2196): the quantity named although the index gave that reading no rank (ice, a moved zero): the page would then make up a word
-  it("names the quantity the index ranked that other reading in, only where it did rank it", async () => {
-    const ask = async (row: object) => (await httpFeed("http://x/g", server({ "index.json": { ...INDEX, stations: { "08MH001": { observedAt: "2026-09-01T10:30:00Z", ...row } } }, "08MH001.json": STATION })).now(S))!.value.rankedIn;
-    expect([await ask({ percentile: 0.5, parameter: "level" }), await ask({ percentile: 0.5 }), await ask({ percentile: null }), await ask({ percentile: 0.5, observedAt: at })]).toEqual(["level", "discharge", undefined, undefined]);
+  // MUTATION PIN (T2196): a number that ice has just lifted, or whose zero has moved, given a word because the run before it was ranked
+  it("a newer file's own rank goes with it, only where both it and the index rank the gauge in one quantity; its ice is said", async () => {
+    const ask = async (row: object, now: object = {}) => {
+      const v = (await httpFeed("http://x/g", server({ "index.json": { ...INDEX, stations: { "08MH001": { percentile: 0.5, observedAt: "2026-09-01T10:30:00Z", ...row } } },
+        "08MH001.json": { ...STATION, now: { ...STATION.now, percentile: 0.8, ...now } } })).now(S))!.value;
+      return [v.ownRank, v.ice];
+    };
+    expect([await ask({}), await ask({ observedAt: at }), await ask({ percentile: null }), await ask({ parameter: "level" }), await ask({}, { percentile: null }), await ask({}, { percentile: null, ice: true }), await ask({ ice: true })])
+      .toEqual([[0.8, undefined], [undefined, undefined], [undefined, undefined], [undefined, undefined], [undefined, undefined], [undefined, true], [undefined, true]]);
   });
   it("(T1688) with no index to rank by, and no rank in the file, the reading is not compared yet: never a gauge with no past years", async () => {
     const file = { ...STATION, now: { ...STATION.now, percentile: null } };

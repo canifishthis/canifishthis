@@ -23,7 +23,7 @@ import { openProbe, type Parameter, type WaterSource, type SectionId, type Stati
 import type { TileEndpoints } from "@app/map";
 import { useEscapeClosesFirst } from "./escapeCloses";
 import { changeView, currentFigure, memberMap, useReadingTrend, useTidalMean, useAskAgain, useRetried, useConditionsView, useForecastAttribution, useGaugeTemperature, useStationChart, useUnits,
-         newerRank, noRecordLine, bestGauge, useCreekDays, useGaugesOnWater, useBig, useDam, useForecastFrom, useGaugeOutlook, useGaugeShare, usePrefetchGauges, type ChangeVM, type ShareControl, type GaugeChoiceVM, type GaugeGroupVM, type Horizon,
+         noRecordLine, bestGauge, useCreekDays, useGaugesOnWater, useBig, useDam, useForecastFrom, useGaugeOutlook, useGaugeShare, usePrefetchGauges, type ChangeVM, type ShareControl, type GaugeChoiceVM, type GaugeGroupVM, type Horizon,
          type AskAgain, type PanelFeed } from "@app/ui";
 import { GaugeGroups } from "./GaugeGroups";
 import { WaterReportLink } from "./menu/ReportLink";
@@ -283,9 +283,9 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   const at = others ?? reading;
   /** the figure's place among past years, for its dot and a lake's own answer; null: not ranked */
   const told = at?.percentile != null && !noRecord ? at.percentile : null;
-  // (T2196) a number newer than the one the feed compared is placed in the page's own normal range
-  const placed = ownGauge && reading && !reading.notNow && told === null && !noRecord && reading.quantity === shown ? newerRank(reading, shown, reading.figures[shown], reading.at?.[shown], o) : null;
-  const rank = told ?? (typeof placed === "number" ? placed : null);
+  // (T2196) a number newer than the one the list of gauges compared has its own rank in the gauge's file
+  const newer = ownGauge && reading && told === null && !noRecord && reading.quantity === shown ? reading.ownRank ?? null : null;
+  const rank = told ?? newer;
   // (T2144) the box above and this gauge say different words: one line says why. Today's, in the quantity the box is ranked in
   const apart = told !== null && horizon === 0 && shown === vm.estimateQuantity && vm.panel.answer.ok && station
     ? gaugeApart({ estimate: vm.panel.answer.value.percentile, gauge: told, name: reading!.title, station,
@@ -453,10 +453,10 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   );
   // (T2196) THE PAGE, in one order: the water now, the next days, the past year, the way to the gauge's own page; what it all rests on is one fold
   const today = localDate(clockNow()), own = ownGauge && !!reading && !otherOnly && !undecided && !reading.notNow;
-  const lines = own ? [noRecord, rank === null && placed !== "loading" && !noRecord && !reading!.ice ? at!.standing : null, mean && rank !== null ? mean : null, reading!.ice, apart, shown === "level" && !noRecord ? reading!.levelApart : null,
+  const lines = own ? [noRecord, rank === null && !noRecord && !reading!.ice ? at!.standing : null, mean && rank !== null ? mean : null, reading!.ice, apart, shown === "level" && !noRecord ? reading!.levelApart : null,
                        temperature ? gaugeTempLine(temperature.c, temperature.at, units) : null, note, vm.leadNote && !note ? vm.leadNote : null, vm.smallWater].filter((t): t is string => !!t) : [];
   // with no normal range there are no five rows to draw: the plain chart stands in, as on the gauge's own page
-  const plain = own && known && ((rank === null && placed !== "loading") || turnedHere !== null || (o.state === "ready" && !o.outlook.rows.length));
+  const plain = own && known && (rank === null || (turnedHere !== null && turnedHere !== ownQuantity) || (o.state === "ready" && !o.outlook.rows.length));
   const drawn = own && rank !== null && o.state === "ready" && !plain;
   const best = own ? null : bestGauge(vm.panel.rows, from ?? (waterBox ? { lat: (waterBox[1] + waterBox[3]) / 2, lon: (waterBox[0] + waterBox[2]) / 2 } : null), onWater);
   const based = (
@@ -475,7 +475,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   const first = own ? (
     <>
       {pickGauge}
-      <NowHead palette={palette} standing={rank !== null ? standingOf(rank) : "no-record"} of={shown} at={rank} day={today} said={typeof placed === "number" ? standingLong(placed) : at!.standing}
+      <NowHead palette={palette} standing={rank !== null ? standingOf(rank) : "no-record"} of={shown} at={rank} day={today} said={newer !== null ? standingLong(newer) : at!.standing}
                flow={reading!.figures.discharge ?? null} level={reading!.figures.level ?? null}
                step={clarity?.on(today) ?? null} clarity={clarity?.colours} rise={big} dam={dam}>
         {lines.map((t) => <Text key={t} testID="now-line" style={{ ...TYPE.body, color: palette.ink }}>{t}</Text>)}

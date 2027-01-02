@@ -102,8 +102,11 @@ export interface Reading {
    * and the map show belongs to that other reading — and the card says both times.
    */
   rankedAt?: string | null;
-  /** (T2196) With `rankedAt`: the quantity the index ranked that other reading in; absent, it gave it no rank (ice, a moved zero, no record). */
-  rankedIn?: Parameter;
+  /**
+   * (T2196) With `rankedAt`: this very reading's own rank, as the publisher wrote it in the station's file, in `parameter`. Only where the index ranks the gauge in
+   * that quantity too; absent where either gives none (ice, a moved zero, no record, a row kept on the phone).
+   */
+  ownRank?: number;
   /**
    * (T830) The quantities the station reports live, ranked or not, as the publisher listed them (the index's `reports`).
    * A level with no band is in it, so the card offers Level for it unranked. Absent: a feed from before it, or no index.
