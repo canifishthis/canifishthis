@@ -112,8 +112,9 @@ export function FootLine({ children, onHeight, palette, testID = "foot-line" }: 
 
 /**
  * (T1534 A) WHAT STANDS OVER THE BAR: the open key card, then the mode's card (the Facts runs card, the Conditions day tiles; none on the
- * Map tab or under Depth). Both are in the foot, so the map's credits row (over the whole foot) rises over the open key and is never under
- * it, at any text size; the bar under them never moves.
+ * Map tab or under Depth). Both are in the foot; the bar under them never moves. (T2170, owner 2027-01-01 "make key go over attribution
+ * instead of pushing them up on map") A phone's open key lies over the map's credits row, which stays where it stands with the key shut
+ * (`useMapRoom`); beside the key's card the "i" still shows.
  * (T1655, owner 2026-12-19 "could we not have key being skinnier on desktop then ?") ON A DESKTOP THE KEY IS NARROW (`DESK_KEY_WIDTH`) AND
  * STANDS BESIDE the centred card at the bottom right, on the credits row over the bar, where there is room (`DESK_KEY_LEAST`); else over it.
  */

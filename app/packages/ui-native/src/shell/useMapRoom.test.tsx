@@ -56,6 +56,41 @@ it("(T2103) the cover keeps the days' tallest height: Change's shorter sentence,
   expect(days(100)).toBe(144);
 });
 
+describe("(T2170, owner 2027-01-01) an open key lies over the credits, which stay where they stood", () => {
+  const foot = (t: ReturnType<typeof setup>, h: number) => act(() => t.result.current.onFoot({ width: 390, height: h }));
+  const over = (t: ReturnType<typeof setup>, h: number | null) => act(() => t.result.current.keyRoom.onOver(h));
+  it("over the days; opened and shut, no step on the way moves them", () => {
+    const t = setup(); measure(t, 164);
+    act(() => t.result.current.keyRoom.onBody(120));
+    const at = [t.now().creditsBottom];
+    for (const step of [() => over(t, 300), () => foot(t, 464), () => over(t, null), () => foot(t, 164)]) { step(); at.push(t.now().creditsBottom); }
+    expect(at).toEqual([164, 164, 164, 164, 164]);
+    foot(t, 190);
+    expect(t.now().creditsBottom).toBe(190);   // and with the key shut they follow the foot again
+  });
+  it("a key that takes the days' place (T2125): where the days had them", () => {
+    const t = setup(); measure(t, 164);
+    act(() => t.result.current.keyRoom.onBody(120));
+    over(t, 200); foot(t, 244);
+    expect(t.now().creditsBottom).toBe(164);
+  });
+  it("the Map tab has no card under the key: over the line alone, also right after the Conditions tab", () => {
+    const t = setup(); measure(t, 164);
+    act(() => t.result.current.keyRoom.onBody(120));
+    t.rerender({ tab: "map" }); foot(t, 44);
+    expect(t.now().creditsBottom).toBe(44);
+    over(t, 300);
+    expect(t.now().creditsBottom).toBe(44);
+    foot(t, 344);
+    expect(t.now().creditsBottom).toBe(44);
+  });
+  it("a desktop's key stands beside them, as before", () => {
+    const t = setup({ tabsRail: true }); measure(t);
+    over(t, 300);
+    expect(t.now().creditsBottom).toBe(44);
+  });
+});
+
 describe("(T1532) the ceiling under the top controls", () => {
   const max = (t: ReturnType<typeof setup>) => { const { max: m, overBar } = t.result.current.keyRoom as { max?: number; overBar?: number }; return [m, overBar]; };
   it("the credits stop at it; an open key is capped to it, a shut one and an unmeasured map are not", () => {

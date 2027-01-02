@@ -21,14 +21,14 @@ import { FONT_SOURCES } from "./fonts";
 import { useBrowserLook } from "./browserLook";
 import "./highContrast";
 import { applyLine, failedStartLine, restartsByItself, INSTALL_WORDS, WEB_RELOAD_WORDS, MAP_CREDITS, SETUP_WORDS, rolledBackLine, splashLineFor, startStage, versionHeaders } from "@app/core";
-import { tilesHandles, createNet, shareFetch, freshFetch, timedFetch, loadManifest, createReportOutbox, versionedFetch, httpFeed, httpRivers, gaugeHistory, httpInSeason, httpRunTiming, httpStocking, httpDepthCharts, httpSalmonFeed, noteHeld, openRunTimingStore,
+import { tilesHandles, createNet, shareFetch, freshFetch, timedFetch, loadManifest, createReportOutbox, versionedFetch, forecastModels, httpFeed, httpRivers, gaugeHistory, httpInSeason, httpRunTiming, httpStocking, httpDepthCharts, httpSalmonFeed, noteHeld, openRunTimingStore,
          type UpdateService, type WaterSource } from "@app/data";
 import { AppTooOldError, type DownloadControls, type ReleaseLoader } from "@app/data/release";
 import * as platform from "@app/data/release/platform";
-import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openRiverStore, openStockingStore, openDepthChartStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openThemeStore, openUnitsStore, openLastPlaceStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openFirstStartStore, openMeteo } from "@app/data/spots";
+import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openRiverStore, openStockingStore, openDepthChartStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openThemeStore, openUnitsStore, openForecastModelStore, openLastPlaceStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openFirstStartStore, openMeteo } from "@app/data/spots";
 import { DepthUnitMapRoot, CAPPED_SCALE, connectivity, KeptRulesBar, ErrorState, setSynopsisNet, setSynopsisSource, Shell, THEMES, type ThemePick, UpdateToast, ReplacedBanner, LinkFailedBar, setCorridorService, setChartHasher, setNetworkCost, type ThemeName,
          platformLine, drawPhoneScreensOnWeb, type ShellProps } from "@app/ui-native";
-import { LayoutWidthContext, liveFetch, NetRoot, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createFirstStart, createZoomButtonsSetting, ZoomButtonsRoot, createUnitsSetting, UnitsRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, 
+import { LayoutWidthContext, liveFetch, NetRoot, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createFirstStart, createZoomButtonsSetting, ZoomButtonsRoot, createUnitsSetting, UnitsRoot, createForecastModelSetting, ForecastModelRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, 
          reportFailure, takeResumeNote,
          type AddressState, type PairingInput, type Route, type StatusSource,
          feedMoved, useAppUpdate, createAddressHold, createLastPlace } from "@app/ui";
@@ -131,6 +131,8 @@ const crashSetting = createCrashSetting(openCrashSettingStore());
 const zoomButtons = createZoomButtonsSetting(openZoomButtonsStore());
 /** (T1458) the "Units" choice: Metric by default, kept on the device (T1397's stored "feet" reads as Imperial) */
 const units = createUnitsSetting(openUnitsStore());
+/** (T2169) "Forecast from": the river forecast the reader picked, kept on the device; the gauge feed reads it, so a new pick moves that feed */
+const forecastModel = createForecastModelSetting(openForecastModelStore(), () => feedMoved("gauges"));
 /** (T2120) where the map was left, on this device only: a fresh start opens there (a link's spot, the reader's location and a held camera first) */
 const lastPlace = createLastPlace(openLastPlaceStore());
 const LAST_CAMERA = lastPlace.read();
@@ -218,7 +220,7 @@ export default function App() {
   const rivers = useMemo(() => httpRivers(FEED, openRiverStore(), fetch, { onPoints: () => feedMoved("gauges") }), []);
   const feed = useMemo(() => httpFeed(FEED, liveFetch(SHARED_FETCH), {
     rivers, indexHeld: true, history: gaugeHistory(openGaugeHistoryStore()),
-    online: () => !devOffline.on && connectivity.online(), gate: feedGate,
+    online: () => !devOffline.on && connectivity.online(), gate: feedGate, models: forecastModels(forecastModel.get),
     onLate: () => feedMoved("gauges") }), []);   // (T1951) the saved copy stood in on a weak line; the feed's own is in now
   useEffect(() => { void feed.syncObservations?.(); }, [feed]);
   // T211: the live DFO salmon rules, the last capture kept on the device for offline
@@ -414,7 +416,7 @@ export default function App() {
     <MapGuardRoot url={WEB ? null : MAP_GUARD_URL} firstStart={firstStart}>
     <CrashSettingRoot setting={CRASH_URL ? crashSetting : null}>
     <ZoomButtonsRoot setting={zoomButtons}>
-    <UnitsRoot setting={units}>
+    <UnitsRoot setting={units}><ForecastModelRoot setting={forecastModel}>
     <DepthUnitMapRoot>
     <NotifyRoot controls={notifications}>
     <SafeAreaView style={{ flex: 1, backgroundColor: palette.card }}>
@@ -511,7 +513,7 @@ export default function App() {
     </SafeAreaView>
     </NotifyRoot>
     </DepthUnitMapRoot>
-    </UnitsRoot>
+    </ForecastModelRoot></UnitsRoot>
     </ZoomButtonsRoot>
     </CrashSettingRoot>
     </MapGuardRoot>

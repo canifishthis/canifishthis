@@ -18,11 +18,13 @@ import { normCdf, probit } from "./trust";
 
 export { CHANGE_POLICY };
 
-/** (T895) A flow forecast model the publisher runs (`CHANGE_POLICY.order`): each has its own colour token and dash. */
-export type ForecastModel = (typeof CHANGE_POLICY.order)[number];
-export const FORECAST_MODELS: readonly ForecastModel[] = CHANGE_POLICY.order;
+/** (T2169) The app's own forecast. Not one of the publisher's mix (`CHANGE_POLICY.order`): it is read only where the feed gives it. */
+export const OWN_MODEL = "RIFFLE";
+/** (T895) A flow forecast model the publisher runs (`CHANGE_POLICY.order`), and the app's own (T2169): each has its own colour token and dash. */
+export type ForecastModel = (typeof CHANGE_POLICY.order)[number] | typeof OWN_MODEL;
+export const FORECAST_MODELS: readonly ForecastModel[] = [...CHANGE_POLICY.order, OWN_MODEL];
 /** (T377, T895; moved from @app/ui chart.ts, T908) each model's own dash, keyed by the model: its trace, its ribbon's edge, its switch. */
-export const FORECAST_DASH: Readonly<Record<ForecastModel, string>> = { CLEVER: "7,4", COFFEE: "0.1,4", ELF: "9,3.5,0.1,3.5" };
+export const FORECAST_DASH: Readonly<Record<ForecastModel, string>> = { CLEVER: "7,4", COFFEE: "0.1,4", ELF: "9,3.5,0.1,3.5", RIFFLE: "12,3" };
 export const OTHER_MODEL_DASH = "3,3";
 export const forecastDash = (model: string): string => (Object.hasOwn(FORECAST_DASH, model) ? FORECAST_DASH[model as ForecastModel] : OTHER_MODEL_DASH);
 
@@ -56,12 +58,13 @@ export const realtimeOnly = (p: ModelPick): ModelPick => ({ ...p, also: [], on: 
  * ("Real-time only", offered on every gauge), `true` is a model drawn. Untouched (`null`), a forecast is drawn unless
  * ELF is the only model running here — ELF is the last resort (T144) and opt-in (owner 2026-11-05, Capilano: "if
  * only elf is available … it should just show real time data"). Runs not yet known (`null`) draw none, so an ELF-only
- * gauge never flashes its forecast before the runs arrive.
+ * gauge never flashes its forecast before the runs arrive. (T2169) The app's own forecast is opt-in the same way, and the one picked for the
+ * days (`picked`) is opted into.
  */
-export function forecastDrawn(on: boolean | null, runs: readonly { model: string }[] | null): boolean {
+export function forecastDrawn(on: boolean | null, runs: readonly { model: string; own?: true }[] | null, picked: string | null = null): boolean {
   if (on !== null) return on;
   if (!runs) return false;
-  return !(runs.length > 0 && runs.every((r) => r.model === "ELF"));
+  return runs.some((r) => r.model === picked) || !(runs.length > 0 && runs.every((r) => r.model === "ELF" || r.own));
 }
 
 /**

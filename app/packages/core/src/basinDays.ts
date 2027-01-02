@@ -341,7 +341,8 @@ export interface ForecastRowVM {
 }
 
 const bandIndex = (s: Standing): number => BAND_SHORT_ORDER.indexOf(s as (typeof BAND_SHORT_ORDER)[number]);
-const dayChip = (today: Date, d: number): string => (d === 0 ? "Now" : weekdayAbbr(horizonDay(today, d).getDay()));
+/** a day's short name: "Now", "Sat" */
+export const dayChip = (today: Date, d: number): string => (d === 0 ? "Now" : weekdayAbbr(horizonDay(today, d).getDay()));
 const lower = (s: Standing): string => bandShort(s)!.toLowerCase();
 
 /** (T2103) A group's expected change (`basinChange` in @app/data): the map's own value, null where the map has none. */

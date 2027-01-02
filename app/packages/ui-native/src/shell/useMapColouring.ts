@@ -7,7 +7,7 @@ import { chooseLayer, DFO_GAP_WORDS, dfoGapMap, dfoGapOfMap, RUN_WORDS, now as c
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { tilesHandles, type GaugeFeed, type RunTimingSource, type DepthChartSource, type WaterSource, type SectionId } from "@app/data";
 import { useBcToday, useMapModes, useLayerChoice, type BrowseTab, type FlowParam, type LayerStore, type ViewCover } from "@app/ui";
-import { viewBasinAsk, useForecastRow, type ForecastRowState, useViewBasin, useConditionsColour, useTemperatureColour, useGaugeGeoJSON, useLakeColour, lakeFileState, releaseHasDepthTint, lakeModesReady, lakeValuesCarried, usePairing,
+import { viewBasinAsk, useForecastFrom, useForecastRow, type ForecastRowState, useViewBasin, useConditionsColour, useTemperatureColour, useGaugeGeoJSON, useLakeColour, lakeFileState, releaseHasDepthTint, lakeModesReady, lakeValuesCarried, usePairing,
          useStatusRead, statusFeed, useHorizon, useStandingNotices, flowHorizon, useImageryReach,
          useBookHalves, useClosedParts, useFinfishCue, useIssueColour, useMethodColour, useRegsLayer, useRunTiming, useSalmonColour, useStockedInView, useStockedMap, useChartMap, useStocking, useDepthCharts, useSalmonHead, type PairingInput, type RegsLayer, type RunSpeciesStore,
          type StatusSource } from "@app/ui";
@@ -341,6 +341,9 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
                           [view.viewBasin, view.viewBasinError]);
   const days = useForecastRow({ source, feed, basin: viewAsk, quantity: mm.standingParam, horizon,
                                        enabled: mm.horizonsShown && paired, epoch });
+  // (T2169) which forecast those days are from, where the feed offers more than the blend
+  const basinId = view.viewBasin?.id ?? null;
+  const forecastFrom = useForecastFrom(source, feed, useMemo(() => (basinId === null ? null : { basin: basinId }), [basinId]));
   // (T2005) one lost file takes the days, the group they are of and the map's colours: the foot's one Try again asks for all three
   const { again: viewAgain } = view, { again: colourAgain } = cond;
   const forecastRow = useMemo((): ForecastRowState => (days.state === "failed"
@@ -403,7 +406,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
            stocking, depthCharts, runsOffered, runs, runsFeed: runsShown ? runs.feed : null,
            viewBasin: view.viewBasin, viewBasinError: view.viewBasinError, noteView: view.noteView, corridors,
            // (T1189) the map group's forecast row, while a day can be picked (else null: nothing drawn)
-           forecastRow: mm.horizonsShown && paired ? forecastRow : null };
+           forecastRow: mm.horizonsShown && paired ? forecastRow : null, forecastFrom };
 }
 
 /** (T1401) the run-timing fault the bar over the map says: on the Info tab while Runs is the picked segment, never under Depth (no run timing is drawn there) */
