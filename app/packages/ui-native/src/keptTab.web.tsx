@@ -1,7 +1,7 @@
 /** (T1152) the web twin: see `keptTab.d.ts` */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 import type { ItemId } from "@app/data";
-import { DEFAULT_UNITS, type Units } from "@app/core";
+import { DEFAULT_UNITS, now as clock, type Units } from "@app/core";
 import type { KeptFace, KeptFor } from "./keptTab";
 import { THEMES, type Palette } from "./theme";
 
@@ -34,13 +34,13 @@ let last = { key: "", from: 0, left: 0 };
 export function useKeptTab(face: KeptFace, item: ItemId | null, palette: Palette, units: Units, { side, reach }: KeptFor = {}): ReactElement | null {
   const key = `${face}|${item ?? ""}`, [due, setDue] = useState<string | null>(null);
   useEffect(() => {
-    const now = performance.now();
+    const now = clock();
     last = last.key === key && now - last.left <= HANDED_ON ? { ...last, left: 0 } : { key, from: now, left: 0 };
     const t = setTimeout(() => setDue(key), last.from + AFTER[face] - now);
-    return () => { clearTimeout(t); if (last.key === key) last.left = performance.now(); };
+    return () => { clearTimeout(t); if (last.key === key) last.left = clock(); };
   }, [face, key]);
   // (read at the draw too: the second component is drawn before the first has left (`left` 0), and must not show the sign again for a moment)
-  const now = performance.now(), goesOn = last.key === key && now - last.from >= AFTER[face] && (last.left === 0 || now - last.left <= HANDED_ON);
+  const now = clock(), goesOn = last.key === key && now - last.from >= AFTER[face] && (last.left === 0 || now - last.left <= HANDED_ON);
   const on = AFTER[face] === 0 || due === key || goesOn;
   return on ? keptTab(face, item, palette, units, side, reach) : null;
 }
