@@ -7,8 +7,8 @@ carries its own blue line and route measure. The water is the stream item whose 
 (`AtlasIndex.item_at`); a point on a line no stream owns, or in a lake the line runs through (`LakeParts`: a
 river's section reaches across a lake on its line), places nothing; except a WRIS dam that no line within 100 m holds,
 or that falls in a lake: it is the dam of the river leaving that lake, placed at the lake's outflow within `OUTLET_M`
-of its crest (`Outlets`). Its km is its distance from the item's mouth
-along the water (`barriers_fwa.Stems`), in 0.1 km.
+of its crest (`Outlets`). A FISS point known to stand on a side creek is left out (`wrong_river`). Its km is its
+distance from the item's mouth along the water (`barriers_fwa.Stems`), in 0.1 km.
 
 FALLS (`merge_falls`). FISS falls (the obstacles layer's reading and dedupe: `deliver.tiles.obstacles`), FWA "Falls" and
 OSM waterfalls are ONE falls when they sit within `MATCH_M` (100 m) of each other on one line (chained), or carry the same
@@ -52,6 +52,7 @@ from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 from pipeline.atlas.graph.fwa_corrections import corrected_place, corrected_spans, live, touched
 from pipeline.atlas.water_facts import schema as S
+from pipeline.atlas.water_facts import wrong_river
 from pipeline.atlas.water_facts.barriers_fwa import SNAP_M, Snapper, Stems
 from pipeline.atlas.water_facts.base import Built, Sources
 from pipeline.atlas.water_facts.index import AtlasIndex
@@ -246,6 +247,8 @@ def read_obstacles(src: Sources, rep: Counter) -> Tuple[List[Feature], List[Feat
                      "year": OB.year_of(r.SURVEY_DATE), "x": r.geometry.x, "y": r.geometry.y, "_n": n})
     kept = OB.dedupe(fiss, lines)
     rep["fiss: the same obstacle twice, or a WRIS dam"] += len(fiss) - len(kept)
+    n, kept = len(kept), wrong_river.leave_out(kept, wrong_river.ROWS)
+    rep["fiss: on a side creek, not the river it was given to (T1649)"] += n - len(kept)
     out = [Feature("fiss", o["obstacle_id"], o["type"], None, o["height_m"], o["x"], o["y"])
            for o in sorted(kept, key=lambda o: int(o["obstacle_id"]))]
     return out, wris
