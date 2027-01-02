@@ -928,6 +928,9 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
       const flow = own("discharge"), stage = own("level");
       // (T1205) no index row to follow: the file's own rank, only while its reading is current by the clock
       const percentile = row ? (same ? row.percentile : null) : readingCurrentNow(f.now.at, clockNow()) ? f.now.percentile : null;
+      // (T2196) the file's own word on a reading the index has not ranked: its rank, where the index ranks the gauge in that quantity, and its ice
+      const iced = row ? row.ice || (!same && f.now.ice) : f.now.ice;
+      const ownRanked = !!row && !iced && standing(f.now.percentile) !== "no-record" && standing(row.percentile) !== "no-record" && shownParameter(f.now) === shownParameter(row);
       return {
         fetchedAt: stamp(f.fetchedAt),
         ...(f.kept ? { kept: true as const } : {}),
@@ -940,12 +943,12 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
           parameter: (row && same ? row.parameter : undefined) ?? f.now.parameter ?? null,
           // (T1688) no index to rank by and none in the file: not compared yet, never "no past years"
           ...(!same ? { rankedAt: row!.observedAt ?? null } : !idx && percentile === null ? { rankedAt: null } : {}),
-          ...(!same && standing(row!.percentile) !== "no-record" ? { rankedIn: shownParameter(row!) } : {}),
+          ...(!same && ownRanked ? { ownRank: f.now.percentile! } : {}),
           // (T830) the quantities the publisher says this station reports live (the index row's; none without an index)
           ...(row?.reports ? { reports: row.reports } : {}),
           ...(row && same ? { ranks: ranksOf(row) } : {}),
           // (T2116) no index to ask: the file says it itself
-          ...((row ? row.ice : f.now.ice) ? { ice: true as const } : {}),
+          ...(iced ? { ice: true as const } : {}),
           ...(row?.tidal ? { tidal: true as const } : {}),
         },
       };

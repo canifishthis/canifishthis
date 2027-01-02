@@ -107,13 +107,13 @@ describe("a river's own gauge", () => {
   });
   // MUTATION PIN (the Mac, Capilano, 2027-01-02): a number newer than the compared one lost its word, its bar and its next days
   const later = (o: object = {}) => ({ percentile: null, standing: "no-record" as const, rankedAt: new Date(Date.now() - 90 * 60_000).toISOString(), ...o });
-  it("a number newer than the compared one is placed in the page's own normal range", async () => {
-    page({ runs: [runOf("CLEVER")], reading: later({ rankedIn: "discharge", discharge: 90 }) });
+  it("a number newer than the compared one keeps its word by its own rank", async () => {
+    page({ runs: [runOf("CLEVER")], reading: later({ ownRank: 0.85, discharge: 90 }) });
     await waitFor(() => expect(head()).toMatch(/^Flow nowHigh90/));
     expect([screen.queryByTestId("standing-arrow") !== null, screen.queryByTestId("next-days") !== null, screen.queryByTestId("plain-chart"), /compared the reading/.test(document.body.textContent!)]).toEqual([true, true, null, false]);
   });
-  // the feed did not rank it a moment ago either, or ice makes the number too high: no word is made up
-  it.each([["not ranked", later()], ["ranked in the other quantity", later({ rankedIn: "level" })], ["in ice", later({ rankedIn: "discharge", ice: true })]])("%s: no word, and the plain chart", async (_n, reading) => {
+  // the gauge's file gives it no rank: no word is made up
+  it.each([["not ranked", later()], ["in ice", later({ ice: true })]])("%s: no word, and the plain chart", async (_n, reading) => {
     page({ reading });
     await waitFor(() => expect(screen.queryByTestId("plain-chart")).toBeTruthy());
     expect([screen.queryByTestId("standing-bar"), /Normal|High|Low/.test(head())]).toEqual([null, false]);

@@ -58,8 +58,8 @@ describe("the word is about the number beside it", () => {
     page({ reading: { level: 3.2, parameter: "level" } });
     await waitFor(() => expect(said("water-now")).toMatch(/^(Water level|Level) nowNormal3.2\d* m · 30 m³\/s/));
   });
-  it("a number newer than the compared one is placed in the page's own normal range", async () => {
-    page({ runs: [runOf("CLEVER")], reading: { percentile: null, standing: "no-record", rankedAt: new Date(Date.now() - 90 * 60_000).toISOString(), rankedIn: "discharge", discharge: 90 } });
+  it("a number newer than the compared one keeps its word by its own rank", async () => {
+    page({ runs: [runOf("CLEVER")], reading: { percentile: null, standing: "no-record", rankedAt: new Date(Date.now() - 90 * 60_000).toISOString(), ownRank: 0.85, discharge: 90 } });
     await waitFor(() => expect(said("now-word")).toBe("High"));
     expect([said("gauge-standing"), screen.queryByTestId("next-days") !== null]).toEqual([null, true]);
   });
