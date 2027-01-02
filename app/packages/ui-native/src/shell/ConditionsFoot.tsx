@@ -69,7 +69,7 @@ function Days({ col, palette }: { col: MapColouring; palette: Palette }) {
         return (
           <Pressable key={d} testID={`conditions-day-${d}`} accessibilityRole="radio" accessibilityLabel={[tiles.find((t) => t.day === d)?.label ?? horizonChipLabel(d, on, today), line?.up.has(d) && W.daySaid.up, line?.down.has(d) && W.daySaid.down].filter(Boolean).join(", ")} aria-checked={on}
                      onPress={() => col.pickDay(d)} {...hitProps({ w: 36, h: MIN_HIT })}
-                     style={{ flexGrow: 1, flexShrink: 1, flexBasis: "auto", minHeight: MIN_HIT, alignItems: "center", justifyContent: "center", borderLeftWidth: i ? 1 : 0, borderLeftColor: palette.line2,
+                     style={{ flexGrow: 1, flexShrink: 1, flexBasis: "auto", minWidth: 30, minHeight: MIN_HIT, alignItems: "center", justifyContent: "center", borderLeftWidth: i ? 1 : 0, borderLeftColor: palette.line2,
                               borderTopWidth: 3, borderTopColor: on ? palette.accent : "transparent", backgroundColor: on ? palette.card : palette.wash }}>
             <Text {...LABEL_PROPS} style={{ ...(on ? TYPE.metaBold : TYPE.metaSemi), color: on ? palette.ink : palette.sub }}>{chip}</Text>
             <View aria-hidden style={{ flexDirection: "row", height: 16 }}>{signs.map((s) => <Icon key={s} name={s} colour={palette.ink} size={16} />)}</View>
@@ -173,7 +173,8 @@ export function ConditionsFoot({ col, palette, theme }: { col: MapColouring; pal
   useEffect(() => { told.current.onOver?.(opened ? openH : null); });
   useEffect(() => () => { told.current.onOver?.(null); }, []);
   // the map's data is not a proven pair: it draws no colour, its banner says why, and there is nothing to key
-  if (row === null) return null;
+  // (beside the map its panel stays, empty: the map has made room for it)
+  if (row === null) return side ? <ScrollView testID="side-panel" style={{ flex: 1 }} /> : null;
   const one = (a: typeof key, b: typeof key) => () => { if (b.open) b.toggle(); a.toggle(); };
   const part = opened && (
     <View onLayout={(e) => setOpenH(Math.round(e.nativeEvent.layout.height))} style={{ borderBottomWidth: 1, borderBottomColor: palette.line, marginBottom: SPACE.s2, marginHorizontal: -SPACE.s3 }}>
