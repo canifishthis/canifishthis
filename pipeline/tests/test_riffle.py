@@ -387,9 +387,11 @@ def test_the_command_writes_the_forecast_the_state_and_what_the_next_step_reads(
     assert not (tmp_path / "out/shared.npz").exists() and "::warning::shared.npz was not made: RuntimeError: away" in capsys.readouterr().out
     with pytest.raises(ValueError, match="not over yet"):
         run.main([*args, "2999-01-01"])
-    for at, there in ((run.When(DAY, 4, 1), False), (MORNING, True)):  # (T2202) only the day's first run leaves what west.py tells again from
+    # (T2202) only the newest day's run on the weather of 06 UTC leaves what west.py tells again from, and the worker always names the day
+    for at, newest, there in ((run.When(DAY, 4, 1), DAY, False), (MORNING, DAY + ONE, False), (MORNING, DAY, True)):
         monkeypatch.setattr(run, "when", lambda now, day, at=at: at)
-        run.main([*args[:-2], "--known"])
+        monkeypatch.setattr(run, "last_whole_day", lambda now, newest=newest: newest)
+        run.main([*args, str(DAY), "--known"])
         assert (tmp_path / "out/known.pkl").exists() == there
     known = pickle.loads((tmp_path / "out/known.pkl").read_bytes())
     assert run.Known(**{**known, "at": run.When(*known["at"])}).at == MORNING
@@ -776,8 +778,8 @@ def test_canadas_fine_forecast_is_the_next_mornings_run_and_only_a_missing_file_
 
 
 def one_km(b, monkeypatch, gone=()):
-    """A 2.5 km grid of three points and a 1 km one of five: two in the first square, two in the second, one beyond; river 2 lies half on the third square."""
-    b.tables |= {"hrdps_points": np.array(3), "hrdps_river": np.array([0, 1, 2, 2]), "hrdps_point": np.array([0, 1, 1, 2]), "hrdps_weight": np.array([1, 1, 0.5, 0.5]), "hrdps_rain": np.full((2, N), 2.0)}
+    """A 2.5 km grid of three points and a 1 km one of five: two in the first square, two in the second, one beyond; rivers 2 and 3 lie 15 and 5 % on the third square."""
+    b.tables |= {"hrdps_points": np.array(3), "hrdps_river": np.array([0, 1, 2, 2, 3, 3]), "hrdps_point": np.array([0, 1, 1, 2, 1, 2]), "hrdps_weight": np.array([1, 1, 0.85, 0.15, 0.95, 0.05]), "hrdps_rain": np.full((2, N), 2.0)}
     coarse = np.array([50.0, 50.0, 50.0]), np.array([-122.0, -121.965, -121.0])
     fine = np.array([50.0, 50.004, 50.0, 50.004, 50.2]), np.array([-122.0, -122.0, -121.965, -121.965, -122.0])
     asked = []
@@ -799,9 +801,9 @@ def test_the_1_km_rain_is_kept_per_river_beside_the_2_5_km_one_of_the_same_hours
     asked = one_km(b, monkeypatch)
     wet = west.rain(b, DAY)
     assert {n: r["run"] for n, r in wet.items()} == {"night": "2026-11-21T00Z", "eve": "2026-11-20T12Z", "morning": "2026-11-21T06Z"}
-    assert np.allclose(wet["night"]["west"][:, :2], [[16, 32], [64, 128], [96, 192]]) and np.allclose(wet["night"]["canada"][:, :3], [[8, 16, 20], [32, 64, 80], [48, 96, 120]])
-    assert np.isnan(wet["night"]["west"][:, 2]).all()  # half of its basin is out of reach
-    assert "west" not in wet["morning"]
+    assert np.allclose(wet["night"]["west"][:, :2], [[16, 32], [64, 128], [96, 192]]) and np.allclose(wet["night"]["canada"][:, :3], np.outer([8, 32, 48], [1, 2, 2.15]))
+    assert np.isnan(wet["night"]["west"][:, 2]).all() and np.allclose(wet["night"]["west"][:, 3], [32, 128, 192])  # 85 % of a basin is too little, 95 enough
+    assert "west" not in wet["morning"] and np.allclose(wet["morning"]["canada"][:, 0], [2, 26, 42, 48])
     assert f"{west.WEST}/12/044/CMC_hrdps_west_APCP_SFC_0_rotated_latlon0.009x0.009_20261120T12Z_P044-00.grib2" in asked
     # the first day is hours 8 to 32 of the run of 00 UTC, the second the 16 hours left and the last 6 of the run of 06 UTC, stretched from 22 hours to 24, all to the record
     assert np.allclose(west.two_days(b, wet["night"]["west"], wet["morning"]["canada"])[:, 0], [48 * 2, (32 + 6) * 24 / 22 * 2])
@@ -818,10 +820,14 @@ def test_riffle_is_told_again_from_the_same_with_each_forecast_and_a_run_that_is
     one_km(b, monkeypatch, gone=["20261120T12Z"])
     west.main(args)
     doc = json.loads((tmp_path / "west.json").read_text())
-    assert doc["day"] == str(DAY) and set(doc["rain"]) == {"night", "morning"} and "::warning::not out" in capsys.readouterr().out
-    assert set(doc["forecasts"]["west"]) == {"08AA000", "08AA001"} and len(doc["forecasts"]["canada"]) == 3
+    assert doc["day"] == str(DAY) and set(doc["rain"]) == {"night", "morning"} and "2026-11-20T12Z is left out: Missing" in capsys.readouterr().out
+    assert set(doc["forecasts"]["west"]) == {"08AA000", "08AA001", "08AA003"} and len(doc["forecasts"]["canada"]) == 4
     assert np.allclose([h[0, 0] for h in heard], [96, 48])
     assert doc["rain"]["night"]["west"][0][:3] == [16, 32, None]
+    monkeypatch.setattr(west, "tell", lambda *a: 1 / 0)
+    with pytest.raises(ZeroDivisionError):
+        west.main(args)
+    assert set(json.loads((tmp_path / "west.json").read_text())["rain"]) == {"night", "morning"}  # the rain is kept all the same
     one_km(b, monkeypatch, gone=["dd.alpha"])
     (tmp_path / "west.json").unlink()
     with pytest.raises(SystemExit, match="neither of the last two 1 km runs"):

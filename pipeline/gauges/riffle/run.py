@@ -183,7 +183,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--out", required=True, type=Path)
     p.add_argument("--day", help="the last whole day to start from, yyyy-mm-dd (default: the newest). An earlier one is told as on its morning")
     p.add_argument("--shared", action="store_true", help="also write shared.npz: the weather grids and flows for the step after this one")
-    p.add_argument("--known", action="store_true", help="also write known.pkl, in the day's first run: what the forecast was told from, for west.py")
+    p.add_argument("--known", action="store_true", help="also write known.pkl, in the newest day's run on the weather of 06 UTC: what the forecast was told from, for west.py")
     a = p.parse_args(argv)
     now = datetime.now(UTC)
     at = when(np.datetime64(now.replace(tzinfo=None), "m"), np.datetime64(a.day, "D") if a.day else None)
@@ -198,8 +198,11 @@ def main(argv: list[str] | None = None) -> None:
             np.savez_compressed(a.out / "shared.npz", **sources.shared(b, now_state, at.day, newest, lifted))
         except Exception as e:  # the forecast is made: another step's input must not take it down. That step finds no file, and the log says why
             print(f"::warning::shared.npz was not made: {type(e).__name__}: {e}")
-    if a.known and at.cycle == 0 and not a.day:
-        atomic_write(a.out / "known.pkl", pickle.dumps({**vars(known), "at": (at.day, at.later, at.cycle)}))  # no class of this file: run as a command, it has another name
+    if a.known and at.cycle == 0 and at.day == last_whole_day(np.datetime64(now.replace(tzinfo=None), "m")):  # the worker always names the day
+        try:
+            atomic_write(a.out / "known.pkl", pickle.dumps({**vars(known), "at": (at.day, at.later, at.cycle)}))  # no class of this file: run as a command, it has another name
+        except Exception as e:  # as above
+            print(f"::warning::known.pkl was not made: {type(e).__name__}: {e}")
     rows = out["stations"].values()
     print(f"RIFFLE after {at.day}, weather of {out['weather']}, readings to {out['readTo']}: {len(rows)} of {b.rivers} gauges, {sum('level' in r for r in rows)} by "
           f"level, {sum('unsure' in r for r in rows)} less certain, {sum('ice' in r for r in rows)} in ice; rain analysis {out['rain']}, without {', '.join(out['without']) or 'nothing'}; state of {state.day}")

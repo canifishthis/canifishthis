@@ -15,7 +15,7 @@ name: feeds — RIFFLE, our own river forecast
 #   4. (clarity: true, T2177) `python -m pipeline.gauges.silt.run`: how clear the rivers are, from the files step 2 left and its own bundle
 #      (private/feeds/clarity/bundle.zip); with upload: private/feeds/clarity/<section handles>.json, then latest.json, LAST. Its steps may
 #      fail without failing RIFFLE, which is kept by then (docs/runbooks/silt.md)
-#   5. (the day's first run, T2202) `python -m pipeline.gauges.riffle.west`: Canada's 1 km rain forecast per river and RIFFLE told again with it, kept for a later
+#   5. (only on the weather of 06 UTC, T2202) `python -m pipeline.gauges.riffle.west`: Canada's 1 km rain forecast per river and RIFFLE told again with it, kept for a later
 #      test at private/feeds/riffle/west/<day>.json. Nothing reads it. It comes last, so a failure makes the run red and takes nothing away
 # The repository is public, so the forecast and the bundle are never attached to the run.
 #
@@ -189,13 +189,14 @@ jobs:
       - name: 1 km forecast 1/2, its rain and RIFFLE told again with it
         timeout-minutes: 5
         run: |
-          [ -f out/known.pkl ] || { echo "Not the day's first run: nothing to do."; exit 0; }
+          [ -f out/known.pkl ] || { echo "Only the newest day's run on the weather of 06 UTC does this."; exit 0; }
           python -m pipeline.gauges.riffle.west --bundle in/bundle.zip --known out/known.pkl --out out/west.json > west.txt || { cat west.txt; exit 1; }
           cat west.txt
           cat west.txt >> "$GITHUB_STEP_SUMMARY"
 
       - name: 1 km forecast 2/2, keep it on R2 (private/feeds/riffle/west/)
-        if: env.UPLOAD == 'true'
+        # also after a failure of the step before it: the rain is written first
+        if: ${{ !cancelled() && env.UPLOAD == 'true' }}
         timeout-minutes: 3
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}

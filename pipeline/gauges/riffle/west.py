@@ -81,7 +81,7 @@ def by_river(b: Bundle, v: np.ndarray) -> np.ndarray:
 
 
 def rain(b: Bundle, day: np.datetime64) -> dict[str, dict]:
-    """What the head of this file calls `rain`, as arrays (hour, river). A 1 km run that is not out (any more) is left out with its pair."""
+    """What the head of this file calls `rain`, as arrays (hour, river). A run that can't be read is left out with its pair, and the log says why."""
     out, square = {}, None
     for name, (start, hours) in (("night", NIGHT), ("eve", EVE), ("morning", MORNING)):
         run = sources.utc(day, start)
@@ -90,8 +90,8 @@ def rain(b: Bundle, day: np.datetime64) -> dict[str, dict]:
             if name != "morning":
                 fine = sources.many(lambda h, run=run: west_file(run, h), hours, 3)
             coarse = sources.many(lambda h, run=run: canada_file(run, h), hours, 3)
-        except sources.Missing as e:
-            print(f"::warning::not out: {e}")
+        except (sources.Missing, RuntimeError) as e:  # what `sources.get` raises
+            print(f"::warning::the run of {one['run']} is left out: {type(e).__name__}: {e}")
             continue
         grids = [sources.grib(x) for x in coarse]
         if any(g.size != int(b["hrdps_points"]) for g in grids):
@@ -145,10 +145,12 @@ def main(argv: list[str] | None = None) -> None:
     wet = rain(b, k.at.day)
     if not any("west" in r for r in wet.values()):
         raise SystemExit("::error::neither of the last two 1 km runs could be read: nothing of them is kept today")
-    told = forecasts(b, k, wet)
     mm = lambda x: [[round(float(v), 2) if np.isfinite(v) else None for v in row] for row in x]  # noqa: E731
-    doc = {"day": str(k.at.day), "version": f"{b.version}, ice {b.ice}", "stations": b.stations, "rain": {n: {x: mm(v) if x in ("west", "canada") else v for x, v in r.items()} for n, r in wet.items()}, "forecasts": told}
-    atomic_write(a.out, json.dumps(doc, separators=(",", ":"), allow_nan=False))
+    doc = {"day": str(k.at.day), "version": f"{b.version}, ice {b.ice}", "stations": b.stations, "rain": {n: {x: mm(v) if x in ("west", "canada") else v for x, v in r.items()} for n, r in wet.items()}, "forecasts": {}}
+    write = lambda: atomic_write(a.out, json.dumps(doc, separators=(",", ":"), allow_nan=False))  # noqa: E731
+    write()  # the rain first: it can't be fetched again, the forecasts can be told from it
+    doc["forecasts"] = told = forecasts(b, k, wet)
+    write()
     for n, r in wet.items():
         if "west" in r:
             x, y = (np.diff(r[g], axis=0)[0] for g in ("west", "canada"))
