@@ -15,9 +15,9 @@ import { Pressable } from "./Pressable";
 import { hitProps, MIN_HIT } from "./regs/hit";
 import { PartPending } from "./regs/NetWaiting";
 import { Text } from "./Text";
-import { useCappedScale } from "./textScale";
+import { useScaleUpTo } from "./textScale";
 import { FORECAST_PALE_ALPHA, laid, SPACE, type Palette } from "./theme";
-import { TYPE } from "./type";
+import { LABEL_PROPS, LABEL_SCALE, TYPE } from "./type";
 
 /** "RIFFLE" and its badge, in bold (the widest name), with the gap to the first day, px at normal text */
 const NAME_W = 124;
@@ -36,15 +36,16 @@ function Day({ day, palette }: { day: ForecastFromRow["days"][number]; palette: 
 /** the rows alone: on the Conditions map's card they open in the card itself (T2198) */
 export function ForecastFromList({ from, palette, onPicked, where }: { from: Choice; palette: Palette; onPicked: () => void; /** (T2213) on the map: the one area whose days these are, whatever else is in view */ where?: string }) {
   const { list, again } = useForecastFromList(from);
-  const name = { width: Math.round(NAME_W * useCappedScale()) };
+  // (T2214, jasij 2027-01-02, "A: text stops growing") past a label's size the names took the room of the seven days, whose letters ran into each other
+  const name = { width: Math.round(NAME_W * useScaleUpTo(LABEL_SCALE)) };
   if (list.state !== "ready")
     return <View style={{ paddingHorizontal: SPACE.s3 }}><PartPending palette={palette} what={BASIN_DAYS_WORDS.part} state={list.state === "failed" ? "failed" : "loading"} onRetry={again} testID="forecast-from-pending" /></View>;
   return (
     <View testID="forecast-from-list" accessibilityRole="radiogroup" accessibilityLabel={where ? `${W.from}, ${where}` : W.from}>
       {where && <Text testID="forecast-from-where" style={{ ...TYPE.bodyStrong, color: palette.ink, paddingHorizontal: SPACE.s3, paddingTop: SPACE.s2 }}>{where}</Text>}
       <View aria-hidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: SPACE.s3, paddingTop: SPACE.s2, paddingBottom: SPACE.s1 }}>
-        <Text style={{ ...TYPE.metaBold, color: palette.sub, ...name }}>{W.from}</Text>
-        <View style={{ flex: 1, flexDirection: "row", columnGap: CELL_GAP }}>{list.value.heads.map((d) => <Text key={d} numberOfLines={1} style={{ ...TYPE.caption, color: palette.sub, flex: 1, textAlign: "center" }}>{d}</Text>)}</View>
+        <Text {...LABEL_PROPS} style={{ ...TYPE.metaBold, color: palette.sub, ...name }}>{W.from}</Text>
+        <View style={{ flex: 1, flexDirection: "row", columnGap: CELL_GAP }}>{list.value.heads.map((d) => <Text key={d} {...LABEL_PROPS} numberOfLines={1} style={{ ...TYPE.caption, color: palette.sub, flex: 1, textAlign: "center" }}>{d}</Text>)}</View>
       </View>
       {list.value.rows.map((r) => (
         <Pressable key={r.name} testID={`forecast-from-${r.name}`} accessibilityRole="radio" aria-checked={r.on} accessibilityLabel={r.label} {...hitProps({ w: LIST_W, h: MIN_HIT })}
@@ -52,7 +53,7 @@ export function ForecastFromList({ from, palette, onPicked, where }: { from: Cho
                    style={{ minHeight: MIN_HIT, flexDirection: "row", alignItems: "center", paddingHorizontal: SPACE.s3, borderTopWidth: 1, borderTopColor: palette.line, backgroundColor: r.on ? palette.tint : palette.card }}>
           {r.on && <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 4, backgroundColor: palette.accent }} />}
           <View style={{ ...name, flexDirection: "row", alignItems: "center", columnGap: SPACE.s2 }}>
-            <Text style={{ ...(r.on ? TYPE.regsBodyBold : TYPE.regsBody), color: palette.ink }}>{r.name}</Text>
+            <Text {...LABEL_PROPS} style={{ ...(r.on ? TYPE.regsBodyBold : TYPE.regsBody), color: palette.ink }}>{r.name}</Text>
             {r.beta && <Badge palette={palette} label={W.beta} />}
           </View>
           <View style={{ flex: 1, flexDirection: "row", columnGap: CELL_GAP }}>{r.days.map((d, i) => <Day key={list.value.heads[i]} day={d} palette={palette} />)}</View>

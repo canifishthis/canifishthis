@@ -1,4 +1,5 @@
 /** (T2169) "Forecast from" by the real hooks: no control without models, the list with each forecast's days, a pick kept and told, a lost file said. */
+import { Dimensions } from "react-native";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -46,6 +47,20 @@ it("a kept pick counts only while the feed offers it: else the chart opens as it
   const there = at("RIFFLE");
   await act(async () => { await Promise.resolve(); });
   expect(there.textContent).toBe("RIFFLE");
+});
+
+// MUTATION PIN (T2214): at the largest text the names left each day 20 px, and the days' letters ran into each other ("SMTWTFS" cut in half)
+it("with large text the names stop growing where a label does, so the seven days keep their room", async () => {
+  const wide = async (fontScale: number) => {
+    const spy = vi.spyOn(Dimensions, "get").mockReturnValue({ ...Dimensions.get("window"), fontScale });
+    draw();
+    fireEvent.click(await screen.findByTestId("forecast-from"));
+    await screen.findByTestId("forecast-from-list");
+    const w = parseFloat(getComputedStyle(screen.getByText("CLEVER").parentElement!).width);
+    cleanup(); clearAnswers(); spy.mockRestore();
+    return w;
+  };
+  expect([await wide(1), await wide(1.3), await wide(2)]).toEqual([124, 161, 161]);
 });
 
 it("closed it names the blend; opened, a row for each with its days; a pick is kept, told to the feed, named, and closes the list", async () => {
