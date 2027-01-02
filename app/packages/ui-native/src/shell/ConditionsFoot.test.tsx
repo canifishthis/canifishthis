@@ -24,10 +24,10 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 const days: GroupForecastDay[] = Array.from({ length: 8 }, (_, d) => ({ day: d, percentile: 0.8, cover: 1, unweighed: false, move: null }));
 const LINE = { dir: "up", text: "3 rivers rise a lot, most Fri", short: "3 rivers rise a lot", up: new Set([2]), down: new Set([5]) };
-const col = (o: { line?: typeof LINE | null; room?: typeof LINE | null; only?: boolean; setOnly?: (on: boolean) => void; clarity?: unknown; day?: number; pick?: (d: unknown) => void; from?: string | null; layers?: object; row?: unknown } = {}) => ({
+const col = (o: { line?: typeof LINE | null; room?: typeof LINE | null; only?: boolean; setOnly?: (on: boolean) => void; clarity?: unknown; day?: number; pick?: (d: unknown) => void; from?: string | null; layers?: object; row?: unknown; choice?: unknown; basin?: unknown } = {}) => ({
   dayAhead: o.day ?? 0, pickDay: o.pick ?? (() => {}), mm: { onConditions: true }, regsLayer: "standard",
   over: { line: o.line ?? null, room: o.room ?? o.line ?? null, only: o.only ?? false, setOnly: o.setOnly ?? (() => {}), clarity: o.clarity ?? "none" },
-  forecastFrom: o.from === undefined ? null : { use: o.from, models: ["RIFFLE", "CLEVER"], pick: () => {}, place: { basin: "C" }, source: {}, feed: { choices: () => new Promise(() => {}), index: () => new Promise(() => {}) } },
+  viewBasin: o.basin, forecastFrom: o.choice ? o.choice : o.from === undefined ? null : { use: o.from, models: ["RIFFLE", "CLEVER"], pick: () => {}, place: { basin: "C" }, source: {}, feed: { choices: () => new Promise(() => {}), index: () => new Promise(() => {}) } },
   forecastRow: o.row === undefined ? { state: "ready", basin: { id: "C", name: "Cowichan" }, vm: forecastRowVM("Cowichan", days, 0, "discharge", bcToday()) } : o.row,
   layers: { water: { drawn: "regulations" }, effective: { groups: {}, layers: { gauges: true, ...o.layers } } },
 }) as never;
@@ -204,6 +204,14 @@ describe("the last line", () => {
     fireEvent.click(key); expect(open()).toEqual(["false", "true"]);
     fireEvent.click(from); expect(open()).toEqual(["true", "false"]);
     fireEvent.click(key); expect(open()).toEqual(["false", "true"]);
+  });
+  // MUTATION PIN (T2213, map-9): zoomed out to all of B.C. the list compared the forecasts of one small area and named none
+  it("its list names the one area its days are of", async () => {
+    const choice = { use: null, models: ["CLEVER"], pick: () => {}, place: { basin: "C" }, feed: { choices: async () => null, index: async () => null }, source: { standingClasses: async () => ({ basins: new Map() }) } };
+    draw(col({ choice, basin: { id: "C", name: "Cowichan" } }));
+    fireEvent.click(screen.getByTestId("conditions-from"));
+    expect((await screen.findByTestId("forecast-from-where")).textContent).toBe("Cowichan watershed");
+    expect(screen.getByTestId("forecast-from-list").getAttribute("aria-label")).toBe("Forecast from, Cowichan watershed");
   });
   it("on a small phone, or with large text, the words that only name a control go and the spoken names stay", () => {
     phone(320);

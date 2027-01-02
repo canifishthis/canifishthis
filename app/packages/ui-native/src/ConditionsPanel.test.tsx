@@ -350,7 +350,7 @@ describe("the conditions panel", () => {
     const warm = { index: async () => ({ stations: { LEAD: { percentile: 0.15, parameter: "discharge" as const, discharge: 0.15,
       temperatureC: 4.1, temperatureAt: "2026-09-04T11:00:00Z" } } }) };
     render(<ConditionsPanel source={sourceWith(now, PANEL)} section={SEC} palette={LIGHT} feed={warm} scroll={false} day={new Date(2026, 8, 4, 12)} />);
-    await waitFor(() => expect(screen.getByTestId("gauge-temperature").textContent).toBe("Water 4.1 °C, measured at 04:00 PT"));
+    await waitFor(() => expect(screen.getByTestId("gauge-temperature").textContent).toBe("Water 4.1 °C, measured at 4:00 a.m. PT"));
     cleanup();
     render(<ConditionsPanel source={sourceWith(now, PANEL)} section={SEC} palette={LIGHT} feed={feed} scroll={false} day={new Date(2026, 8, 4, 12)} />);
     await waitFor(() => expect(screen.getByTestId("reading-figure")).toBeTruthy());

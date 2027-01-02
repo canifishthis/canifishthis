@@ -15,6 +15,9 @@ describe("the best gauge for a stretch with none of its own", () => {
     expect(bestGauge([donor], HERE, [{ ...near, lat: 52 }])?.station).toBe("FAR");
     expect(bestGauge([donor], null, [near])?.station).toBe("FAR");
   });
+  it("(T2213) one on this river that can't say high or low is still the one to check", () => {
+    expect(bestGauge([donor], HERE, [{ ...near, percentile: null }])).toMatchObject({ station: "08GA022", percentile: null });
+  });
   it("none at all: none", () => expect(bestGauge([], HERE)).toBeNull());
 });
 

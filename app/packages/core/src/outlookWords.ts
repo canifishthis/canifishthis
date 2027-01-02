@@ -25,6 +25,10 @@ export const OUTLOOK_WORDS = {
   low: "Low", high: "High",
   /** the strip: what is coming and when ("Rising fast: very high Wed") */
   rising: (up: boolean, to: Standing, when: string): string => `${up ? "Rising fast" : "Dropping fast"}: ${lower(to)} ${when}`,
+  /** (jasij 2027-01-02) the same where how high it will be is not known */
+  risingUnknown: (when: string): string => `Rising fast ${when}`,
+  /** (jasij 2027-01-02) the row of the table for the rest of today */
+  todayRow: "Today",
   /** (jasij 2027-01-02, "A: empty drop, dash for not known") both clear steps are one word and one empty drop, as on the map */
   steps: ["Clear", "Clear", "Stained", "Dirty"] as Readonly<Record<ClarityStep, string>>,
   noStep: "–",
@@ -47,6 +51,8 @@ export const OUTLOOK_WORDS = {
   noForecast: "No forecast for this gauge",
   /** the fold that holds the plain chart: level, earlier years, each forecast by its own name */
   detailed: "Detailed chart",
+  /** (T2213) at a gauge the tide moves the big number is the average its word is about, and the level of this minute has its own line */
+  levelNowIs: (reading: string, unit: string): string => `Level now: ${reading} ${unit}`,
   flowNow: "Flow now", levelNow: "Level now", clarityNow: "Clarity now",
   normalIs: (lo: string, hi: string, unit: string, day: string): string => `Normal for ${partOfMonth(day)}: ${lo}\u2060–\u2060${hi}\u00a0${unit}`,
   moreFromGauge: "More from this gauge",

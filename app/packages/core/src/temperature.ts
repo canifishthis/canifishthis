@@ -8,7 +8,7 @@
  */
 import { TEMP_BANDS } from "./gauge-policy.generated";
 
-import { bcClockTime } from "./clock";
+import { bcClockWords } from "./day";
 import { gaugeTempText, type Units } from "./units";
 
 export interface TempLegendRow<B extends string = TempStep> { band: B; label: string }
@@ -58,5 +58,5 @@ export const TEMP_LEGEND: Readonly<Record<Units, readonly TempLegendRow[]>> = {
 /** (T2151) The key's grey under Temp: no gauge on this water measures it (`NO_ESTIMATE_KEY` is Flow's: nothing is estimated here). */
 export const NO_TEMPERATURE_KEY = "No water temperature here";
 
-/** (T1855) The line on a gauge's card, where the gauge measures it: "Water 4.1 °C, measured at 04:00 PT". */
-export const gaugeTempLine = (c: number, at: number, u: Units): string => `Water ${gaugeTempText(c, u)}, measured at ${bcClockTime(at)}`;
+/** (T1855) The line on a gauge's card, where the gauge measures it: "Water 4.1 °C, measured at 4:00 a.m. PT". */
+export const gaugeTempLine = (c: number, at: number, u: Units): string => `Water ${gaugeTempText(c, u)}, measured at ${bcClockWords(at)}`;

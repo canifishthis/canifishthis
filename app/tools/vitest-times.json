@@ -479,7 +479,6 @@
  "packages/ui-native/src/FishSpinner.test.tsx": 0.2,
  "packages/ui-native/src/FitStart.shell.test.tsx": 0.4,
  "packages/ui-native/src/GaugePage.shell.test.tsx": 0.6,
- "packages/ui-native/src/GaugeReading.test.tsx": 0.2,
  "packages/ui-native/src/GaugeShare.test.tsx": 0.3,
  "packages/ui-native/src/HorizonPicker.test.tsx": 0.2,
  "packages/ui-native/src/HorizonShared.test.tsx": 0.7,

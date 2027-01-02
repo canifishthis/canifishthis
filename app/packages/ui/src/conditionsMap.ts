@@ -30,7 +30,9 @@ interface GaugesNow {
 
 /** One gauge's row of the feed as `changeAhead` takes it, counted from `today`: the map's arrow and the gauge's own page (`useBig`) read the same. */
 export function rowAhead(row: NonNullable<Index>["stations"][string], today: Date): GaugeAhead {
-  const days = ROW_HORIZONS.slice(1), isos = days.map((d) => wallIso(shiftDay(today, d as number))), { change } = row;
+  const days = ROW_HORIZONS.slice(1), isos = days.map((d) => wallIso(shiftDay(today, d as number)));
+  // (T2213) the low-water forecast alone can't tell a rise (owner 2026-11-05: it is not drawn either), so it gives no arrow and no red line
+  const change = row.change?.lowWater ? undefined : row.change;
   // a day past the last one shown is one after it
   const dayOf = (iso: string): number => { const i = isos.indexOf(iso); return i >= 0 ? i + 1 : iso > isos.at(-1)! ? isos.length + 1 : 0; };
   return { now: reading(row, "discharge", 0), ahead: days.map((d) => reading(row, "discharge", d)), moves: days.map((d) => row.ahead?.[String(d)]?.move ?? null),

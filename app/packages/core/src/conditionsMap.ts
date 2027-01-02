@@ -11,7 +11,7 @@ import { distanceKm } from "./searchGeometry";
 import type { Units } from "./units";
 
 /** a big change as the map marks it; `percentile` null: how high it will be against past years is not known */
-export type MapChange = Omit<BigChange, "percentile"> & { readonly percentile: number | null };
+export type MapChange = Omit<BigChange, "percentile"> & { readonly percentile: number | null; /** (T2213) told by the warning below a dam, whose line says it */ readonly dam?: true };
 /** a gauge whose river changes a lot in the days ahead (`changeAhead`) */
 export interface RiverChange extends MapChange {
   readonly station: string;
@@ -37,7 +37,8 @@ export interface GaugeAhead {
  * The big change a gauge's arrow tells, or null. Ranked days go by `bigChange`. A GAUGE WITH NO READING TO TRUST (ice, or none since yesterday) keeps
  * its arrow: its forecast's ratio is of the forecast to itself, so it stands, and only how high the water will be may be unknown. Where the forecast's
  * largest move comes after the last day shown, a day shown is told by what the water does up to it; where it has come already, nothing is coming.
- * A warning below a dam is a rise, and it says no height: one is told only where the forecast itself rises to it.
+ * A warning below a dam is a rise, and it says no height: one is told only where the forecast itself rises to it. (T2213) ONE RULE FOR THE MAP AND THE PAGE: of a
+ * forecast's rise and a dam's warning the sooner is told, the warning where both name one day; a rise never hides the sooner warning, nor the other way round.
  */
 export function changeAhead(g: GaugeAhead): MapChange | null {
   const { now, ahead, warnedBy } = g, shown = (d: number | null | undefined): d is number => typeof d === "number" && d >= 1 && d <= ahead.length;
@@ -50,9 +51,9 @@ export function changeAhead(g: GaugeAhead): MapChange | null {
   } else if (change && shown(change.day) && (change.ratio >= CHANGE_POLICY.riseRatio || change.ratio <= CHANGE_POLICY.fallRatio)) {
     found = { dir: change.ratio > 1 ? "up" : "down", day: change.day, percentile: ahead[change.day - 1] ?? (far ? null : change.percentile) };
   }
-  if (found?.dir === "up" || !shown(warnedBy)) return found;
-  const high = most(warnedBy);
-  return { dir: "up", day: warnedBy, percentile: now !== null && high !== null && stepsOver(high, now) > 0 ? high : null };
+  if (!shown(warnedBy) || (found?.dir === "up" && found.day < warnedBy)) return found;
+  const high = found?.dir === "up" ? found.percentile : most(warnedBy);
+  return { dir: "up", day: warnedBy, percentile: found?.dir === "up" ? high : now !== null && high !== null && stepsOver(high, now) > 0 ? high : null, dam: true };
 }
 /** the furthest the flow goes the same way as `ratio` within the days whose moves are known, and its day; null where the first day's is not known */
 function reached(moves: readonly (number | null)[], ratio: number): { ratio: number; day: number } | null {

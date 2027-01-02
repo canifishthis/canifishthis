@@ -1,6 +1,6 @@
 /**
  * (T1194) A GAUGE'S OWN SCREEN, opened by a tap on a gauge dot of the Conditions map (or `?gauge=<station>`): the name, the
- * shared reading and chart (`GaugeReading`, the same piece the site's gauge page mounts), the waters this gauge serves
+ * shared cards (`GaugeBody`, the same piece the site's gauge page mounts), the waters this gauge serves
  * (each opens that water's Conditions view; Back returns here), and the sources at the foot, as every page has them.
  *
  * The app-only parts are here: Back, the waters it serves (the release, so it opens offline), the plain line for a gauge that
@@ -14,12 +14,11 @@ import type { ReleaseLoader } from "@app/data/release";
 import { useClarity, useGaugePage, useGaugeShare, useGaugeStand } from "@app/ui";
 import { Button } from "./Button";
 import { ErrorState } from "./ErrorState";
-import { linkTo } from "./openLink";
+import { OpenOnSite } from "./OpenOnSite";
 import { SharePortContext } from "./SharePortContext";
 import { WIDE_PANEL } from "./DonorPanel";
 import { Fold } from "./Fold";
-import { GaugeBody } from "./GaugeBody";
-import type { GaugeReadingSource } from "./GaugeReading";
+import { GaugeBody, type GaugeReadingSource } from "./GaugeBody";
 import { LoadingState } from "./LoadingState";
 import { Pressable } from "./Pressable";
 import { cardFace, SOFT_PAD } from "./Soft";
@@ -111,8 +110,7 @@ export function GaugeScreen({ station, source, loader, palette, theme, feed, onB
               <View style={{ alignSelf: "stretch" }}><Fold plain palette={palette} testID="gauge-sources-fold">{credit !== "" && <Text testID="forecast-disclaimer" style={{ ...TYPE.meta, color: palette.faint }}>{credit}</Text>}<SourceRow vm={conditionsSourcesOf()} palette={palette} testID="gauge-sources" /></Fold></View>
               {share && (
                 <View style={{ alignSelf: "stretch", gap: SPACE.s3 }}>
-                  <Button palette={palette} label={GAUGE_PAGE_WORDS.openOnSite} testID="gauge-open-site" style={{ alignSelf: "stretch" }}
-                          onPress={linkTo(gaugeUrl(station, facts.name))} />
+                  <OpenOnSite palette={palette} label={GAUGE_PAGE_WORDS.openOnSite} testID="gauge-open-site" url={gaugeUrl(station, facts.name)} />
                   <Button palette={palette} kind="ghost" label={share.label} onPress={share.press} busy={share.busy} testID="gauge-share" style={{ alignSelf: "stretch" }} />
                   {share.said && <Text testID="gauge-share-said" accessibilityLiveRegion="polite" style={{ ...TYPE.meta, color: palette.sub, textAlign: "center" }}>{share.said}</Text>}
                 </View>
