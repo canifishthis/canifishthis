@@ -57,7 +57,7 @@ export function usePress(live: Live, p: {
     const m = mapRef.current;
     if (!m) return null;
     return queryGauge((box, layer) => m.queryRenderedFeatures(box, { layers: [layer] })
-      .catch((e: unknown) => { report(e); return []; }) as Promise<readonly GaugeFeature[]>, x, y, [lon, lat]);
+      .catch((e: unknown) => { report(e); return []; }) as Promise<readonly GaugeFeature[]>, x, y, [lon, lat], !!signsNow.current);
   }, [report]);
   /**
    * (T1427) THE SPOT UNDER A TAP: the dot the map drew there (its face or its count / P, in the 44 px box), else the marks'

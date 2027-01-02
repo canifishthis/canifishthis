@@ -1,6 +1,6 @@
 /** (T2192) The signs of a big change as rivers, the card's line in whole sentences, and a temperature's label. */
 import { describe, expect, it } from "vitest";
-import { bigChangeLine, changesAfter, CONDITIONS_MAP_WORDS, onePerRiver, riverOfGauge, temperatureLabel, type RiverChange } from "./conditionsMap";
+import { bigChangeLine, changeAhead, changesAfter, CONDITIONS_MAP_WORDS, onePerRiver, riverOfGauge, signOrder, temperatureLabel, type GaugeAhead, type RiverChange } from "./conditionsMap";
 
 let n = 0;
 const at = (river: string, day: number, over: Partial<RiverChange> = {}): RiverChange => ({ station: `S${++n}`, river, day, dir: "up", percentile: 0.95, lat: 49, lon: -121, ...over });
@@ -10,6 +10,42 @@ const line = (...c: RiverChange[]) => bigChangeLine(c, name);
 it("the river's name from a gauge's", () => {
   expect(["Chilliwack River at Vedder Crossing", "Coquihalla River below Needle Creek", "Similkameen River near Princeton", "Ryder Creek", "Lillooet River", "Chilko Lake outlet near Redstone"].map(riverOfGauge))
     .toEqual(["Chilliwack", "Coquihalla", "Similkameen", "Ryder", "Lillooet", "Chilko Lake"]);
+});
+
+describe("what a gauge's arrow tells", () => {
+  const FLAT = [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5], gauge = (o: Partial<GaugeAhead>): GaugeAhead => ({ now: 0.5, ahead: FLAT, moves: FLAT.map(() => 1), change: null, warnedBy: null, ...o });
+  const rise = [0.5, 0.6, 0.97, 0.9, 0.8, 0.7, 0.6];
+  it("ranked days: the day of the highest", () => {
+    expect(changeAhead(gauge({ ahead: rise, change: { ratio: 3, day: 3, percentile: 0.97 } }))).toEqual({ dir: "up", day: 3, percentile: 0.97 });
+    expect(changeAhead(gauge({}))).toBeNull();
+  });
+  it("no reading to trust: the forecast's own rise or fall stands, its height known or not", () => {
+    expect(changeAhead(gauge({ now: null, ahead: FLAT.map(() => null), change: { ratio: 4, day: 2, percentile: null } }))).toEqual({ dir: "up", day: 2, percentile: null });
+    expect(changeAhead(gauge({ now: null, ahead: rise, change: { ratio: 0.4, day: 3, percentile: null } }))).toEqual({ dir: "down", day: 3, percentile: 0.97 });
+    expect(changeAhead(gauge({ now: null, change: { ratio: 1.4, day: 2, percentile: null } }))).toBeNull();
+    expect(changeAhead(gauge({ now: null, change: { ratio: 4, day: 8, percentile: 0.97 } }))).toBeNull();
+  });
+  it("the largest move after the last day shown: only what the water does by then counts", () => {
+    const late = { ratio: 3, day: 8, percentile: 0.97 }, ahead = [0.5, 0.5, 0.5, 0.5, 0.6, 0.7, 0.8];
+    expect(changeAhead(gauge({ ahead, moves: [1, 1, 1, 1, 1.1, 1.1, 1.1], change: late }))).toBeNull();
+    expect(changeAhead(gauge({ ahead, moves: [1, 1, 1, 1, 1.3, 1.3, 1.3], change: late }))).toMatchObject({ dir: "up", day: 7 });
+    expect(changeAhead(gauge({ ahead, moves: ahead.map(() => null), change: late }))).toMatchObject({ dir: "up", day: 7 });
+  });
+  it("a warning below a dam is a rise, by its day, over a fall too", () => {
+    expect(changeAhead(gauge({ warnedBy: 4, ahead: rise }))).toEqual({ dir: "up", day: 4, percentile: 0.97 });
+    expect(changeAhead(gauge({ now: null, ahead: FLAT.map(() => null), change: { ratio: 0.3, day: 2, percentile: 0.1 }, warnedBy: 3 }))).toEqual({ dir: "up", day: 3, percentile: null });
+  });
+});
+
+describe("the arrows' order", () => {
+  it("rises first, then the largest; one whose height is not known after those that are", () => {
+    const small = at("Elk", 2, { percentile: 0.8 }), big = at("Bull", 2, { percentile: 0.99 }), fall = at("Nass", 2, { dir: "down", percentile: 0.01 }), ice = at("Iskut", 2, { percentile: null });
+    expect(signOrder([fall, ice, small, big], []).all).toEqual([big, small, ice, fall]);
+  });
+  it("a river's far arrow is its largest in view, else its largest", () => {
+    const big = at("Fraser", 2, { percentile: 0.99 }), seen = at("Fraser", 3, { percentile: 0.8 }), other = at("Elk", 1);
+    expect([[...signOrder([big, seen, other], [seen]).first], [...signOrder([big, seen, other], []).first]]).toEqual([[seen, other], [big, other]]);
+  });
 });
 
 describe("one sign a river", () => {
@@ -58,9 +94,9 @@ it("a temperature: whole degrees, warm by the tenth the gauge's page shows", () 
 
 it("the words, whole", () => {
   const W = CONDITIONS_MAP_WORDS;
-  expect(Object.values(W).map((w) => (typeof w === "function" ? (w as (x: never) => string)("Mon" as never) : w))).toEqual([
+  expect(Object.values(W).flatMap((w): unknown[] => (typeof w === "object" ? Object.values(w) : [w])).map((w) => (typeof w === "function" ? (w as (x: never) => string)("Mon" as never) : w))).toEqual([
     "Day", "Low", "Normal", "High", "Clear", "Stained", "Dirty", "Not known", "No forecast", "Forecast", "Clarity forecast ends Mon", "Key", "Map key",
     "Flow, compared with past years on this date", "A big change is coming. The colour is the flow it will reach.",
     "Gauge on this river", "No gauge, estimated from other rivers", "No estimate", "How clear the water is: not known",
-    "Mon rivers rise a lot", "Mon rivers drop a lot", " on Mon", ", most Mon"]);
+    "many rivers rise a lot", "many rivers drop a lot", "Mon rivers rise a lot", "Mon rivers drop a lot", " on Mon", ", most Mon"]);
 });

@@ -44,6 +44,8 @@ describe("the days", () => {
   it("a day on which many rivers rise or drop a lot wears an arrow", () => {
     draw(col({ line: LINE }));
     expect([0, 2, 5].map((d) => screen.getByTestId(`conditions-day-${d}`).querySelectorAll("svg").length)).toEqual([0, 1, 1]);
+    // and says so to a reader who can't see it
+    expect([0, 2, 5].map((d) => /many rivers (rise|drop) a lot$/.exec(screen.getByTestId(`conditions-day-${d}`).getAttribute("aria-label")!)?.[1] ?? null)).toEqual([null, "rise", "drop"]);
   });
   it("no gauge data and a failed read are said, never as days", () => {
     draw(col({ row: { state: "ready", basin: { id: "C", name: "Cowichan" }, vm: forecastRowVM("Cowichan", null, 0, "discharge", bcToday()) } }));
@@ -74,6 +76,7 @@ describe("the key", () => {
     cleanup();
     draw(col({ clarity: { ends: "Mon" }, day: 6 }));
     expect(text("conditions-key")).toBe("LowNormalHighNo forecastClarity forecast ends MonKey");
+    expect(screen.getByTestId("conditions-key").getAttribute("aria-label")).toBe("Map key. Clarity forecast ends Mon");
   });
   it("opens the whole key in the card, and shuts it", () => {
     draw(col({ clarity: "shown" }));

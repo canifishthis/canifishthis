@@ -3,10 +3,10 @@
  * temperatures, the drops of stained and dirty water, which rivers have a gauge of their own, and the changes in view. One read of the release's
  * gauges and the live feed, so the arrows, the count and the rivers under them are always of one forecast (the reader's pick, as the feed gives it).
  *
- * The rules are core's (`bigChange`, `onePerRiver`, `bigChangeLine`, `clarityAlong`, `temperatureLabel`); the map draws what it is handed.
+ * The rules are core's (`changeAhead`, `signOrder`, `bigChangeLine`, `clarityAlong`, `temperatureLabel`); the map draws what it is handed.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BAND_SHORT_ORDER, bigChange, bigChangeLine, changesAfter, clarityAlong, clarityOn, dayChip, onePerRiver, riverOfGauge, ROW_HORIZONS, shiftDay, standing, temperatureLabel, wallIso,
+import { BAND_SHORT_ORDER, bigChangeLine, changeAhead, changesAfter, clarityAlong, clarityOn, dayChip, riverOfGauge, ROW_HORIZONS, shiftDay, signOrder, standing, temperatureLabel, wallIso,
          type ChangeLine, type ClarityPlaces, type RiverChange, type RiverClarity, type WarmLevel } from "@app/core";
 import { reading, type SectionId, type StationId, type TemperatureClasses, type WaterSource } from "@app/data";
 import { useAskAgain, useRetried } from "./askAgain";
@@ -27,15 +27,20 @@ interface GaugesNow {
   readonly flow: ReadonlySet<string>;
 }
 
-/** The feed's rows at the release's gauges: pure. */
-export function gaugesNow(points: readonly GaugePoint[], idx: Index): GaugesNow {
+/** The feed's rows at the release's gauges, `today` B.C.'s: pure. */
+export function gaugesNow(points: readonly GaugePoint[], idx: Index, today: Date): GaugesNow {
+  const days = ROW_HORIZONS.slice(1), isos = days.map((d) => wallIso(shiftDay(today, d as number)));
+  // a day past the last one shown is one after it
+  const dayOf = (iso: string): number => { const i = isos.indexOf(iso); return i >= 0 ? i + 1 : iso > isos.at(-1)! ? isos.length + 1 : 0; };
   const changes: RiverChange[] = [], temps: { lon: number; lat: number; c: number }[] = [], flow = new Set<string>();
   for (const p of points) {
     const row = idx?.stations[p.station], { station, lon, lat } = p;
     if (!row) continue;
-    const [now = null, ...ahead] = ROW_HORIZONS.map((d) => reading(row, "discharge", d));
+    const now = reading(row, "discharge", 0), { change } = row;
     if (now !== null) flow.add(station);
-    const big = bigChange(now, ahead, row.change?.ratio);
+    const big = changeAhead({ now, ahead: days.map((d) => reading(row, "discharge", d)), moves: days.map((d) => row.ahead?.[String(d)]?.move ?? null),
+                              change: change ? { ratio: change.ratio, day: dayOf(change.day), percentile: change.percentile ?? null } : null,
+                              warnedBy: row.warning ? dayOf(row.warning.by) : null });
     if (big) changes.push({ ...big, station, river: riverOfGauge(p.name), lon, lat });
     if (typeof row.temperatureC === "number") temps.push({ lon, lat, c: row.temperatureC });
   }
@@ -69,7 +74,8 @@ export interface ConditionsMapVM {
 
 /** what the map's line says of a river's own gauge and of its clarity (@app/map `KNOWN`) */
 const OWN_GAUGE = 1, UNCLEAR = 2;
-const bandOf = (percentile: number): number => BAND_SHORT_ORDER.indexOf(standing(percentile) as (typeof BAND_SHORT_ORDER)[number]);
+/** its colour on the scale; -1: not known */
+const bandOf = (percentile: number | null): number => percentile === null ? -1 : BAND_SHORT_ORDER.indexOf(standing(percentile) as (typeof BAND_SHORT_ORDER)[number]);
 
 export function useConditionsMap(i: {
   source: WaterSource; feed: PanelFeed | undefined;
@@ -89,11 +95,15 @@ export function useConditionsMap(i: {
   const live = paired && on && feed !== undefined;
   const ask = useAskAgain(), came = useFeedVersion("gauges"), tick = usePoll(FEED_POLL_MS, live), of = `conditions-map:${sourceKey(source)}`;
   const got = useAsync(async () => {
-    const [points, idx, rivers] = await Promise.all([source.gaugePoints(), feed!.index(), source.temperatureClasses()]);
-    return { now: gaugesNow(points, idx), rivers };
+    const [points, idx] = await Promise.all([source.gaugePoints(), feed!.index()]);
+    return gaugesNow(points, idx, today);
   }, `${of}:${tick}:${epoch}:${came}:${todayIso}#${ask.n}`, live, of);
   useRetried(ask, got.state, of);
-  const now = paired && got.state === "ready" ? got.value.now : null, rivers: TemperatureClasses | null = paired && got.state === "ready" ? got.value.rivers : null;
+  // which river each gauge stands on: a read of its own, so the arrows never wait for it nor fall with it
+  const askRivers = useAskAgain(), ofRivers = `conditions-rivers:${sourceKey(source)}`;
+  const riversGot = useAsync(() => source.temperatureClasses(), `${ofRivers}#${askRivers.n}`, live, ofRivers);
+  useRetried(askRivers, riversGot.state, ofRivers);
+  const now = paired && got.state === "ready" ? got.value : null, rivers: TemperatureClasses | null = paired && riversGot.state === "ready" ? riversGot.value : null;
 
   // the clarity file and where its stretches are; a feed that offers none answers null, and then nothing is said of it
   const handles = source.handles ?? "", clear = `clarity:${handles}`;
@@ -103,35 +113,37 @@ export function useConditionsMap(i: {
   }, `${clear}:${tick}:${epoch}#${came}`, live && !!feed?.clarity && handles !== "", clear);
   const clarity = paired && clarityGot.state === "ready" ? clarityGot.value : null;
   const file = clarity?.file ?? null;
-  const iso = wallIso(shiftDay(today, day)), covered = file !== null && file.days.includes(iso);
+  const iso = wallIso(shiftDay(today, day));
+  // a day's clarity is told only whole, by its drops and its dashes: with no places for the drops dirty water would stand there like clear water
+  const steps = useMemo(() => (clarity?.places ? clarityAlong(clarity.file, clarity.places, iso) : null), [clarity, iso]);
+  const covered = steps !== null, told = covered && !only;
 
   const known = useMemo((): KnownVM | null => {
     if (!rivers || !now) return null;
     const own = rivers.classes.map((c) => c.some((s) => now.flow.has(s)));
-    return { of: { rivers, now, file }, key: covered ? iso : "", at: (section) => {
+    return { of: { rivers, now, file }, key: told ? iso : "", at: (section) => {
       const k = rivers.classOf(section);
-      return (k !== null && own[k] ? OWN_GAUGE : 0) + (covered && clarityOn(file!, section, iso) === null ? UNCLEAR : 0);
+      return (k !== null && own[k] ? OWN_GAUGE : 0) + (told && clarityOn(file!, section, iso) === null ? UNCLEAR : 0);
     } };
-  }, [rivers, now, file, covered, iso]);
+  }, [rivers, now, file, told, iso]);
 
   const ahead = useMemo(() => (now ? changesAfter(now.changes, day) : []), [now, day]);
+  const [inView, setInView] = useState<readonly RiverChange[]>([]);
   const signs = useMemo(() => {
     if (!now) return null;
-    const first = new Set(onePerRiver(ahead));
-    return { only, at: ahead.map((c): SignVM => ({ lon: c.lon, lat: c.lat, station: c.station, dir: c.dir, band: bandOf(c.percentile), river: c.river, day: dayChip(today, c.day), first: first.has(c) })) };
-  }, [now, ahead, only, today]);
-  const temps = useMemo(() => (i.temperature && now ? now.temps.map((t) => ({ ...t, ...temperatureLabel(t.c, units) })) : null), [i.temperature, now, units]);
+    const { all, first } = signOrder(ahead, inView.filter((c) => ahead.includes(c)));
+    return { only, at: all.map((c): SignVM => ({ lon: c.lon, lat: c.lat, station: c.station, dir: c.dir, band: bandOf(c.percentile), river: c.river, day: dayChip(today, c.day), first: first.has(c) })) };
+  }, [now, ahead, inView, only, today]);
+  // what was measured is of now: no day ahead has a water temperature
+  const temps = useMemo(() => (i.temperature && now && day === 0 ? now.temps.map((t) => ({ ...t, ...temperatureLabel(t.c, units) })) : null), [i.temperature, now, day, units]);
   // with only some rivers in colour no drop stands: one over a grey river would say more than the river does
-  const drops = useMemo(() => {
-    const steps = !only && clarity?.places ? clarityAlong(clarity.file, clarity.places, iso) : null;
-    return steps && clarity?.places ? { lon: clarity.places.lon, lat: clarity.places.lat, stretch: clarity.places.stretch, z: clarity.places.z, steps } : null;
-  }, [clarity, iso, only]);
+  const drops = useMemo(() => (steps && !only && clarity?.places
+    ? { lon: clarity.places.lon, lat: clarity.places.lat, stretch: clarity.places.stretch, z: clarity.places.z, steps } : null), [clarity, steps, only]);
   const marks = useMemo((): ConditionsMarksVM | null => (signs || temps || drops ? { signs, temps, drops } : null), [signs, temps, drops]);
 
   // which of them are in the part of the map the reader sees, asked when it rests and when what covers it changes
   const at = useRef<MapView>(i.initial), seen = useRef({ ahead, cover });
   seen.current = { ahead, cover };
-  const [inView, setInView] = useState<readonly RiverChange[]>([]);
   const look = useCallback(() => {
     const { ahead: all, cover: c } = seen.current, whole = at.current.bounds ?? startBounds(at.current, c), b = whole && uncovered(whole, c);
     const next = b ? all.filter((m) => m.lon >= b[0] && m.lon <= b[2] && m.lat >= b[1] && m.lat <= b[3]) : [];
@@ -147,7 +159,7 @@ export function useConditionsMap(i: {
   const onlyGauges = useMemo(() => (only ? new Set(ahead.map((c) => c.station)) : null), [only, ahead]);
   const onlySections = useMemo(() => (onlyGauges && rivers ? [...new Set([...onlyGauges].flatMap((s) => rivers.sectionsOf(s as StationId)))] as unknown as SectionId[] : null), [onlyGauges, rivers]);
   const lastDay = file?.days.at(-1);
-  const ends = lastDay === undefined || covered ? null : ROW_HORIZONS.find((d) => wallIso(shiftDay(today, d as number)) === lastDay) ?? null;
-  const clarityNow = useMemo((): ConditionsMapVM["clarity"] => (covered ? "shown" : ends !== null ? { ends: dayChip(today, ends as number) } : "none"), [covered, ends, today]);
+  const ends = lastDay === undefined || covered || !clarity?.places ? null : ROW_HORIZONS.find((d) => wallIso(shiftDay(today, d as number)) === lastDay) ?? null;
+  const clarityNow = useMemo((): ConditionsMapVM["clarity"] => (told ? "shown" : covered ? "none" : ends !== null ? { ends: dayChip(today, ends as number) } : "none"), [told, covered, ends, today]);
   return { known, marks, line, only, setOnly, onlyGauges, onlySections, clarity: clarityNow, note };
 }

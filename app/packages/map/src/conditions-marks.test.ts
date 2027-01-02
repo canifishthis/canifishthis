@@ -64,7 +64,7 @@ describe("(T2192) the images", () => {
     for (const theme of THEMES) {
       const have = made(theme);
       const named = [
-        ...signs([0, 1, 2, 3, 4].flatMap((band) => (["up", "down"] as const).map((dir) => sign({ band, dir }))), false, theme).flatMap((f) => [f.properties.near, f.properties.far]),
+        ...signs([-1, 0, 1, 2, 3, 4].flatMap((band) => (["up", "down"] as const).map((dir) => sign({ band, dir }))), false, theme).flatMap((f) => [f.properties.near, f.properties.far]),
         ...(warmthData(["7°", "18°", "-1°", "104°"].flatMap((text) => ([0, 1, 2] as const).map((warm) => ({ lon: 0, lat: 0, c: 1, text, warm }))), theme).features as F[]).map((f) => f.properties.icon),
         ...(dropData({ lon: [0, 0, 0], lat: [0, 0, 0], stretch: [0, 0, 0], z: null, steps: Uint8Array.of(1, 2, 3) }, theme).features as F[]).map((f) => f.properties.icon)];
       expect(named.filter((id) => !have.has(id as string))).toEqual([]);

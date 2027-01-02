@@ -17,8 +17,8 @@ function offFinfish(m: Parameters<typeof finfishOver>[0], values: ChannelValues 
 }
 
 /**
- * (T2192, jasij 2027-01-02) HOW CLEAR THIS RIVER IS, NOBODY KNOWS: short dashes in the river's own colour over the same line drawn faint. A river
- * with no dash and no drop is clear by the estimate; without this the two would look alike. A runtime layer outside the catalogue
+ * (T2192, jasij 2027-01-02) HOW CLEAR THIS RIVER IS, NOBODY KNOWS: short dashes in the river's own colour over the same line drawn faint. Clear
+ * water wears an empty drop, but a drop needs room: without this a river whose drop found none would look like one nobody knows. A runtime layer outside the catalogue
  * (`line-dasharray` cannot vary per feature), painted with the stream's own mode: the `standing` mode reads the label (`kn`), every other hides it.
  */
 export const UNCLEAR_LAYER = "stream-unclear";

@@ -28,7 +28,7 @@ export interface Kind<M> {
   readonly sources: readonly { readonly id: string; readonly data: (marks: M | null | undefined, theme: string) => unknown; readonly options?: object }[];
   readonly layers: (theme: string) => readonly unknown[];
   readonly ids: readonly string[];
-  /** a layer of the map's own that they go under; absent, or not drawn now: under the reader's own marks alone */
+  /** a layer that they go under; absent, or not drawn now: under the reader's own marks alone */
   readonly before?: string;
 }
 const STOCKED: Kind<NonNullable<MapProps["stocked"]>> = {

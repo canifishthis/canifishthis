@@ -67,7 +67,7 @@ function Days({ col, palette }: { col: MapColouring; palette: Palette }) {
       {ROW_HORIZONS.map((d, i) => {
         const on = d === col.dayAhead, chip = dayChip(today, d), signs = [...(line?.up.has(d) ? ["moveUp" as const] : []), ...(line?.down.has(d) ? ["moveDown" as const] : [])];
         return (
-          <Pressable key={d} testID={`conditions-day-${d}`} accessibilityRole="radio" accessibilityLabel={tiles.find((t) => t.day === d)?.label ?? horizonChipLabel(d, on, today)} aria-checked={on}
+          <Pressable key={d} testID={`conditions-day-${d}`} accessibilityRole="radio" accessibilityLabel={[tiles.find((t) => t.day === d)?.label ?? horizonChipLabel(d, on, today), line?.up.has(d) && W.daySaid.up, line?.down.has(d) && W.daySaid.down].filter(Boolean).join(", ")} aria-checked={on}
                      onPress={() => col.pickDay(d)} {...hitProps({ w: 36, h: MIN_HIT })}
                      style={{ flexGrow: 1, flexShrink: 1, flexBasis: "auto", minHeight: MIN_HIT, alignItems: "center", justifyContent: "center", borderLeftWidth: i ? 1 : 0, borderLeftColor: palette.line2,
                               borderTopWidth: 3, borderTopColor: on ? palette.accent : "transparent", backgroundColor: on ? palette.card : palette.wash }}>
@@ -85,7 +85,7 @@ function KeyRow({ col, palette, theme, small, open, toggle }: { col: MapColourin
   const { clarity } = col.over, ends = typeof clarity === "object" ? clarity.ends : null;
   const word = { ...TYPE.meta, color: palette.sub } as const;
   return (
-    <Pressable testID="conditions-key" accessibilityRole="button" aria-expanded={open} accessibilityLabel={W.keySaid} onPress={toggle} {...hitProps({ w: 200, h: MIN_HIT })}
+    <Pressable testID="conditions-key" accessibilityRole="button" aria-expanded={open} accessibilityLabel={ends === null ? W.keySaid : `${W.keySaid}. ${W.clarityEnds(ends)}`} onPress={toggle} {...hitProps({ w: 200, h: MIN_HIT })}
                style={{ rowGap: SPACE.s2, paddingVertical: SPACE.s2 }}>
       <View>
         <View style={{ flexDirection: "row", height: 9 }}>

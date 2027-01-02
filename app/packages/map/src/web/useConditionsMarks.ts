@@ -8,7 +8,7 @@ import type { WebMapRefs } from "./refs";
 import { useMarks, type Kind } from "./useStockedMarks";
 
 const SIGNS: Kind<MapSigns> = { images: signImages, sources: [{ id: SIGN_SOURCE, data: signData }], layers: signLayers, ids: [SIGN_NAME, SIGN_NEAR, SIGN_FAR] };
-const WARMTHS: Kind<readonly MapTemperature[]> = { images: warmthImages, sources: [{ id: WARMTH_SOURCE, data: warmthData }], layers: warmthLayers, ids: [WARMTH] };
+const WARMTHS: Kind<readonly MapTemperature[]> = { images: warmthImages, sources: [{ id: WARMTH_SOURCE, data: warmthData }], layers: warmthLayers, ids: [WARMTH], before: SIGN_NAME };   // under the arrows, whichever came first: the top one takes the room
 const DROPS: Kind<MapDrops> = { images: dropImages, sources: [{ id: DROP_SOURCE, data: dropData }], layers: dropLayers, ids: [DROP], before: DROP_BEFORE };
 
 export function useConditionsMarks(refs: WebMapRefs, c: MapProps["conditions"], theme: string) {

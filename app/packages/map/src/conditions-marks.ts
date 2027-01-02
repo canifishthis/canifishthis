@@ -171,11 +171,12 @@ const dropShape = (full: number) => shape(`drop-${full}`, 18, () => (x, y) => {
   return edge <= 0.95 ? 1 : inside ? (y >= full ? 2 : 0) : edge <= 2 ? 0 : CLEAR;
 }, 22);
 
-const BANDS = ["f1", "f2", "f4", "f5", "f7"] as const;
+/** the flow it will reach, as the rivers' own colours; -1: not known, the grey of words */
+const BANDS = [[-1, "color.ui.sub"], ...["f1", "f2", "f4", "f5", "f7"].map((f, i) => [i, `color.flow.${f}`] as const)] as const;
 export function signImages(theme: string): readonly GroupedImage[] {
   const paper = at(theme, "color.outside");
-  return BANDS.flatMap((f, band) => (["up", "down"] as const).flatMap((dir) => [true, false].map((far) =>
-    ({ id: signName(theme, band, dir, far), boxed: true, ...paint(signShape(dir, far), [paper, at(theme, `color.flow.${f}`)]) }))));
+  return BANDS.flatMap(([band, token]) => (["up", "down"] as const).flatMap((dir) => [true, false].map((far) =>
+    ({ id: signName(theme, band, dir, far), boxed: true, ...paint(signShape(dir, far), [paper, at(theme, token)]) }))));
 }
 export function warmthImages(theme: string): readonly GroupedImage[] {
   return WARM.flatMap((warm) => LETTERS.map((n) => {

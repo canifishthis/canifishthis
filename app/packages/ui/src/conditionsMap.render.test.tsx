@@ -16,15 +16,15 @@ const POINTS = [
 ];
 const ahead = (peak: number, day: number) => Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((d) => [d, { discharge: d === day ? peak : 0.5 }]));
 const row = (o: object) => ({ percentile: 0.5, discharge: 0.5, parameter: "discharge", observedAt: new Date().toISOString(), ahead: ahead(0.5, 1), ...o });
+const day = (d: number) => wallIso(shiftDay(bcToday(), d));
 const IDX = { stations: {
-  UP: row({ ahead: ahead(0.97, 3), change: { ratio: 3 }, temperatureC: 18.4 }), UP2: row({ ahead: ahead(0.9, 2), change: { ratio: 2.5 } }),
+  UP: row({ ahead: ahead(0.97, 3), change: { ratio: 3, day: day(3) }, temperatureC: 18.4 }), UP2: row({ ahead: ahead(0.9, 2), change: { ratio: 2.5, day: day(2) } }),
   CALM: row({ temperatureC: 6.6 }), LEVEL: { percentile: 0.5, level: 0.5, parameter: "level", observedAt: new Date().toISOString() } } } as never;
 const g = (station: string) => ({ station: station as StationId, areaKm2: 100 });
 const RIVERS = buildTemperatureClasses("r", [{ sid: 1, areaKm2: 100, own: [g("UP")] }, { sid: 2, areaKm2: 100, own: [g("CALM")] }, { sid: 3, areaKm2: 100, own: [g("LEVEL")] }],
   new Map(POINTS.map((p) => [p.station as StationId, { lat: p.lat, lon: p.lon }])));
 const source = { handles: "h1", gaugePoints: async () => POINTS, temperatureClasses: async () => RIVERS } as unknown as WaterSource;
 
-const day = (d: number) => wallIso(shiftDay(bcToday(), d));
 const CLARITY: RiverClarity = { section_handles: "h1", madeAt: new Date().toISOString(), days: [day(0), day(1)], sids: Uint32Array.of(1), steps: [Uint8Array.of(2), Uint8Array.of(3)], sure: Uint8Array.of(1),
                                 stretches: { set: "s", steps: [Uint8Array.of(2), Uint8Array.of(3)] } } as never;
 const PLACES: ClarityPlaces = { set: "s", stretches: 1, stretch: Uint32Array.of(0), lat: Float64Array.of(49.1), lon: Float64Array.of(-121.8), z: [6] };
@@ -38,13 +38,35 @@ const hook = (given: Given = {}) => renderHook((p: Given) => useConditionsMap({ 
 
 describe("(T2192) gaugesNow", () => {
   it("the changes with their river's name, the temperatures, and the gauges with a flow", () => {
-    const now = gaugesNow(POINTS, IDX);
+    const now = gaugesNow(POINTS, IDX, bcToday());
     expect(now.changes.map((c) => [c.station, c.river, c.dir, c.day])).toEqual([["UP", "Chilliwack", "up", 3], ["UP2", "Chilliwack", "up", 2]]);
     expect([now.temps.map((t) => t.c), [...now.flow]]).toEqual([[18.4, 6.6], ["UP", "UP2", "CALM"]]);
   });
 });
 
 describe("(T2192) useConditionsMap", () => {
+  it("a gauge in ice, or silent since yesterday, keeps its arrow, with the colour unknown", async () => {
+    const ice = { stations: { UP: { percentile: null, parameter: "discharge", observedAt: new Date().toISOString(), change: { ratio: 4, day: day(2) } } } } as never;
+    const { result } = hook({ feed: { index: async () => ice } as unknown as PanelFeed });
+    await waitFor(() => expect(result.current.line).not.toBeNull());
+    expect([result.current.marks!.signs!.at.map((s) => [s.station, s.dir, s.band, s.day]), result.current.line!.text]).toEqual([[["UP", "up", -1, dayChip(bcToday(), 2)]], `1 river rises a lot on ${dayChip(bcToday(), 2)}`]);
+  });
+  it("a river's arrow for the far map is one in view, as the card counts it", async () => {
+    const { result } = hook({ initial: { lat: 49.1, lon: -121.7, bounds: [-121.8, 49, -121.6, 49.2] } });
+    await waitFor(() => expect(result.current.line).not.toBeNull());
+    expect([result.current.marks!.signs!.at.filter((s) => s.first).map((s) => s.station), result.current.line!.text]).toEqual([["UP2"], `1 river rises a lot on ${dayChip(bcToday(), 2)}`]);
+  });
+  it("the arrows do not wait for the rivers' own file, nor fall with it", async () => {
+    const { result } = hook({ source: { ...source, temperatureClasses: async () => { throw new Error("gone"); } } as unknown as WaterSource });
+    await waitFor(() => expect(result.current.line).not.toBeNull());
+    expect([result.current.marks!.signs!.at.length, result.current.known]).toEqual([2, null]);
+  });
+  it("with no places for the drops nothing is said of clarity: dirty water would look clear", async () => {
+    const { result } = hook({ feed: { ...withClarity, clarityPlaces: async () => null } as unknown as PanelFeed });
+    await waitFor(() => expect(result.current.known).not.toBeNull());
+    await act(async () => { await Promise.resolve(); });
+    expect([result.current.clarity, result.current.marks!.drops, result.current.known!.at(2)]).toEqual(["none", null, 1]);
+  });
   it("an arrow at each gauge, one of them the river's, and one river in the count", async () => {
     const { result } = hook();
     await waitFor(() => expect(result.current.marks).not.toBeNull());
@@ -70,9 +92,11 @@ describe("(T2192) useConditionsMap", () => {
     await waitFor(() => expect([result.current.only, result.current.onlyGauges, result.current.line]).toEqual([false, null, null]));
   });
   it("the temperatures only while Layers asks for them, in the reader's words", async () => {
-    const { result } = hook({ temperature: true });
+    const { result, rerender } = hook({ temperature: true });
     await waitFor(() => expect(result.current.marks?.temps).toBeTruthy());
     expect(result.current.marks!.temps!.map((t) => [t.text, t.warm])).toEqual([["18°", 1], ["7°", 0]]);
+    rerender({ temperature: true, day: 2 });   // measured now: no day ahead has one
+    expect(result.current.marks!.temps).toBeNull();
   });
   it("the drops and the dash of the day shown; past the file's last day it says when the clarity ends, and the map none of it", async () => {
     const { result, rerender } = hook({ feed: withClarity });
@@ -85,7 +109,7 @@ describe("(T2192) useConditionsMap", () => {
     const { result } = hook({ feed: withClarity });
     await waitFor(() => expect(result.current.marks?.drops).toBeTruthy());
     act(() => result.current.setOnly(true));
-    expect(result.current.marks!.drops).toBeNull();
+    expect([result.current.marks!.drops, result.current.clarity, result.current.known!.at(2)]).toEqual([null, "none", 1]);
   });
   it("not a proven pair, or another tab in front: nothing", async () => {
     for (const given of [{ paired: false }, { on: false }]) {
