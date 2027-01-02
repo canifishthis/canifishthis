@@ -1,6 +1,6 @@
 import { runsTable } from "./infoRuns";
 import { describe, expect, it } from "vitest";
-import { checkRunTiming, countHeight, inWaterOn, MONTH_PENTADS, parseRunTimingIndex, pentadDay, pentadLabel, pentadOf,
+import { checkRunTiming, countHeight, inWaterOn, MONTH_PENTADS, noRunWords, parseRunTimingIndex, pentadDay, pentadLabel, pentadOf,
          restoreRunSpecies, runCounts, runDates, sliderKey, runSheet, runSpecies, RunTimingFacts, saveRunSpecies, slotFor, slotsFor,
          RUN_WORDS, seasonPeak, speciesList, type PaintDoc, type RunsDoc } from "./runTiming";
 
@@ -228,6 +228,14 @@ describe("run timing", () => {
     const sp = runSpecies(facts);
     expect(runSheet(facts, 10, sp.filter((s) => ["Chinook", "Chum"].includes(s.name)), 37, 2026).noneOfSpecies)
       .toBe("No chinook and chum run is recorded on this water. No record does not mean no fish.");
+  });
+
+  it("(T2212) denies every salmon only where no section of the water has a run", () => {
+    const steelhead = runSpecies(facts).slice(0, 1), none = 999;   // a section the file does not list; 15 has runs
+    const vm = runSheet(facts, none, steelhead, 37, 2026);
+    expect(vm.rows).toEqual([]);
+    expect(noRunWords(facts, [none, 998], vm)).toBe("No salmon or steelhead run is recorded on this water. No record does not mean no fish.");
+    expect(noRunWords(facts, [none, 15], vm)).toBe("No steelhead run is recorded on this water. No record does not mean no fish.");
   });
 });
 
