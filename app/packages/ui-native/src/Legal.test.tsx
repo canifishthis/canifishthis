@@ -89,6 +89,6 @@ describe("Sources and licences (T235)", () => {
       + "Contains information licensed under the Open Government Licence – Canada.");
     // (T2190) our own forecast and clarity: one row, its first licence and six more, each with its words
     expect(screen.getAllByTestId("licence-also-own_models")).toHaveLength(6);
-    expect(screen.getAllByTestId(/^licence-also-/)).toHaveLength(9);
+    expect(screen.getAllByTestId(/^licence-also-/)).toHaveLength(10);   // (T2192) and one under the gauges' row
   });
 });
