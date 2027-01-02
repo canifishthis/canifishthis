@@ -21,11 +21,12 @@ const SLACK = 1;
  * left at its foot could stand at the top for those 3 s. `going` false, or a page that moved with nothing grown: the reader has the scroll. Returns how to stop.
  */
 export function goToPlace(y: number, o: { read: () => { contentH: number; viewH: number; scrollY: number }; go: (y: number) => void;
-                                          going: () => boolean; done: () => void }): () => void {
+                                          going: () => boolean; done: () => void; /** false while there is nothing to scroll yet: the 3 s start after it */ ready?: () => boolean }): () => void {
   let tries = 0, stood: { y: number; h: number } | null = null;
   const timer = setInterval(() => {
     const end = () => { clearInterval(timer); o.done(); };
     if (!o.going()) { clearInterval(timer); return; }
+    if (o.ready && !o.ready()) return;
     const { contentH, viewH, scrollY } = o.read(), want = Math.min(y, Math.max(0, contentH - viewH));
     const there = Math.abs(scrollY - want) <= SLACK;
     if (there && want >= y - SLACK) { end(); return; }

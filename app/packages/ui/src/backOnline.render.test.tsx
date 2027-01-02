@@ -15,11 +15,12 @@ afterEach(() => { cleanup(); vi.useRealTimers(); });
 const tick = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 
 function phone() {
-  const s = { online: true, works: true, flow: 10, asked: 0 }, subs = new Set<(on: boolean) => void>();
+  const s = { online: true, works: true, hangs: false, flow: 10, asked: 0 }, subs = new Set<(on: boolean) => void>();
   const net: OnlineLike = { online: () => s.online, subscribe: (f) => { subs.add(f); return () => { subs.delete(f); }; } };
   const week = { file: null as unknown };
   const at = () => new Date(Date.now()).toISOString();
-  const feed = httpFeed("http://x/g", (async (u: string) => {
+  const feed = httpFeed("http://x/g", (async (u: string, o?: { signal?: AbortSignal }) => {
+    if (s.hangs) return new Promise((_, no) => { o?.signal?.addEventListener("abort", () => { no(Object.assign(new Error("Aborted"), { name: "AbortError" })); }); });
     if (!s.works) throw new TypeError("Network request failed");
     if (!u.endsWith("index.json")) s.asked += 1;
     return { ok: true, status: 200, headers: new Headers(), json: async () => (u.endsWith("index.json")
@@ -66,6 +67,17 @@ it("a line that carries nothing yet: asked again a little later", async () => {
   expect(flow()).toBe("10");
   p.s.works = true;
   await tick(40_000);
+  expect(flow()).toBe("20");
+});
+
+it("a line that hangs after it says connected: asked again once the hung request has given up", async () => {
+  const p = await away();
+  p.s.hangs = true;
+  await p.signal(true);
+  await tick(95_000);
+  p.s.hangs = false;
+  expect(flow()).toBe("10");
+  await tick(30_000);
   expect(flow()).toBe("20");
 });
 

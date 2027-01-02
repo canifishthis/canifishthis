@@ -291,7 +291,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
     return (
       <>
       {frame(page.header.name, (
-      // another water is another page: one gone back to is ready at once, and stood where the water left was scrolled (its top)
+      // another water is another page: its place is gone back to once per page made, so the scroller of the water left is never its own
       <RegsScreen key={regsScrollItem(regsScrollKey(item, part, section))} page={page} palette={palette} images={fishImages} onDate={() => setDayOpen(true)} layout={layout} sun={sun} daylight={daylight} sources={sources} troutSources={trout}
                   start={start} onStarted={onStarted} scrollKey={regsScrollKey(item, part, section)}
                   // (T1049 cold start) the salmon card above the sections still on its way: a start link waits for it to land

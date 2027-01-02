@@ -596,6 +596,7 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     Back on Conditions: scroll down, open a gauge's page or another gauge's reading, then Back: the page is where it was. Open a third water: it starts at its top. Scroll at once after Back: the page follows the finger and does not jump.
     Search: open it and type "lake" while the keyboard comes up, then scroll to the end: the last row stops just above the keyboard, never an empty list. Close the keyboard: the last row stops at the foot of the sheet. Again after a second opening.
     Saved reading: on a river's Conditions go to airplane mode, close and start the app, and open the river: "Reading saved on this device" shows. Airplane mode off: the line goes within about 10 seconds with no touch.
+    A wide browser window, a river's Conditions beside the map: scroll down, step to the next part and back: the page stays where it stands.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

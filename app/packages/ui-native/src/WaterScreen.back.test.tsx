@@ -1,16 +1,17 @@
 /**
- * GOING BACK TO A WATER LANDS WHERE THE READER LEFT IT. A water gone back to is held, so its Rules page is ready in the first render: drawn into the same
- * scroller as the water left, it stood at that one's top (the iPhone, from the nearby waters). Its Conditions is made anew after a gauge's own page.
+ * GOING BACK TO A WATER LANDS WHERE THE READER LEFT IT: its Rules from another water, its Conditions after a gauge's own page. jsdom lays nothing out, so
+ * how a page that grows is followed (where the iPhone stood at the top) is `goToPlace`'s own test below; the Rules test alone passes without it.
  */
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { makeFixtureSource } from "@app/data/fixture";
 import type { ItemId } from "@app/data";
 import { openRegsFixture } from "@app/data/release/node";
 import { LIGHT } from "./theme";
 import { WaterScreen } from "./WaterScreen";
 import { WaterConditions } from "./WaterViews";
-import { forgetRegsScroll, goToPlace } from "./regs/scrollMemory";
+import { useRememberedScroll } from "./rememberedScroll";
+import { forgetRegsScroll, goToPlace, recallRegsScroll, rememberRegsScroll } from "./regs/scrollMemory";
 
 const A = "gnis:8634" as ItemId, B = "gnis:3062" as ItemId, LOADED = { timeout: 20_000 } as const;
 /** the fixture holds one water; the regs release beside it holds both */
@@ -56,8 +57,34 @@ it("Conditions: made anew, it goes back to where the reader was; another water s
   one.r.unmount();
   const other = await open(B), top = other.el().scrollTop;
   other.r.unmount();
-  expect([top, (await open(A)).el().scrollTop]).toEqual([0, 700]);
+  const again = await open(A);
+  // the test's own 700 (not a release's number)
+  expect([top, again.el().scrollTop]).toEqual([0, 700]);
 }, 60_000);
+
+it("Conditions: its place is gone to once: a step to another part and back leaves the page where it stands, and a slow first answer does not lose it", () => {
+  vi.useFakeTimers();
+  try {
+    rememberRegsScroll("part 0", 700);
+    const went: number[] = [], box = { scrollTo: ({ y }: { y: number }) => { went.push(y); } };
+    const h = renderHook(({ k }) => useRememberedScroll(k), { initialProps: { k: "part 0" } });
+    vi.advanceTimersByTime(10_000);   // nothing drawn yet
+    const before = went.length;
+    h.result.current.el.current = box as never;
+    h.result.current.onLayout({ nativeEvent: { layout: { height: 500 } } } as never);
+    h.result.current.onContentSizeChange(0, 2_000);
+    vi.advanceTimersByTime(100);
+    h.result.current.track(700);
+    vi.advanceTimersByTime(200);
+    h.result.current.track(0);
+    h.rerender({ k: "part 1" });
+    h.result.current.track(5);
+    h.rerender({ k: "part 0" });
+    vi.advanceTimersByTime(5_000);
+    // the test's own 700 (not a release's number)
+    expect([before, went, recallRegsScroll("part 1")]).toEqual([0, [700], { y: 5 }]);
+  } finally { vi.useRealTimers(); }
+});
 
 it("a page that grows is followed from the first frame, a part of a point short is there, and a reader who moves it keeps it", () => {
   vi.useFakeTimers();
@@ -73,6 +100,7 @@ it("a page that grows is followed from the first frame, a part of a point short 
       stop();
       return { went, early, done, at: now.scrollY };
     };
+    // heights and places of this test alone
     expect([run([700, 700, 1000, 2000, 2000]), run([1399.6, 1399.6]), run([800, 800], 50), run([800, 800])]).toEqual([
       { went: [200, 500, 900], early: 1, done: 1, at: 900 },
       { went: [899.5999999999999], early: 1, done: 1, at: 899.5999999999999 },
