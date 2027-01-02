@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { LayoutStyles, mergeLayouts, parse } from "./layouts";
 import { ICON_LINKS } from "../web-icons.mjs";
-import { afterPaint, appDocument, asLink, CSS_AGAIN, HANDOFF, linkHeader, mergeThemes, shortHash, ThemeVars } from "./prerender";
+import { afterPaint, appDocument, asLink, CSS_AGAIN, HANDOFF, linkHeader, linkNearby, mergeThemes, shortHash, ThemeVars } from "./prerender";
 import { BARE_APP } from "./build";
 
 /** test colours made at run time: the colour gate (check-colours.mjs) keeps literals in the palette */
@@ -104,5 +104,15 @@ describe("the header's controls and the document", () => {
     expect(() => at("7")).toThrow("seo: water gnis:1 names no bundle region (7)");
     expect(() => at("7A")).toThrow("seo: water gnis:1 names no bundle region (7A)");
     expect(() => at("")).toThrow("seo: water gnis:1 names no bundle region ()");
+  });
+});
+
+describe("(T1152) the box of nearby waters in the page Google reads", () => {
+  it("each water is a link to its own page, in every layout; one with no page stays words", () => {
+    const row = (id: string, name: string) => `<div role="link" data-testid="nearby-${id}"><div>${name}</div></div>`;
+    const box = `<div data-testid="nearby-waters">${row("gnis:1", "Pitt River")}${row("wbk:-20", "Kootenay Lake")}${row("gnis:3", "No Page Creek")}</div>`;
+    const html = linkNearby(box + box, (i) => ({ "gnis:1": "pitt-river", "wbk:-20": "kootenay-lake" })[i] ?? null);
+    expect([...html.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1])).toEqual(["/water/pitt-river", "/water/kootenay-lake", "/water/pitt-river", "/water/kootenay-lake"]);
+    expect(html).toContain(row("gnis:3", "No Page Creek"));
   });
 });

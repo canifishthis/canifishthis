@@ -82,6 +82,8 @@ export interface RegsScreenProps {
   referenceOpen?: boolean;
   /** the last child of the scroll */
   footer?: React.ReactNode;
+  /** (T1152) the box of nearby waters, under the page's sources */
+  nearby?: React.ReactNode;
   /** (T211) the "Salmon · DFO" card, drawn ABOVE the Keep tab's provincial rules (owner 2026-10-28); absent → none. A
    *  function is handed this screen's actions and the fish pictures (its species open their fish sheets). */
   salmon?: React.ReactNode | ((a: { actions: KeepActions; images?: FishImages }) => React.ReactNode);
@@ -172,7 +174,7 @@ export interface RegsScreenProps {
 const NO_PLACE_CHIPS: readonly PlaceChip[] = [];
 
 export function RegsScreen({ page, palette, images, actions, onDate,
-                             gear, methods, licence, referenceOpen = false, footer, salmon, store: injected, layout = "phone", start = null, onStarted,
+                             gear, methods, licence, referenceOpen = false, footer, nearby, salmon, store: injected, layout = "phone", start = null, onStarted,
                              lapsed = null, access = NO_ACCESS_DRAW, placeChips = NO_PLACE_CHIPS, inSeason = [], inSeasonMissing = null, inSeasonOld = null, inSeasonLoading = false, inSeasonOtherDay = null, dfoGap = null, glance = null, salmonStrip = null,
                              asOf = null, scrollKey = null, sun = null, daylight = null, sources, troutSources, salmonCard = null,
                              coming = false, onParts }: RegsScreenProps) {
@@ -435,6 +437,7 @@ export function RegsScreen({ page, palette, images, actions, onDate,
       <WaterInset testID="regs-all-sources" style={{ marginTop: 4 }}>
         <SourceRow vm={sources} palette={palette} onBook={actions.onBook} onSheet={openSheet} testID="regs-sources" sheetTestID="regs-all-sources-button" />
       </WaterInset>
+      {nearby}
       {/* (T41 Q3) once, at the page's foot: the report is about the whole page (it names no tab) */}
       <ReportLink page={page} palette={palette} />
       {/* (owner 2026-10-29) the fish pictures are credited on More → Sources and licences only, not at the page's foot */}

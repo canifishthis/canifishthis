@@ -33,6 +33,7 @@ export class PanePool {
   private failed: Error | null = null;
   private made = 0;
   private closing = false;
+  private told = false;
   private readonly started = Date.now();
 
   /** `script`: the thread's module (a test gives one that dies) */
@@ -89,7 +90,9 @@ export class PanePool {
     this.ahead.set(id, { job, pane });
   }
 
-  async page(id: string, region: string | null, head: string, file: string): Promise<WaterMade> {
+  /** (T1152) `slugs`: every page's slug by its water, told to each thread once, before its first page */
+  async page(id: string, region: string | null, head: string, file: string, slugs: ReadonlyMap<string, string>): Promise<WaterMade> {
+    if (!this.told) { this.told = true; for (const t of this.threads) t.w.postMessage({ t: "slugs", slugs } satisfies ToThread); }
     const early = this.ahead.get(id);
     this.ahead.delete(id);
     let pane: string | undefined;

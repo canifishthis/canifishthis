@@ -137,6 +137,14 @@ export function linkHeader(html: string, item: string): string {
   return asLink(asLink(html, "water-back", mapHref(item)), "water-close", mapHref(item));
 }
 
+/** (T1152) The box of nearby waters as links to their own pages, for a search engine and a reader before the app runs; a water with no page stays words. */
+export function linkNearby(html: string, slugOf: (item: string) => string | null): string {
+  const items = new Set([...html.matchAll(/data-testid="nearby-([a-z]+:-?[^"]+)"/g)].map((m) => m[1]!));
+  let out = html;
+  for (const i of items) { const slug = slugOf(i); if (slug) out = asLink(out, `nearby-${i}`, `/water/${slug}`); }
+  return out;
+}
+
 export const LAYOUTS: readonly LayoutClass[] = ["phone", "tablet", "desktop"];
 
 /**

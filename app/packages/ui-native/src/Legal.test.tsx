@@ -53,6 +53,12 @@ describe("the first-run notice (T236)", () => {
     fireEvent.click(screen.getByText(LEGAL_WORDS.firstRun.sources));
     expect(sources).toBe(1);
   });
+  it("(T1152, owner 2027-01-01) on the website the notice links to the list of regions", () => {
+    const { result } = renderHook(() => useFirstRun(memory()));
+    render(<FirstRunNotice state={result.current} palette={LIGHT} />);
+    const link = screen.getByTestId("first-run-regions");
+    expect([link.tagName, link.getAttribute("href"), link.textContent]).toEqual(["A", "/regions", "Waters by region"]);
+  });
   it("stays down once accepted, and with no store (a test, a screen alone)", () => {
     expect(renderHook(() => useFirstRun(memory(FIRST_RUN_VERSION))).result.current.open).toBe(false);
     expect(renderHook(() => useFirstRun(null)).result.current.open).toBe(false);
