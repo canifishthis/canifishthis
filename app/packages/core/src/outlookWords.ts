@@ -61,9 +61,12 @@ export const OUTLOOK_WORDS = {
   noEstimate: "No forecast",
   bestGauge: "Best gauge to check",
   away: (about: string, way: "up" | "down" | null): string => `${about.charAt(0).toUpperCase()}${about.slice(1)} ${way === "up" ? "upstream" : way === "down" ? "downstream" : "away"}`,
+  /** what stays true of a water's flow on any day: the web page that is built ahead holds this and no live word */
+  gauge: "River gauge", controlled: "Flow at this gauge is controlled upstream.", byMonth: "Normal flow at this gauge, by month",
   /** a chart, aloud */
   nextDaysAloud: (now: string, coming: string | null): string => `Now ${now}.${coming ? ` ${coming}.` : ""}`,
   dayAloud: (day: string, word: string, value: string | null, clarity: string | null, rises = false): string =>
     `${day}: ${[word, rises ? "rising" : null, value, clarity ? `water ${clarity}` : null].filter(Boolean).join(", ")}`,
-  yearAloud: (date: string, word: string | null, value: string): string => `${date}: ${word ? `${word}, ` : ""}${value}`,
+  /** `normal`: the range of that week, which a reader sees beside the day and a screen reader would miss */
+  yearAloud: (date: string, word: string | null, value: string, normal: string | null): string => `${date}: ${word ? `${word}, ` : ""}${value}${normal ? `. Normal for that week: ${normal}` : ""}`,
 } as const;

@@ -53,6 +53,14 @@ def test_the_feeds_workflow_step_names_the_worker_and_ci_paths_may_cite_stay():
     assert "2/2 upload the result to R2 (private/feeds/synopsis/check.json)" in names["feeds-synopsis.yml"]
 
 
+def test_the_1_km_forecast_comes_after_all_that_is_kept_and_its_rain_goes_up_even_if_the_step_fails():
+    """(T2202)"""
+    steps = _load("feeds-riffle.yml")["jobs"]["riffle"]["steps"]
+    assert [s.get("name", "")[:17] for s in steps[-2:]] == ["1 km forecast 1/2", "1 km forecast 2/2"]
+    assert "!cancelled()" in steps[-1]["if"] and "UPLOAD == 'true'" in steps[-1]["if"] and "if" not in steps[-2]
+    assert "--known" in next(s["run"] for s in steps if s.get("name") == "2/3 the forecast")
+
+
 def test_the_staging_deploy_pushes_the_workers_own_secrets_in_a_step_of_their_own():
     job = _load("staging-deploy.yml")["jobs"]["feeds-worker"]
     assert job["environment"] == "staging"

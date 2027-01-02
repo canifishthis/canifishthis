@@ -179,11 +179,12 @@ export function PastYearChart({ vm, palette, quantity, unit, onRead }: {
   const hover = useMemo(() => (x: number | null) => { if (x !== null) at(x); }, [at]);
   useChartHover(ref, hover, true);
   const word = bandShort(read.standing), value = `${figureIn(read.value, quantity)} ${unit}`;
+  const normal = read.normal && `${W.to(figureIn(read.normal[0], quantity), figureIn(read.normal[1], quantity))} ${unit}`;
   const step = (by: number) => onRead(vm.step(read.index, by));
   return (
     <View ref={ref} collapsable={false}>
       <GestureDetector gesture={gesture} {...PAN_Y}>
-        <View testID="past-year-chart" collapsable={false} accessible role="slider" tabIndex={0} aria-label={W.pickDay} aria-valuetext={W.yearAloud(W.date(read.day), word, value)}
+        <View testID="past-year-chart" collapsable={false} accessible role="slider" tabIndex={0} aria-label={W.pickDay} aria-valuetext={W.yearAloud(W.date(read.day), word, value, normal)}
               accessibilityActions={[{ name: "increment", label: W.later }, { name: "decrement", label: W.earlier }]}
               onAccessibilityAction={(e) => step(e.nativeEvent.actionName === "increment" ? 7 : -7)}
               {...{ onKeyDown: (e: { nativeEvent: { key: string }; preventDefault?: () => void }) => {
