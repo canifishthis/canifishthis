@@ -30,7 +30,7 @@ const DAYS: GroupForecastDay[] = Array.from({ length: 8 }, (_, d) =>
      elsewhere: false, unweighed: false, move: null }));
 const col = {
   dayAhead: 0, pickDay: () => {}, mm: { onConditions: true }, regsLayer: "standard", obstaclesFar: false, landFar: false, forecastFrom: null,
-  over: { line: null, only: false, setOnly() {}, clarity: "none" },
+  over: { line: null, room: null, only: false, setOnly() {}, clarity: "none" },
   forecastRow: { state: "ready", basin: { id: "COW", name: "Cowichan" }, vm: forecastRowVM("Cowichan", DAYS, 0, "discharge", SAT) },
   layers: { water: { drawn: "regulations" }, effective: { groups: {}, layers: { gauges: false } } },
 } as never;

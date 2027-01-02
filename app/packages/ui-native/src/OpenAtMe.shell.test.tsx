@@ -89,7 +89,7 @@ describe("(T384) the app opens on the reader's location", () => {
     const loc: Locate = { permission: async () => "granted", here: vi.fn(() => new Promise<typeof FIX>((r) => { answer = r; })) };
     mount({ locate: loc });
     await waitFor(() => expect(loc.here).toHaveBeenCalledTimes(1));
-    fireEvent.focus(screen.getByRole("combobox"));
+    fireEvent.click(screen.getByRole("combobox"));
     await act(async () => answer(FIX));
     expect(state()).toContain(`me ${FIX.lat},${FIX.lon} centre 0`);
   });

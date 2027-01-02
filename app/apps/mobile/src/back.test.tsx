@@ -268,7 +268,7 @@ const MOVES_SEEN = [
 
 /** Search "chilliwack river", frame its row, and open it from the row's action (the search result path). */
 async function openFromSearch(): Promise<void> {
-  act(() => { fireEvent.focus(screen.getByLabelText("Search waters and towns")); });
+  act(() => { fireEvent.click(screen.getByLabelText("Search waters and towns")); });
   fireEvent.change(screen.getByLabelText("Search waters and towns"), { target: { value: "chilliwack river" } });
   await until(() => screen.queryAllByRole("button", { name: /^Show Chilliwack River/ }).length > 0);
   await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: /^Show Chilliwack River/ })[0]!); });
@@ -543,7 +543,7 @@ describe("Android's back, surface by surface (BACK.md)", () => {
 
   it("(owner 2026-10-22 late) a water opened from a search RESULT: back is the map, search closed; then Android's", async () => {
     await mount(HOME);
-    act(() => { fireEvent.focus(screen.getByLabelText("Search waters and towns")); });
+    act(() => { fireEvent.click(screen.getByLabelText("Search waters and towns")); });
     const searching = where();
     await openFromSearch();
     expect([searching, ...backs(2)]).toEqual([
@@ -554,7 +554,7 @@ describe("Android's back, surface by surface (BACK.md)", () => {
   it("(T48, T730) search over the Conditions map: back from a town's list closes search (owner 2026-11-16: one back " +
      "returns to the map), then the tab goes to the Map tab, then Android leaves", async () => {
     await mount({ ...HOME, tab: "conditions" });
-    act(() => { fireEvent.focus(screen.getByLabelText("Search waters and towns")); });
+    act(() => { fireEvent.click(screen.getByLabelText("Search waters and towns")); });
     fireEvent.change(screen.getByLabelText("Search waters and towns"), { target: { value: "chilliwack" } });
     await until(() => screen.queryByLabelText("Show Chilliwack on the map") !== null);
     await click("Show Chilliwack on the map");
@@ -810,7 +810,7 @@ describe("the browser's back (systemBack.web: the History API) does the same", (
     const walk = async (leave: () => Promise<unknown>) => {
       await mount(HOME, webBack);
       const out = [`${where()}${entry()}`];
-      act(() => { fireEvent.focus(screen.getByLabelText("Search waters and towns")); });
+      act(() => { fireEvent.click(screen.getByLabelText("Search waters and towns")); });
       await settle(); out.push(`${where()}${entry()}`);
       await openFromSearch(); await settle(); out.push(`${where()}${entry()}`);
       await popstateAfter(leave); out.push(`${where()}${entry()}`);
