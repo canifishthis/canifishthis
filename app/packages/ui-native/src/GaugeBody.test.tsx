@@ -51,3 +51,16 @@ describe("a lost read", () => {
     expect(screen.queryByTestId("outlook-pending")).toBeNull();
   });
 });
+
+describe("the word is about the number beside it", () => {
+  // MUTATION PIN: a gauge that reads both and is compared by level said "Flow now" over the level's word
+  it("a gauge compared by its level says so, and its level first", async () => {
+    page({ reading: { level: 3.2, parameter: "level" } });
+    await waitFor(() => expect(said("water-now")).toMatch(/^(Water level|Level) nowNormal3.2\d* m · 30 m³\/s/));
+  });
+  it("a number newer than the compared one is placed in the page's own normal range", async () => {
+    page({ runs: [runOf("CLEVER")], reading: { percentile: null, standing: "no-record", rankedAt: new Date(Date.now() - 90 * 60_000).toISOString(), rankedIn: "discharge", discharge: 90 } });
+    await waitFor(() => expect(said("now-word")).toBe("High"));
+    expect([said("gauge-standing"), screen.queryByTestId("next-days") !== null]).toEqual([null, true]);
+  });
+});

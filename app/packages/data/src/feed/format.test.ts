@@ -86,6 +86,11 @@ describe("now(): one rank for one reading", () => {
     expect(r.value.discharge).toBe(15.7);
     expect([r.value.percentile, r.value.rankedAt]).toEqual([null, "2026-09-01T10:30:00Z"]);
   });
+  // MUTATION PIN (T2196): the quantity named although the index gave that reading no rank (ice, a moved zero): the page would then make up a word
+  it("names the quantity the index ranked that other reading in, only where it did rank it", async () => {
+    const ask = async (row: object) => (await httpFeed("http://x/g", server({ "index.json": { ...INDEX, stations: { "08MH001": { observedAt: "2026-09-01T10:30:00Z", ...row } } }, "08MH001.json": STATION })).now(S))!.value.rankedIn;
+    expect([await ask({ percentile: 0.5, parameter: "level" }), await ask({ percentile: 0.5 }), await ask({ percentile: null }), await ask({ percentile: 0.5, observedAt: at })]).toEqual(["level", "discharge", undefined, undefined]);
+  });
   it("(T1688) with no index to rank by, and no rank in the file, the reading is not compared yet: never a gauge with no past years", async () => {
     const file = { ...STATION, now: { ...STATION.now, percentile: null } };
     const r = (await httpFeed("http://x/g", server({ "08MH001.json": file })).now(S))!;

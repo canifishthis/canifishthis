@@ -936,6 +936,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
           parameter: (row && same ? row.parameter : undefined) ?? f.now.parameter ?? null,
           // (T1688) no index to rank by and none in the file: not compared yet, never "no past years"
           ...(!same ? { rankedAt: row!.observedAt ?? null } : !idx && percentile === null ? { rankedAt: null } : {}),
+          ...(!same && row!.percentile != null ? { rankedIn: row!.parameter ?? "discharge" } : {}),
           // (T830) the quantities the publisher says this station reports live (the index row's; none without an index)
           ...(row?.reports ? { reports: row.reports } : {}),
           ...(row && same ? { ranks: ranksOf(row) } : {}),

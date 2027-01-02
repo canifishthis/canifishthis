@@ -3,7 +3,7 @@
  * one quantity. Asks the source for two series it already serves, the 72 hours and the year, whose normal range by day places the forecast.
  */
 import { useMemo } from "react";
-import { bcClockWords, bcDayWords, bcToday, OUTLOOK_WORDS, changeAhead, FORECAST_ROW_DAYS, FORECAST_ROW_WORDS, forecastDrawn, localDate, now as clockNow, OWN_MODEL, reported, standing, type Band, type ClarityStep, type ForecastFromDay } from "@app/core";
+import { bcClockWords, bcDayWords, bcToday, OUTLOOK_WORDS, changeAhead, FORECAST_ROW_DAYS, FORECAST_ROW_WORDS, forecastDrawn, localDate, now as clockNow, OWN_MODEL, percentileInBand, reported, standing, type Band, type ClarityStep, type ForecastFromDay } from "@app/core";
 import { type Forecast, type Parameter, Series, StationId, WaterSource } from "@app/data";
 import { useAskAgain, useRetried } from "./askAgain";
 import { useAsync, type Async } from "./async";
@@ -91,6 +91,19 @@ export function yearsOf(s: Pick<Series, "at" | "values" | "priorYears"> | null):
 }
 
 const NO_RUNS: readonly Forecast[] = [];
+/**
+ * (T2196) THE PLACE OF A READING NEWER THAN THE ONE THE FEED COMPARED. The list of all gauges is made in runs, a gauge's own file in between, so the number on
+ * the page is often one the list has not ranked yet. It is then placed in the same range of past years the page's own charts draw, so the word is about the
+ * number beside it. Only in the quantity the feed did rank a moment ago, and never where one moment does not tell (ice, a level the tide moves).
+ * "loading": the range is not read yet; null: it can't be placed.
+ */
+export function newerRank(r: { readonly rankedIn?: Parameter; readonly ice?: unknown; readonly tidal?: boolean }, quantity: Parameter, value: number | null | undefined, at: string | null | undefined,
+                          o: Pick<GaugeOutlook, "state" | "band">): number | "loading" | null {
+  const t = Date.parse(at ?? "");
+  if (r.rankedIn !== quantity || r.ice || (quantity === "level" && r.tidal) || value == null || !Number.isFinite(t)) return null;
+  return o.state === "ready" ? percentileInBand(value, o.band[indexOfDay(localDate(t))] ?? null) : o.state === "loading" ? "loading" : null;
+}
+
 /** A run's seven days from tomorrow, each with the word the table gives it when that run is the one drawn. */
 export function runDays(n: Pick<Series, "at" | "values" | "band"> | null, run: Forecast | null, band: readonly (Band | null)[], nowMs: number = clockNow()): ForecastFromDay[] {
   const rows = n && run?.series ? outlookOf({ at: n.at, values: n.values, band: n.band, forecast: run.series, bandOn: (day) => band[indexOfDay(day)] ?? null }, Infinity).rows : [];

@@ -52,6 +52,8 @@ export interface ReadingVM {
   percentile: number | null;
   /** (T1950, T2022) A last reading kept on the page (no signal, or the gauge's own file did not come): figure and time, no rank, no colour, not "now". */
   notNow?: true;
+  /** (T2196) the index ranked another reading of this gauge in this quantity, and not this one: the page places this one itself (`newerRank`) */
+  rankedIn?: Parameter;
   /** (T1867) the same two for the OTHER quantity the station reads, where the feed ranks that one by its own past years */
   others: Readonly<Partial<Record<Parameter, { standing: string; percentile: number }>>>;
   /** (T1867) Under Level: the flow stands far from the level, and why; null where the two agree or one has no rank. */
@@ -59,6 +61,8 @@ export interface ReadingVM {
   age: string;
   /** (T1685) the same for each quantity: the card shows the one the chart is about, which can be read at another time */
   ages?: Readonly<Record<Parameter, string>>;
+  /** (T2196) when each quantity was read */
+  at?: Readonly<Record<Parameter, string | null>>;
   /** (T2196) the same in few words for the page's head ("Measured today, 1:45 pm"); null where `age` has more to say */
   measured?: Readonly<Record<Parameter, string | null>>;
 }
@@ -387,9 +391,11 @@ export function useConditionsView(
         : readingStanding({ percentile: c.percentile, standing: c.standing as Standing | null,
                                   ...(c.rankedAt !== undefined ? { rankedAt: c.rankedAt } : {}), observedAt: c.observedAt }),
       percentile: noSignal || newer ? null : c.percentile ?? null,
+      ...(c.rankedIn && !noSignal && !newer ? { rankedIn: c.rankedIn } : {}),
       others: noSignal || newer ? {} : Object.fromEntries(Object.entries(c.ranks ?? {}).filter(([q]) => q !== shown).map(([q, p]) => [q, { standing: standingLong(p), percentile: p }])),
       levelApart: noSignal || newer ? null : levelApartLine(c.ranks, readingAt(c, "level")),
       age: ageOf(shown),
+      at: { discharge: readingAt(c, "discharge"), level: readingAt(c, "level") },
       measured: { discharge: measuredLine(readingAt(c, "discharge"), !!c.kept), level: measuredLine(readingAt(c, "level"), !!c.kept) },
       ...(c.dischargeAt || c.levelAt ? { ages: { discharge: ageOf("discharge"), level: ageOf("level") } } : {}),
     };
