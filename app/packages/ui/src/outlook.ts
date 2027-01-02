@@ -82,7 +82,7 @@ export function yearsOf(s: Pick<Series, "at" | "values" | "priorYears"> | null):
 const NO_RUNS: readonly Forecast[] = [];
 /** A run's seven days from tomorrow, each with the word the table gives it when that run is the one drawn. */
 export function runDays(n: Pick<Series, "at" | "values" | "band"> | null, run: Forecast | null, band: readonly (Band | null)[], nowMs: number = clockNow()): ForecastFromDay[] {
-  const rows = n && run?.series ? outlookOf({ at: n.at, values: n.values, band: n.band, forecast: run.series, bandOn: (day) => band[indexOfDay(day)] ?? null }).rows : [];
+  const rows = n && run?.series ? outlookOf({ at: n.at, values: n.values, band: n.band, forecast: run.series, bandOn: (day) => band[indexOfDay(day)] ?? null }, Infinity).rows : [];
   const noon = Date.parse(`${localDate(nowMs)}T12:00:00Z`);
   return Array.from({ length: FORECAST_ROW_DAYS }, (_, i) => {
     const day = new Date(noon + (i + 1) * 86_400_000).toISOString().slice(0, 10);

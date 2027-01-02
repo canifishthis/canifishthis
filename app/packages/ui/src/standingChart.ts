@@ -271,14 +271,15 @@ export interface Outlook { readonly rows: readonly DayRow[] }
 
 /**
  * THE SAME DAYS AS ROWS: now, then each day ahead from its lowest to its HIGHEST value, which is what matters to someone who means to stand in it.
+ * As far ahead as the chart goes, or `until`.
  */
-export function outlookOf(i: Omit<NextDaysInput, "width" | "height" | "nowLabel">): Outlook {
+export function outlookOf(i: Omit<NextDaysInput, "width" | "height" | "nowLabel">, until?: number): Outlook {
   const k = i.values.reduce<number>((m, v, n) => (v !== null && Number.isFinite(v) && i.band[n] ? n : m), -1);
   if (k < 0) return { rows: [] };
   const t0 = Date.parse(i.at[k]!), now = i.values[k]!, nowBand = i.band[k]!, today = localDate(t0);
   const word = (v: number, b: Band) => standing(percentileInBand(v, b));
   const rows: DayRow[] = [{ day: today, standing: word(now, nowBand), value: now, least: now, leastStanding: word(now, nowBand), forecast: false, step: i.clarityOn?.(today) ?? null }];
-  const most = new Map<string, number>(), least = new Map<string, number>(), end = aheadEnd(t0);
+  const most = new Map<string, number>(), least = new Map<string, number>(), end = until ?? aheadEnd(t0);
   // the line by day; with a range alone (below a dam), how low and how high it may go
   const src = i.forecast ? { at: i.forecast.at, high: i.forecast.mid, low: i.forecast.mid } : i.range;
   (src?.at ?? []).forEach((s, n) => {

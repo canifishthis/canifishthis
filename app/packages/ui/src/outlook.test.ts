@@ -13,10 +13,11 @@ const run = (mid: (number | null)[]) => ({ model: "RIFFLE", series: { step: "1d"
 
 describe("a forecast's seven days at a gauge", () => {
   it("each has the table's own word, by that day's normal range", () => {
-    const r = run([32, 31.9, 31.9, 72, 120]), days = runDays(near, r, year, NOW);
-    expect(days.map((d) => d.band)).toEqual(["normal", "below", "below", "above", "much-above", null, null]);
+    const r = run([32, 31.9, 31.9, 72, 120, 50, 20]), days = runDays(near, r, year, NOW);
+    expect(days.map((d) => d.band)).toEqual(["normal", "below", "below", "above", "much-above", "normal", "below"]);
     const table = outlookOf({ ...near, forecast: r.series, bandOn: (d) => year[indexOfDay(d)] ?? null }).rows.filter((x) => x.forecast);
-    expect(table.map((x) => x.standing)).toEqual(days.slice(0, 5).map((d) => d.band));
+    expect(table.map((x) => x.standing)).toEqual(days.slice(0, table.length).map((d) => d.band));
+    expect(table.length).toBeGreaterThan(4);
   });
   it("no run or no reading: no word, never a guess", () => {
     expect(runDays(near, null, year, NOW).every((d) => d.band === null)).toBe(true);
