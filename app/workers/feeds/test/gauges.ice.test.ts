@@ -1,6 +1,7 @@
 // T1845: ice lifts the water at a gauge, and the source does not say so. Water at the freezing point with a high reading is not ranked.
 import { describe, expect, it } from "vitest";
 import { iceNear, stationPlaces, type IceNear } from "../src/gauges/iceNear";
+import { fetchIceTold, ICE_TOLD_KEPT_MS, keepIceTold } from "../src/gauges/iceTold";
 import { iceGate } from "../src/gauges/publish";
 
 const entry = (over: Record<string, unknown> = {}) => ({
@@ -103,5 +104,39 @@ describe("(T2085) a gauge that sends no water temperature", () => {
   it("in the Liard's basin the gauges stand far apart, and speak over 250 km", () => {
     const rows: [string, string, number][] = [["10AC005", "A RIVER", 2.7], ["10CD004", "B RIVER", 2.9]];
     expect(near(rows, { "10AC005": 0, "10CD004": 0 }, "10BE001")).toEqual({ temps: [0, 0], speak: true });
+  });
+});
+
+describe("(T2201) Water Survey's own word for ice", () => {
+  const said = (over: Record<string, unknown>, day = NOW, told = true) => iceGate(entry({ discharge: 0.4, level: 0.3, ...over }) as Record<string, unknown>, null, day, [], undefined, told) as Record<string, unknown>;
+  // MUTATION: ask the rank of a told gauge too -> a river in ice whose lifted flow looks normal is "Normal"
+  it("marks a gauge whatever its rank, with cold water or none measured", () => {
+    expect([said({}).ice, said({ temperatureC: 0.9 }).ice, said({ temperatureC: undefined }).ice, said({}, NOW, false).ice]).toEqual([true, true, true, undefined]);
+    expect([said({}).percentile, "iceAt" in said({ temperatureC: 0.9 }), said({ temperatureC: 0.2 }).iceAt]).toEqual([null, false, "2026-12-23T08:00:00-08:00"]);
+  });
+  it("marks none whose water is measured warmer than 1 °C, and none from May: a mark left on must not hide a flood", () => {
+    expect([said({ temperatureC: 1.1 }).ice, said({}, Date.parse("2027-05-01T00:00:00Z")).ice, said({}, Date.parse("2027-04-30T12:00:00Z")).ice]).toEqual([undefined, undefined, true]);
+  });
+
+  const HEAD = "\uFEFF ID,Date,Parameter/Paramètre,Value/Valeur,Qualifier/Qualificatif,Symbol/Symbole,Approval/Approbation,Grade/Classification,Qualifiers/Qualificatifs";
+  const row = (st: string, at: string, grade = "", v = "20.8", param = "47") => `${st},2026-12-23T${at}:00Z,${param},${v},${grade},,Provisional/Provisoire,${grade},`;
+  const ask = async (answers: (string | null)[], stations = ["A", "B", "C", "D"]) => {
+    const urls: string[] = [];
+    return { got: await fetchIceTold(async (u) => { urls.push(decodeURIComponent(u)); return answers.shift() ?? null; }, "https://x", stations, NOW, async () => {}), urls };
+  };
+  it("reads the grade of the newest flow, and of a flow only", async () => {
+    const { got, urls } = await ask([[HEAD, row("A", "16:00", "10"), row("A", "15:00"), row("B", "15:00", "10"), row("B", "16:00"), row("C", "16:00", "20"), row("D", "16:00", "10", "1.2", "46"), row("D", "09:00", "10")].join("\n")]);
+    expect([[...got.marks], [...got.answered]]).toEqual([[["A", "2026-12-23T16:00:00Z"]], ["A", "B", "C", "D"]]);
+    expect(urls[0]).toMatch(/parameters\[\]=47&start_date=2026-12-23.11:00:00&end_date=2026-12-23.17:00:00$/);
+  });
+  it("takes a table without the grade for no answer", async () => {
+    expect((await ask(["ID,Date,Parameter,Value\nA,2026-12-23T16:00:00Z,47,1"])).got.answered.size).toBe(0);
+  });
+  it("keeps the last run's mark for a day where a request fails, and drops it where Water Survey no longer says it", async () => {
+    const many = Array.from({ length: 81 }, (_, i) => `S${i}`), { got, urls } = await ask([[HEAD, row("S0", "16:00")].join("\n"), null, null], many);
+    expect([urls.length, got.answered.size]).toEqual([3, 80]);
+    const at = (ms: number) => new Date(ms).toISOString(), last = { S0: at(NOW), S80: at(NOW - ICE_TOLD_KEPT_MS) };
+    expect([...keepIceTold(got, last, NOW).keys()]).toEqual(["S80"]);
+    expect([...keepIceTold(got, last, NOW + 1).keys()]).toEqual([]);
   });
 });
