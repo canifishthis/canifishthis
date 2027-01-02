@@ -134,7 +134,7 @@ describe("distances", () => {
 
 describe("the add flow's words, pinned whole (AGENTS 33)", () => {
   it("says these, in the picture's words", () => {
-    const { stepLabel, visitLabel, spotLine, away, coordsFound, arrived, rateLabel, rateClear, clarityLabel, ...table } = ADD_SPOT_WORDS;
+    const { stepLabel, visitLabel, spotLine, away, coordsFound, arrived, rateLabel, rateClear, ...table } = ADD_SPOT_WORDS;
     expect(table).toEqual({
       visitTitle: "Add a visit", here: "Save a spot here",
       visitAsk: { title: "Discard this visit?", detail: "The day, stars, notes and photos you added will be deleted. The spot stays." },
@@ -173,9 +173,9 @@ describe("the add flow's words, pinned whole (AGENTS 33)", () => {
     });
     expect([stepLabel(2, "2 The spot", true), stepLabel(1, "1 Where", false), visitLabel("Tamihi riffle"),
             spotLine("Vedder River", away("40 m")), spotLine(null, null), spotLine("Vedder River", null), coordsFound("49.0975, -121.9671"),
-            arrived("7 am"), rateLabel(4, "Good"), rateClear(4), clarityLabel(3, "Stained")]).toEqual([
+            arrived("7 am"), rateLabel(4, "Good"), rateClear(4)]).toEqual([
       "2 The spot, step 2 of 3, current", "1 Where, step 1 of 3", "Add a visit to Tamihi riffle",
       "Vedder River · 40 m away", "", "Vedder River", "Found 49.0975, -121.9671",
-      "Arrived about 7 am", "4 of 5, Good", "4 stars, press again to clear", "3 of 5 drops, Stained"]);
+      "Arrived about 7 am", "4 of 5, Good", "4 stars, press again to clear"]);
   });
 });

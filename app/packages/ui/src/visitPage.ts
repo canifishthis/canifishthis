@@ -32,7 +32,7 @@ const flowBefore = (v: VisitSpot): number | null =>
   v.leadUp?.gauge?.find((d) => d.date === leadUpDays(v.visitedAt).at(-1))?.discharge ?? null;
 
 export interface StarsVM { value: number | null; max: number; label: string; stars: { n: number; on: boolean }[] }
-export interface ClarityVM { value: number | null; max: number; label: string; word: string | null; drops: { n: number; on: boolean }[] }
+export interface ClarityVM { value: number | null; max: number; label: string; word: string | null }
 
 export function starsOf(rating: number | null): StarsVM {
   const value = isRating(rating) ? rating : null;
@@ -42,8 +42,7 @@ export function starsOf(rating: number | null): StarsVM {
 export function clarityOf(clarity: number | null): ClarityVM {
   const value = isClarity(clarity) ? clarity : null;
   return { value, max: CLARITY.max, word: value === null ? null : CLARITY.words[value - 1]!,
-           label: value === null ? SPOT_PAGE_WORDS.visit.clarityNone : SPOT_PAGE_WORDS.visit.clarityLabel(value),
-           drops: Array.from({ length: CLARITY.max }, (_, i) => ({ n: i + 1, on: value !== null && i < value })) };
+           label: value === null ? SPOT_PAGE_WORDS.visit.clarityNone : SPOT_PAGE_WORDS.visit.clarityLabel(value) };
 }
 
 export interface VisitCardVM {

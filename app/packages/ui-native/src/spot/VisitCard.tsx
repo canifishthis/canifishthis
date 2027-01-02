@@ -1,6 +1,6 @@
 /**
  * (T1317, owner 2026-11-30: "A: spot + visit pages") ONE VISIT'S CARD on the spot page: its day, the day's stars, the water's
- * clarity drops, the flow pill (the visit's flow band word and trend, only when its record holds a flow), the notes' first lines and
+ * clarity drop, the flow pill (the visit's flow band word and trend, only when its record holds a flow), the notes' first lines and
  * up to three photo thumbnails. A press opens the visit's own page. Draws `VisitCardVM` (@app/ui) and decides nothing.
  */
 import { Image, View } from "react-native";
@@ -15,7 +15,7 @@ import type { Palette } from "../theme";
 import { Badge, BadgeRow } from "../Badge";
 import { Icon } from "../icons";
 import { hitProps } from "../regs/hit";
-import { Drops, Stars } from "./Rating";
+import { OneDrop, Stars } from "./Rating";
 
 /** the thumbnails drawn on a card; the rest are counted */
 const THUMBS = 3;
@@ -37,7 +37,7 @@ export function VisitCard({ card, palette, photoStore, onOpen }: {
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: 14, rowGap: 6 }}>
         <Stars vm={card.stars} palette={palette} testID={`visit-card-stars-${card.id}`} />
-        <Drops vm={card.clarity} palette={palette} testID={`visit-card-drops-${card.id}`} />
+        <OneDrop vm={card.clarity} palette={palette} testID={`visit-card-drops-${card.id}`} />
         {card.pill && (card.pill.word || card.pill.trend) && (
           <BadgeRow><Badge palette={palette} label={visitPillLine(card.pill)} testID={`visit-card-pill-${card.id}`} /></BadgeRow>
         )}

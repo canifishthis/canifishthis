@@ -19,16 +19,25 @@ vi.mock("../MiniMap", () => ({ MiniMap: (p: typeof drawn.props) => { drawn.props
 
 afterEach(() => { cleanup(); kb.top = null; vi.useRealTimers(); vi.restoreAllMocks(); });
 const map = { tiles: {} as never, theme: "light", sections: [7, 8] as unknown as SectionKey[], box: null, here: { lat: 49.8, lon: -123.2 } };
+/** an outbox that answers every send with `answer`; `leave` takes an answer out of it later, as sent or refused */
+const box = (answer: ReportSendResult | Promise<ReportSendResult>, sent: ClarityAnswer[]) => {
+  const here = new Set<string>(), no: { report: { id: string }; error: string }[] = [], on = new Set<() => void>();
+  return {
+    send: async (p: ClarityAnswer) => { sent.push(p); here.add(p.id); const r = await answer; if (r.kind !== "queued") here.delete(p.id); return r; },
+    held: (id: string) => (here.has(id) ? { kept: true } : null), refused: () => no, subscribe: (f: () => void) => { on.add(f); return () => { on.delete(f); }; },
+    leave: (id: string, error?: string) => { if (error) no.push({ report: { id }, error }); here.delete(id); for (const f of [...on]) f(); },
+  };
+};
 const show = async (answer: ReportSendResult | Promise<ReportSendResult>, { section = 7 as number | null, photo = null as ClarityPhotoPort | null, at = map as typeof map | null } = {}) => {
   const sent: ClarityAnswer[] = [];
-  const sender = { send: async (p: ClarityAnswer) => { sent.push(p); return answer; } };
+  const sender = box(answer, sent);
   const r = render(<ClaritySendContext.Provider value={{ sender, release: "r-1", app: "1.1.0 (70)", photo }}><ClarityAsk palette={paletteFor("light")} water="gnis:25671" section={section} map={at} /></ClaritySendContext.Provider>);
   const press = async (...ids: string[]) => { for (const id of ids) await act(async () => { fireEvent.click(r.getByTestId(id)); }); };
   const tap = (id: number, lat: number, lon: number) => act(async () => { drawn.props!.onPressFeature!("stream", id, lat, lon); });
   const type = (t: string) => fireEvent.change(r.getByTestId("clarity-number"), { target: { value: t } });
   const checked = (n: number) => r.getByTestId(`clarity-pick-${n}`).getAttribute("aria-checked");
   const value = (id: string) => r.getByTestId(`clarity-${id}-value`).textContent;
-  return { ...r, sent, press, tap, type, checked, value };
+  return { ...r, sender, sent, press, tap, type, checked, value };
 };
 const day = (n: number) => claritySeen(now(), n);
 
@@ -164,23 +173,57 @@ describe("ClarityAsk (T2171)", () => {
     await r.press("clarity-back", "clarity-send");
     expect(r.sent.map((a) => "photo" in a)).toEqual([false]);
   });
-  it("sends a card's depth or a meter's reading; what is no such number is said, and not kept", async () => {
+  it("sends a card's depth or a meter's reading; what is no such number keeps its page open, also past the menu's ×", async () => {
     const r = await show({ kind: "sent" });
     await r.press("clarity-pick-3", "clarity-depth");
     r.type("45");
-        await r.press("clarity-back");
-    expect(r.value("depth")).toBe("45 cm");
+    await r.press("clarity-done");
+    expect([r.value("depth"), r.queryByTestId("clarity-view")]).toEqual(["45 cm", null]);
     await r.press("clarity-depth");
-    r.type("deep");
-    expect(r.getByTestId("clarity-bad").textContent).toBe(W.bad.card);
-    await r.press("clarity-back", "clarity-depth");
-    expect((r.getByTestId("clarity-number") as HTMLInputElement).value).toBe("");
+    r.type("1200");
+    for (const way of [["clarity-back"], ["clarity-done"], ["sheet-close", "clarity-pick-3"]]) {
+      await r.press(...way);
+      expect([way, r.getByTestId("clarity-bad").textContent, (r.getByTestId("clarity-number") as HTMLInputElement).value]).toEqual([way, W.bad.card, "1200"]);
+    }
+    expect(r.sent).toEqual([]);
     await r.press("clarity-by-meter");
     r.type("4,2");
     await r.press("clarity-back");
     expect(r.value("depth")).toBe("4.2 NTU");
     await r.press("clarity-send");
     expect(r.sent.map((a) => a.measured)).toEqual([{ by: "meter", ntu: 4.2 }]);
+  });
+  const weak = { kind: "queued", offline: true, kept: true } as const;
+  it("on a weak line thanks after 3 seconds while it goes on trying, and says when it has gone (T2210)", async () => {
+    vi.useFakeTimers();
+    let end = (_: ReportSendResult) => {};
+    const r = await show(new Promise<ReportSendResult>((ok) => { end = ok; }));
+    const title = () => r.getByTestId("clarity-title").textContent;
+    await r.press("clarity-pick-3", "clarity-send");
+    await act(async () => { vi.advanceTimersByTime(2_900); });
+    expect([title(), !!r.queryByTestId("clarity-menu")]).toEqual([W.title, true]);
+    await act(async () => { vi.advanceTimersByTime(200); });
+    expect([title(), r.queryByTestId("clarity-menu"), r.checked(3)]).toEqual([W.queued, null, "true"]);
+    await act(async () => { end({ ...weak, offline: false }); });   // the server is busy: it still waits
+    expect(title()).toBe(W.queued);
+    await act(async () => { r.sender.leave(r.sent[0]!.id); });
+    expect([title(), r.sent.length]).toEqual([W.sent, 1]);
+  });
+  it("says so when the worker refuses an answer that waited; the next one starts clean (T2210)", async () => {
+    const r = await show(weak);
+    await r.press("clarity-pick-3", "clarity-send");
+    await act(async () => { r.sender.leave(r.sent[0]!.id, "bad"); });
+    expect(r.getByTestId("clarity-title").textContent).toBe(W.refused);
+    await r.press("clarity-pick-2");
+    expect([r.getByTestId("clarity-title").textContent, r.queryByTestId("clarity-refused")]).toEqual([W.title, null]);
+  });
+  it("speaks of the newest answer only: an older one that goes later changes nothing (T2210)", async () => {
+    const r = await show(weak);
+    await r.press("clarity-pick-3", "clarity-send", "clarity-pick-2");
+    await act(async () => { r.sender.leave(r.sent[0]!.id); });
+    expect([r.getByTestId("clarity-title").textContent, !!r.queryByTestId("clarity-menu")]).toEqual([W.title, true]);
+    await r.press("clarity-send");
+    expect([r.sent.map((a) => a.clarity), r.getByTestId("clarity-title").textContent]).toEqual([[3, 2], W.queued]);
   });
   it("says when an answer waits for a line, when only an open app keeps it, and when it was refused", async () => {
     for (const [a, id, words] of [[{ kind: "queued", offline: true, kept: true }, "clarity-title", W.queued], [{ kind: "queued", offline: false, kept: true }, "clarity-title", W.sent], [{ kind: "queued", offline: true, kept: false }, "clarity-title", W.memory], [{ kind: "refused", error: "bad" }, "clarity-refused", W.refused]] as [ReportSendResult, string, string][]) {
@@ -196,9 +239,9 @@ describe("ClarityAsk (T2171)", () => {
 describe("ClarityTell (T2171): a saved visit's clarity", () => {
   const spot = { item: "gnis:25671", lat: 49.795512, lon: -123.203449 }, DAY = 86_400_000;
   let visits = 0;
-  const tell = async (o: { kind?: string; clarity?: number | null; ago?: number; item?: string | null; at?: number; visit?: string } = {}) => {
-    const sent: ClarityAnswer[] = [];
-    const r = render(<ClaritySendContext.Provider value={{ sender: { send: async (p: ClarityAnswer) => { sent.push(p); return { kind: "sent" } as const; } }, release: "r-1", app: null, photo: async () => null }}>
+  const tell = async (o: { kind?: string; clarity?: number | null; ago?: number; item?: string | null; at?: number; visit?: string; sender?: ReturnType<typeof box> } = {}) => {
+    const sent: ClarityAnswer[] = [], sender = o.sender ?? box({ kind: "sent" }, sent);
+    const r = render(<ClaritySendContext.Provider value={{ sender, release: "r-1", app: null, photo: async () => null }}>
       <ClarityTell visit={o.visit ?? `v${++visits}`} palette={paletteFor("light")} source={{ water: async () => ({ kind: o.kind ?? "stream", name: "", sections: [] }) } as never} theme="light" tiles={{} as never} clarity={o.clarity === undefined ? 2 : o.clarity} visitedAt={o.at ?? now() - (o.ago ?? 1) * DAY} spot={{ ...spot, item: (o.item === undefined ? spot.item : o.item) as never }} /></ClaritySendContext.Provider>);
     await act(async () => {});
     return { ...r, sent };
@@ -223,6 +266,37 @@ describe("ClarityTell (T2171): a saved visit's clarity", () => {
     cleanup();
     const again = await tell({ visit: "once" });
     expect([again.queryByTestId("clarity-tell"), again.getByTestId("clarity-thanks").textContent]).toEqual([null, W.sent]);
+  });
+  it("is offered again when the visit's clarity or day is another than the one sent, and not for the same (T2210)", async () => {
+    const r = await tell({ visit: "turned" }), at = now() - DAY;
+    for (const id of ["clarity-tell", "clarity-send"]) await act(async () => { fireEvent.click(r.getByTestId(id)); });
+    for (const [o, again] of [[{}, false], [{ clarity: 1 }, true], [{ at: at - DAY }, true]] as const) {
+      cleanup();
+      expect([o, (await tell({ visit: "turned", at, ...o })).queryByTestId("clarity-tell") !== null]).toEqual([o, again]);
+    }
+  });
+  it("is offered again after the clarity goes back to one sent before: the last answer sent counts (T2210)", async () => {
+    const at = now() - DAY, offered: boolean[] = [];
+    for (const clarity of [2, 3, 2, 2]) {
+      const r = await tell({ visit: "to and fro", at, clarity }), go = r.queryByTestId("clarity-tell") !== null;
+      offered.push(go);
+      if (go) for (const id of ["clarity-tell", "clarity-send"]) await act(async () => { fireEvent.click(r.getByTestId(id)); });
+      cleanup();
+    }
+    expect(offered).toEqual([true, true, true, false]);
+  });
+  it("opened again while its answer waits, a visit says so until it has gone, or was refused (T2210)", async () => {
+    for (const [no, words] of [[undefined, W.sent], ["bad", W.refused]] as const) {
+      const sent: ClarityAnswer[] = [], sender = box({ kind: "queued", offline: true, kept: true }, sent), o = { visit: `waits ${words}`, at: now() - DAY, sender };
+      const r = await tell(o);
+      for (const id of ["clarity-tell", "clarity-send"]) await act(async () => { fireEvent.click(r.getByTestId(id)); });
+      cleanup();
+      const again = await tell(o), said = () => again.getByTestId("clarity-thanks").textContent;
+      expect([said(), again.queryByTestId("clarity-tell")]).toEqual([W.queued, null]);
+      await act(async () => { sender.leave(sent[0]!.id, no); });
+      expect([said(), again.queryByTestId("clarity-tell") !== null]).toEqual([words, no !== undefined]);
+      cleanup();
+    }
   });
   it("sends no place once it is taken off", async () => {
     const r = await tell();
