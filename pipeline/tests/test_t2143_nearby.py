@@ -77,12 +77,13 @@ WATERS = {"top": "gnis:a", "low": "gnis:a", "own": "gnis:b", "side": "gnis:a-sid
 KINDS = {"gnis:a": "stream", "gnis:b": "stream", "gnis:a-side": "stream", "wbk:1": "lake"}
 
 
-def built(panels=None, *, gauged=(), follows=None, dammed=None, gauges=None, continues=()):
+def built(panels=None, *, gauged=(), follows=None, dammed=None, gauges=None, continues=(), speaking=(), most=True):
     graph = g([N("top", 90), N("low", 100), N("own", 100, wsc="200"), N("side", 3), N("pond", 50, kind="lake")],
               [E("top", "low"), E("side", "low")])
+    dammed = {s: frozenset({d}) for s, d in (dammed or {}).items()}
     return nb.build(graph, AREA, panels or Panels({}, {}), gauges if gauges is not None else [gauge("G1", 5), gauge("G2", 30)],
                     xy={s: (0.0, 0.0) for s in graph.nodes}, water_of=dict(WATERS), kind_of=KINDS, gauged=set(gauged),
-                    follows=follows or {}, dammed=dammed or {}, continues=continues)
+                    follows=follows or {}, dammed=dammed, mostly=dammed if most else {}, speaking=dict(speaking), continues=continues)
 
 
 def fits():
@@ -106,9 +107,71 @@ def test_below_a_big_dam_other_rivers_say_nothing():
     p = Panels({}, {})
     p.members[1], p.by_section["low"] = (donor("SMALL", 1),), (1, 100.0)
     got = built(p, dammed={"top": "D", "low": "D"})
-    assert "top" not in got.by_section                      # it had no answer and gets none
+    assert got.by_section["top"] == (0, 90.0, True)         # it had no answer, and now says why
     assert got.by_section["low"] == (0, 100.0, True)        # its unfit panel stops speaking for flow
     assert got.members[0] == ()
+
+
+def test_below_a_big_dam_another_rivers_gauge_of_its_size_says_nothing_either():
+    """(T2216) The Slocan for the lower Kootenay. MUTATION: ask `wants` before the dam."""
+    p = Panels({}, {})
+    p.members[1], p.by_section["low"] = (donor("SLOCAN", 50),), (1, 100.0)
+    assert "low" not in built(p).by_section                 # without a dam the panel stays
+    assert built(p, dammed={"low": "D"}).by_section["low"][0] == 0
+
+
+def test_below_a_big_dam_the_rivers_own_gauge_speaks_only_while_it_transmits():
+    """(T2216) Corra Linn's gauge (08NJ158) sends no readings, so its tributaries spoke for it. MUTATION: drop `speaking`."""
+    p = Panels({}, {})
+    p.members[1], p.by_section["low"] = (donor("OWN", 99, same=True), donor("SLOCAN", 50)), (1, 100.0)
+    assert built(p, dammed={"low": "D"}, speaking={"SLOCAN": "side"}).by_section["low"][0] == 0
+    assert "low" not in built(p, dammed={"low": "D"}, speaking={"OWN": "low"}).by_section
+    # a level alone is no flow
+    p.members[1] = (donor("OWN", 99, same=True, years=2), donor("SLOCAN", 50))
+    assert built(p, dammed={"low": "D"}, speaking={"OWN": "low"}).by_section["low"][0] == 0
+
+
+def test_a_fitting_panel_stays_where_the_dam_holds_less_than_half_the_water():
+    """(T2216 review) The Squamish (28 % behind the Cheakamus dam) and the Stamp (39 %) keep their gauges. MUTATION: ask `dammed` alone."""
+    p = Panels({}, {})
+    p.members[1], p.by_section["low"] = (donor("ELAHO", 50),), (1, 100.0)
+    assert "low" not in built(p, dammed={"low": "D"}, most=False, speaking={"ELAHO": "top"}).by_section
+    p.members[1] = (donor("SMALL", 1),)
+    assert built(p, dammed={"low": "D"}, most=False).by_section["low"][0] == 0        # one that does not fit: T2143's rule
+
+
+def test_a_gauge_below_the_same_dam_speaks_whatever_its_rivers_name():
+    """(T2216 review) The Puntledge's gauge for the Courtenay. Silent, or below another dam, it does not."""
+    p = Panels({}, {})
+    p.members[1], p.by_section["low"] = (donor("PUNTLEDGE", 90),), (1, 100.0)
+    said = lambda dams, **kw: built(p, dammed=dams, **kw).by_section.get("low", (None,))[0]  # noqa: E731
+    assert said({"low": "D", "top": "D"}, speaking={"PUNTLEDGE": "top"}) is None
+    assert said({"low": "D", "top": "D"}) == 0
+    assert said({"low": "D", "top": "E"}, speaking={"PUNTLEDGE": "top"}) == 0
+
+
+def test_a_side_channel_of_a_dammed_river_says_the_dam_too():
+    p = Panels({}, {})
+    p.members[1], p.by_section["low"], p.by_section["side"] = (donor("SLOCAN", 20),), (1, 100.0), (1, 3.0)
+    assert built(p, dammed={"low": "D"}, follows={"side": "low"}).by_section["side"][0] == 0
+
+
+def test_list_0_is_kept_for_dams():
+    """The app words it "Below a dam.": a river with an unfit panel and no gauge in reach stops the build instead."""
+    p = Panels({}, {})
+    p.members[1], p.by_section["low"] = (donor("SMALL", 1),), (1, 100.0)
+    with pytest.raises(ValueError, match="low has a panel that does not fit"):
+        built(p, gauges=[gauge("OUT", 500)])
+
+
+def test_the_pend_d_oreille_enters_below_boundary_dam():
+    """Every dam abroad must find its river, by watershed code, at the border."""
+    from pyproj import Transformer
+    from shapely.geometry import LineString as L
+    x, y = Transformer.from_crs("EPSG:4326", "EPSG:3005", always_xy=True).transform(-117.35332, 49.0)
+    graph = g([N("top", 65000, wsc="300-602565"), N("trib", 5, wsc="300-602565-1")], [E("trib", "top")])
+    geoms = {"top": L([(x, y), (x, y + 900)]), "trib": L([(x + 10, y), (x + 900, y)])}
+    assert nb.dam_sections(graph, geoms, AREA, []) == ({"top": "Boundary Dam"}, ["Libby Dam"])
 
 
 def test_a_side_channel_takes_its_rivers_list_and_size():
@@ -123,7 +186,10 @@ def test_with_no_gauge_in_reach_a_stream_stays_without_an_answer():
 def test_a_dam_governs_until_its_land_is_under_a_fifth():
     graph = g([N("above", 80), N("dam", 100), N("mid", 499), N("wide", 501), N("creek", 5)],
               [E("above", "dam"), E("dam", "mid"), E("mid", "wide"), E("creek", "mid")])
-    assert nb.below_dams(graph, AREA, {"dam": "Big"}) == {"dam": "Big", "mid": "Big"}
+    assert nb.below_dams(graph, AREA, {"dam": "Big"}) == {"dam": {"Big"}, "mid": {"Big"}}
+    assert set(nb.below_dams(graph, AREA, {"dam": "Big"}, nb.DAM_MOST)) == {"dam"}
+    both = nb.below_dams(graph, AREA, {"above": "Upper", "dam": "Big"})
+    assert both["dam"] == {"Upper", "Big"}
 
 
 def test_a_gauge_on_the_river_under_another_name_is_not_no_gauge():

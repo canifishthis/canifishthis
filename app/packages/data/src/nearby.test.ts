@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import type { Panel, PanelMember, StationId } from "./index";
-import { answerFrom, panelFor, panelStanding, panelStations, usualShares } from "./panel";
+import { answerFrom, belowDam, panelFor, panelStanding, panelStations, usualShares } from "./panel";
 import { buildStandingClasses, leadOver, speakerFit, speakerFor, speaks } from "./standing";
 import { capturePanelOnDay, panelOfAnswer, pendingPanel } from "./spots/dayFlow";
 import { panelAtHour } from "./spots/hourFlow";
@@ -75,9 +75,29 @@ describe("nothing else changes", () => {
 
   it("below a big dam: no flow answer, unpainted, and never the unfit gauge", () => {
     const dammed: Panel = { areaKm2: 90_000, members: [own("BIG")], near: { members: [] } };
-    expect(answerFrom(dammed, idx).answer).toEqual({ ok: false, why: "no-station" });
-    expect(panelStanding(dammed, idx, "discharge", 0)).toBeNull();
-    expect(panelStations(dammed)).toEqual(["BIG"]);
+    // (T2216) nor in level: another river says nothing of this one, whatever is asked, and no signal is not the reason
+    for (const q of ["discharge", "level"] as const) {
+      expect(answerFrom(dammed, idx, q).answer).toEqual({ ok: false, why: "below-dam" });
+      expect(answerFrom(dammed, null, q).answer).toEqual({ ok: false, why: "below-dam" });
+      expect(panelStanding(dammed, idx, q, 0)).toBeNull();
+    }
+    expect(panelStations(dammed)).toEqual([]);
+    expect(speakerFit(speakerFor(dammed, undefined))).toBe("none");
+  });
+
+  it("(T2216) below a big dam the river's own level gauge still answers Level", () => {
+    const mixed: Panel = { areaKm2: 5000, members: [{ ...own("MINE"), sameRiver: true }, own("BIG")], near: { members: [] } };
+    const got = feed({ MINE: 0.2, BIG: 0.9 });
+    expect(answerFrom(mixed, got).answer).toEqual({ ok: false, why: "below-dam" });
+    expect(answerFrom(mixed, got, "level").rows.map((r) => r.station)).toEqual(["MINE"]);
+    expect(panelStations(mixed)).toEqual(["MINE"]);
+    // silent, as the Kootenay's at Corra Linn: the dam is the reason, and the map is grey
+    expect(answerFrom(mixed, feed({ BIG: 0.9 }), "level").answer).toEqual({ ok: false, why: "below-dam" });
+    expect(panelStanding(mixed, feed({ BIG: 0.9 }), "level", 0)).toBeNull();
+  });
+
+  it("(T2216) a feed's model points still speak where the list has no gauge", () => {
+    expect(belowDam({ areaKm2: 1, members: [], near: { members: [], points: [{ id: "p", areaKm2: 1, near: 1 }] } })).toBe(false);
   });
 
   it("a visit keeps the gauges that answer flow", () => {
@@ -111,7 +131,7 @@ describe("the sheet, where no gauge nearby has a flow", () => {
   });
   it("the box opens on no gauge below a big dam, and on one nearby with no signal", () => {
     const box = (p: Panel, want: "discharge" | "level") => leadOver(speakerFor(p, undefined), { discharge: [], level: answerFrom(p, feed({ BIG: 0.95 }), "level").rows }, null, want).lead;
-    expect([box(dammed, "discharge"), box(PANEL, "discharge"), box(dammed, "level")]).toEqual([null, "A", "BIG"]);
+    expect([box(dammed, "discharge"), box(PANEL, "discharge"), box(dammed, "level")]).toEqual([null, "A", null]);
   });
   it("Level asked for is still its answer", () => {
     expect(lead(PANEL, { BIG: 0.95 }, "level")).toBe("level");

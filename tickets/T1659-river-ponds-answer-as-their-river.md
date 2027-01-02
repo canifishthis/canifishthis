@@ -52,6 +52,7 @@ and from the night of 2026-12-22 the other five of the six, the 14 small ponds o
 - The Kootenay Canal (`329246329`, 49.9 ha, not a pond: a power canal from Kootenay Lake to the river) is the 144th. On the staging release its outlet
   line lies in the Kootenay River's stretch from Brilliant Dam to Corra Linn Dam, and in no other stretch. Its top end is on Kootenay Lake.
 - South Nanaimo and Nordic may be held: a gauge cut may stand on the edge, and joining would drop that cut. The build prints it. Then it needs a fix.
+  They were held, and the two cards of January 2 showed them open: fixed in T2216, where such a call stops the build.
 - The 42 came by rule: of his 135 "stream" marks, 47 still read as lakes on the staging release. Left out then: Ewen (joined
   now) and Seton Canal `329506580`: a stream by q-answers-18, but it touches no stream line, so a `river` call cannot join it. Also `329292125` (part of Hatzic Lake), and Cheewhat `329504783` and Nicola `329316355` (not in the 42 he was asked about).
 - All of the first 43 touch the river named. 35 flow straight into it by the release's flow pointers; the other 8 have no pointers there.
@@ -75,7 +76,7 @@ and from the night of 2026-12-22 the other five of the six, the 14 small ponds o
   promised that he sees the change before the build is used.
 
 ## Mac
-- [ ] In the next data build: `river_call_report.json` says 144 ponds, with none held but perhaps South Nanaimo (`328966554`) and Nordic (`328965778`). The binding diff
+- [ ] In the next data build: `river_call_report.json` says 146 ponds (T2216 added two, and none is held any more). The binding diff
   lists those ponds and no other. "Ewen" turns tidal.
 - [ ] The pool below Terzaghi Dam (50.7875, -122.2191) says closed all year, and Carpenter Lake above it does not change.
 - [ ] The Kootenay Canal (49.4553, -117.4890): show Dawson its lines of the binding diff BEFORE the build is used. List there too

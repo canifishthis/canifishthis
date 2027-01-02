@@ -2081,8 +2081,6 @@ def build_registry(b: _Build) -> None:
     (out / "widening_fold_report.json").write_text(json.dumps(_wrep, indent=1) + "\n", encoding="utf-8")
     _rrep = _info["river_call_report"]
     print(f"  ponds the owner called the river (T1659): {_rrep['counts']}")
-    for _h in _rrep["held"]:
-        print(f"    NOT joined, a cut stands on its edge: {_h['pond']} ({_h['items'][0]}): {', '.join(_h['aliases'])}")
     (out / "river_call_report.json").write_text(json.dumps(_rrep, indent=1) + "\n", encoding="utf-8")
     _lrep = _info["lake_loop_report"]
     print(f"  lake loops (T753): {_lrep['counts']} -> lake_loop_report.json")

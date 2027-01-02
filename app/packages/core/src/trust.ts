@@ -138,6 +138,7 @@ export type NoEstimate =
   | "no-station"        // nothing within reach on this water
   | "no-record"         // stations exist but none has enough history for a percentile
   | "regulated"         // the only candidates are dam-controlled and cannot speak for rain
+  | "below-dam"         // (T2216) below a big dam, and no gauge of the river itself reports: another river says nothing of it
   | "too-uncertain"     // the gauges stand too far apart: their own spread makes the interval wider than MAX_USEFUL_SPREAD
   | "poor-match"        // (T1851) the gauges agree, or there is one: too far from this water's size to say anything
   | "offline"           // the feed did not answer; say nothing rather than something stale

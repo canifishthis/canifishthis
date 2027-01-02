@@ -378,7 +378,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   const memberVM = vm.members ? memberMap(vm.members, { from: from ?? null, place: waterBox ?? null, size: { width: 320, height: 260 } }) : null;
   const detail = refuse || memberVM ? (
     <>
-      {refuse && <NoneLine palette={palette} size="body">{vm.noGauge}</NoneLine>}
+      {refuse && vm.noGauge && <NoneLine palette={palette} size="body">{vm.noGauge}</NoneLine>}
       {/* (T1851) the way to the gauge this water has all the same */}
       {refuse && onGauge && vm.elsewhere.map((g) => (
         <NavRow key={g.station} palette={palette} label={g.name} testID={`gauge-elsewhere-${g.station}`} onPress={() => onGauge(g.station)} />))}

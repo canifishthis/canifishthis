@@ -83,11 +83,12 @@ def _near(db, sid, graph, geoms, model, panels, source, *, stations, at_river, m
     from pyproj import Transformer
     from pipeline.gauges.consume import nearby
     from pipeline.gauges.consume.main_river import midpoint
+    from pipeline.gauges.liveness import speaks_now
 
     area_of = lambda n: model.area_km2(getattr(n, "stream_magnitude", None), getattr(n, "wsc", ""))  # noqa: E731
     crests, silent = nearby.big_dams(source.dams)
     on, lost = nearby.dam_sections(graph, geoms, area_of, crests)
-    dammed = nearby.below_dams(graph, area_of, on)
+    dammed, mostly = (nearby.below_dams(graph, area_of, on, share) for share in (nearby.DAM_SHARE, nearby.DAM_MOST))
     tf = Transformer.from_crs("EPSG:4326", "EPSG:3005", always_xy=True)
     gauges = []
     for s in stations:
@@ -101,7 +102,8 @@ def _near(db, sid, graph, geoms, model, panels, source, *, stations, at_river, m
             gauges.append(nearby.Gauge(st, *tf.transform(s["lon"], s["lat"]), float(area), int(years), graph.nodes[sec].wsc or "", st in regulated,
                                        owner.get(sec) or ""))
     near = nearby.build(graph, area_of, panels, gauges, xy=_Middles(geoms, midpoint), water_of=owner, kind_of=kind_of,
-                        gauged={owner[n] for n in matched.values() if n in owner}, follows=panels.follows, dammed=dammed, continues=continues)
+                        gauged={owner[n] for n in matched.values() if n in owner}, follows=panels.follows, dammed=dammed, mostly=mostly,
+                        speaking={s["station"]: at_river[s["station"]] for s in stations if speaks_now(s) and at_river.get(s["station"])}, continues=continues)
     db.executemany("INSERT INTO near_panel (sid, panel_id, area_km2, alone) VALUES (?,?,?,?)",
                    [(sid[s], p, round(a, 3), int(alone)) for s, (p, a, alone) in sorted(near.by_section.items())])
     db.executemany("INSERT INTO near_member (panel_id, ord, station, same_river, share) VALUES (?,?,?,?,?)",
@@ -118,9 +120,11 @@ def _near(db, sid, graph, geoms, model, panels, source, *, stations, at_river, m
     print(f"     nearby gauges (T2143): {len(streams):,} streams, {len(before):,} with a panel, {len(before | speaks):,} with one or with gauges "
           f"nearby; {len(near.by_section):,} sections share {len(near.members):,} lists of {len(used):,} gauges (of {len(gauges):,} that may speak); "
           f"{sum(1 for s in near.by_section if s in panels.by_section):,} sections had a panel that does not fit, "
-          f"{sum(1 for p, _a, _n in near.by_section.values() if not p):,} now have no flow")
+          f"{sum(1 for p, _a, _n in near.by_section.values() if not p):,} below a big dam say no flow")
     print(f"     big dams: {len(crests)} of {nearby.BIG_DAM_M:g} m or more in WRIS, {silent} standing dams give no height; {len(dammed):,} sections "
           f"below one{'; no section found for ' + ', '.join(lost) if lost else ''}")
+    silenced = collections.Counter(owner.get(s, s) for s, (p, _a, _n) in near.by_section.items() if not p and s in panels.by_section)
+    print(f"     no flow below a big dam, where a panel of other rivers spoke (T2216): {', '.join(f'{w} ({n})' for w, n in sorted(silenced.items()))}")
     rivers = sorted(((area_of(graph.nodes[s]) or 0, n, s) for s, n in on.items()), reverse=True)
     for a, n, s in rivers[:60]:
         print(f"       {n}: {a:,.0f} km², on {owner.get(s, s)}")

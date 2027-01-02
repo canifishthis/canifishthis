@@ -3,7 +3,7 @@
  * its routes, the route map's colouring, the lead gauge's reading or its quiet head, and the gauge switcher.
  */
 import { useCallback, useMemo, useRef, useState } from "react";
-import { leads, speaks, speakerFit, leadOver, usualShares, panelStations, smallWaterText, throughLakeStations, type DonorRow, type Horizon, type PanelAnswer, type PanelRoute, type Parameter, type Quantity,
+import { leads, speaks, speakerFit, leadOver, usualShares, belowDam, panelStations, smallWaterText, throughLakeStations, type DonorRow, type Horizon, type PanelAnswer, type PanelRoute, type Parameter, type Quantity,
          type WaterSource, type SectionId, type StationId } from "@app/data";
 import { ICE_LINE, aheadDays, CONDITIONS_WORDS, donorLastReport, FORECAST_DAY_WORDS, forecastDayMark, forecastDayName,
          forecastFigureLine, gaugeElsewhereSentence, donorReads, donorSilent, donorState, leadGapLine, LEVEL_ONLY_LEAD, freshness, gaugeCountLine, noGaugeSentence, noSignalSentence, noSignalSince,
@@ -145,7 +145,8 @@ export interface ConditionsVM {
   quiet: QuietVM | null;
   /** True where nothing speaks for the section (`speakerFor` null): draw `noGauge`, the refusal. */
   refuse: boolean;
-  noGauge: string;
+  /** Null below a big dam (T2216): the estimate's own reason says it. */
+  noGauge: string | null;
   /** (T1851) This water's own gauges that report now and may not speak for this part: a row to each, under `noGauge`. */
   elsewhere: readonly { station: StationId; name: string }[];
   /**
@@ -436,7 +437,7 @@ export function useConditionsView(
     // gone quiet, or a panel with gauges and no catchment area has a gauge that speaks for it, and "No gauge is entitled to
     // speak for this water" over it would be false (T105 review).
     refuse: refuse && others.state === "ready",
-    noGauge: elsewhere ? gaugeElsewhereSentence(elsewhere.water, elsewhere.gauges.length) : noGaugeSentence(),
+    noGauge: elsewhere ? gaugeElsewhereSentence(elsewhere.water, elsewhere.gauges.length) : speaker?.kind === "panel" && belowDam(speaker.panel) ? null : noGaugeSentence(),
     elsewhere: elsewhere?.gauges ?? [],
     // THE MATCH RECORD, only for a station that speaks here: where the panel could not answer, how this reach reaches
     // the one of its donors it was matched to. Never a trace to a gauge the map does not colour by.

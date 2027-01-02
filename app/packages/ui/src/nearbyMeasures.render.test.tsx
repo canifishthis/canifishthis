@@ -24,10 +24,12 @@ const dammed = { ...source({ areaKm2: 100, members: [member("BIG")], near: { mem
   gaugeNow: async () => ({ fetchedAt: Date.now(), value: { discharge: 900, level: 3, parameter: "discharge", percentile: 0.95, at: NOW } }) } as unknown as WaterSource;
 const feed = { index: async () => ({ listed: ["BIG"], stations: { BIG: { percentile: 0.95, parameter: "discharge", level: 0.95, reports: ["discharge", "level"], observedAt: NOW } } }) } as never;
 
-// MUTATION: `picked` without `unfit`, or `sheetLead` falling back to the panel's own members -> "BIG" under Flow
-it.each([["discharge", null], ["level", "BIG"]] as const)("below a big dam, asked for %s: the box opens on %s", async (quantity, lead) => {
+// MUTATION: `picked` without `unfit`, or `panelStations` keeping another river's gauge below a dam (T2216) -> "BIG"
+it.each([["discharge"], ["level"]] as const)("below a big dam, asked for %s: the box opens on no gauge of another river, and the reason is the dam", async (quantity) => {
   const { result } = renderHook(() => useConditionsView(dammed, S, null, 0, { feed, quantity }));
   await waitFor(() => expect(result.current.settled).toBe(true));
   await new Promise((r) => setTimeout(r, 50));
-  expect(result.current.lead).toBe(lead);
+  expect(result.current.lead).toBeNull();
+  expect(result.current.panel.answer).toEqual({ ok: false, why: "below-dam" });
+  expect(result.current.noGauge).toBeNull();   // the reason is said once
 });

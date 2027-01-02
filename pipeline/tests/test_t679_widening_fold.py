@@ -148,7 +148,7 @@ def test_a_pond_the_owner_called_the_river_joins_it():
     out = F.fold_river_calls(reg, g, {"lake:7": "gnis:1"}, rep)
     assert out["gnis:1"].section_ids == (*SIDE, "lake:7") and "wbk:7" in out["gnis:1"].ref_ids and not out["gnis:1"].boundaries
     assert kind_of(g, out, "lake:7") == "stream" and kind_of(g, reg, "lake:7") == "lake"
-    assert rep["counts"] == {"ponds": 1, "already": 0, "held": 0, "outside": 0}
+    assert rep["counts"] == {"ponds": 1, "already": 0, "outside": 0}
     # done twice, it is already there
     assert F.fold_river_calls(out, g, {"lake:7": "gnis:1"}, rep) == out and rep["already"] == ["lake:7"]
 
@@ -198,12 +198,13 @@ def test_a_river_call_that_cannot_be_done_stops_the_build_naming_each():
     assert why({"lake:7": "gnis:1"}, graph=dump) == "lake:7: not fishing water (T152)"
 
 
-def test_a_river_call_never_drops_a_cut_on_the_ponds_edge():
+def test_a_river_call_with_a_cut_on_the_ponds_edge_stops_the_build():
+    """(T2216) It was printed and the pond stayed an open lake on a closed river (South Nanaimo Reservoir). MUTATION: list it instead."""
+    import pytest
     g = _side(POOL)
     edge = RegistryBoundary(id="river__lake_7", label="lake 7", kind="lake", ref="lake:7", wbk="7", aliases=("split:dam",))
-    reg, rep = {"gnis:1": _item("gnis:1", SIDE, [edge])}, {}
-    assert F.fold_river_calls(reg, g, {"lake:7": "gnis:1"}, rep) == reg
-    assert rep["held"] == [{"pond": "lake:7", "why": "cut on its edge", "items": ["gnis:1"], "aliases": ["split:dam"]}]
+    with pytest.raises(ValueError, match="lake:7: a cut stands on its edge with gnis:1 .*split:dam"):
+        F.fold_river_calls({"gnis:1": _item("gnis:1", SIDE, [edge])}, g, {"lake:7": "gnis:1"}, {})
 
 
 def test_the_pond_calls_file_says_lake_or_river_with_its_river(tmp_path):
@@ -226,11 +227,11 @@ def test_the_pond_calls_file_says_lake_or_river_with_its_river(tmp_path):
 
 def test_the_owners_river_calls_are_the_ones_he_answered():
     """The file itself: the pool below Terzaghi Dam, the 42 he said to build, the five like the pool, 19 ponds on creeks, "Ewen", the
-    75 on side channels and the Kootenay Canal, each with his words; no lake among them. A `blk:` creek is one the found names know, by one line of its own."""
+    75 on side channels, the Kootenay Canal and the two gauged ponds of T2216 (East Canoe Creek, Nicola River), each with his words; no lake among them. A `blk:` creek is one the found names know, by one line of its own."""
     import json
     from pipeline.tests.under_test import curated
     calls = F.load_river_calls()
-    assert len(calls) == 144 and not F.load_pond_calls() & set(calls)
+    assert len(calls) == 146 and not F.load_pond_calls() & set(calls)
     entries = json.loads(curated().waters.found_names.read_text(encoding="utf-8"))["entries"]
     found = {str(b) for e in entries if len(e["target"].get("blks") or []) == 1 for b in e["target"]["blks"]}
     by_found_name = [i for i in calls.values() if i.startswith("blk:")]
