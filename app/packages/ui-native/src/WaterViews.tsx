@@ -26,7 +26,7 @@ import { PageScroll } from "./PageScroll";
 import { useLowWindow } from "./lowWindow";
 import { useKeptPlace } from "./keptPlace";
 import { regsScrollKey } from "./regs/scrollMemory";
-import { boxWithMarks, FACTS_CARD_WORDS, fitCameraIn, hatchCard, quickCell, riverLine, runsAnswer, STOCKING_WORDS, stockYears, conditionsOpening, fishSeen, factsMapFrame, HATCH_WORDS, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoNoun, infoTiles, runsDoubt, isEnvironment, lakeAccessMapLabel, LAKE_INFO_WORDS, DEPTH_CHART_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, NET_WORDS, RUN_WORDS, runSheet, stockingOf, runsTable, WATER_SCREEN_WORDS, waterNoun, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
+import { boxWithMarks, FACTS_CARD_WORDS, fitCameraIn, hatchCard, quickCell, riverLine, runsAnswer, STOCKING_WORDS, stockedBy, stockYears, conditionsOpening, fishSeen, factsMapFrame, HATCH_WORDS, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoNoun, infoTiles, runsDoubt, isEnvironment, lakeAccessMapLabel, LAKE_INFO_WORDS, DEPTH_CHART_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, NET_WORDS, noRunWords, RUN_WORDS, runSheet, stockingOf, runsTable, WATER_SCREEN_WORDS, waterNoun, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
 import { openProbe, type ItemId, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
 import { isPrerendering, LayoutWidthContext, useBcToday, useDepthUnit, useUnits, type PanelFeed } from "@app/ui";
 import type { MapProps, TileEndpoints } from "@app/map";
@@ -354,14 +354,14 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   const streamMap = useWaterStreamMap({ store: waterKind === "stream" ? store.value ?? null : null, lines, item, facts: facts ?? null, retry: askStream.n });
   askStream.watch(streamMap.state === "failed");
   const units = useUnits();   // (T1458) a river's length and August temperature follow the Units choice too
+  const today = useBcToday(), hatchDay = { month: today.getMonth() + 1, day: today.getDate() };
+  const stockRows = wholeItem ? stocking?.feed?.lakes[wholeItem]?.rows ?? null : null;
   const answers = useMemo(() => infoTiles({ kind: waterKind, areaHa, facts }, units), [waterKind, areaHa, facts, units]);
-  const fish = useMemo(() => fishSeen(facts?.species, facts?.reach ?? null, infoNoun(waterKind, facts?.stream ?? null)), [facts, waterKind]);
+  const fish = useMemo(() => fishSeen(facts?.species, facts?.reach ?? null, infoNoun(waterKind, facts?.stream ?? null), stockRows ? stockedBy(stockRows, today) : []), [facts, waterKind, stockRows, today]);
   const more = useMemo(() => moreAbout({ kind: waterKind, areaHa, facts }, units), [waterKind, areaHa, facts, units]);
   const came = useKeptTab("info", item, palette, useUnits(), { side: desk?.side });
-  const today = useBcToday(), hatchDay = { month: today.getMonth() + 1, day: today.getDate() };
   // (T200) and so is its stocking: listed, and alerted, by the whole lake
   const stocked = useMemo(() => stockingOf(stocking?.feed ?? null, wholeItem, today, units), [stocking?.feed, wholeItem, today, units]);
-  const stockRows = wholeItem ? stocking?.feed?.lakes[wholeItem]?.rows ?? null : null;
   const wholeName = facts?.whole?.name ?? name;
   // (T2197) told for today, also while the big Facts map shows another month
   const vm = useMemo(() => (runs.facts && !runs.problem && section !== null && runs.chosen.length
@@ -397,8 +397,8 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
         <RunsTableView table={table} fishImages={fishImages} palette={palette} />
         {damLine && line(damLine, "info-runs-dam")}
       </>
-    // a water with no run of the chosen species: said (as the run rows said it), with the source's credit
-    : vm ? <>{vm.noneOfSpecies && line(vm.noneOfSpecies, "info-none-of-species")}
+    // (T2212) no run here: said (of every salmon only where no section of the water has one), with the source's credit
+    : vm ? <>{line(noRunWords(runs.facts, sheet.state === "ready" ? sheet.value?.sections.map(Number) ?? null : null, vm), "info-none-of-species")}
              <Text testID="runs-credit" style={{ ...TYPE.small, color: palette.sub }}>{vm.credit}</Text></>
     : line(RUN_WORDS.noSpeciesChosen, "info-no-species");   // (T1189 PROPOSAL) never a heading over nothing
   const pageBody = section === null
@@ -534,7 +534,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
                           alert={wholeItem && wholeName && stocking?.feed ? { item: wholeItem, name: wholeName, feed: stocking.feed } : null} /> });
     // (T2172) what hatches through the year
     const hatches = hatchesRead.state === "ready" ? hatchesRead.value ?? null : null;
-    if (hatches) topics.push({ key: "hatch", title: HATCH_WORDS.title, said: isPrerendering() ? undefined : hatchCard(hatches, hatchDay).label, card: <HatchFace hatches={hatches} today={today} palette={palette} />,
+    if (hatches) topics.push({ key: "hatch", title: HATCH_WORDS.title, aside: isPrerendering() ? null : hatchCard(hatches, hatchDay).aside, said: isPrerendering() ? undefined : hatchCard(hatches, hatchDay).label, card: <HatchFace hatches={hatches} today={today} palette={palette} />,
       body: <HatchBody hatches={hatches} day={hatchDay} palette={palette} /> });
     if (fish) topics.push({ key: "fish", title: F.fish, aside: fish.lastSeen, body: null,
       card: <FishHere fish={fish} fishImages={fishImages} palette={palette} source={source} item={item} section={section} part={part} loader={loader} /> });

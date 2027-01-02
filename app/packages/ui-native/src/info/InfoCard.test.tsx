@@ -48,7 +48,7 @@ const source = (kind: string, areaHa: number | null) => ({
   ...makeFixtureSource(),
   water: async () => ({ item: WATER, name: "Test Water", kind, sections: [12 as unknown as SectionId], areaHa }),
 });
-const runs = { facts: {} as never, problem: null, loading: false, chosen: [{ name: "Coho" }], pentad: 5, today: 51 } as never;
+const runs = { facts: { runsAt: () => [] } as never, problem: null, loading: false, chosen: [{ name: "Coho" }], pentad: 5, today: 51 } as never;
 const mount = (kind: string, areaHa: number | null, f: WaterFactsOf | null, vm: RunSheetVM | null = null,
                over: Record<string, unknown> = {}) => {
   held.facts = f; held.vm = vm;
@@ -92,6 +92,19 @@ describe("a lake with everything", () => {
     fireEvent.click(await screen.findByTestId("stock-alert"));
     await waitFor(() => expect(settings.read().stocking).toMatchObject([{ item: "wbk:9", name: "Shannon Lake", on: true }]));
   });
+  it("(T2212) the stocking page opens on every size: the year's fish are all counted, and a size picks its own", async () => {
+    const feed = parseStockingFeed({ format: STOCKING_FEED_FORMAT, minAppVersion: "0.0.0", checkedAt: "2026-12-24T15:05:00Z", newest: "2026-12-07",
+      lakes: { [WATER]: { rows: [["2026-06-07", "CCT", "Fry", 500, 5, "2026-06-08"], ["2026-04-07", "RB", "Yearling", 300, 700, "2026-04-08"]] } } })!;
+    mount("lake", 10, LAKE_FACTS, null, { stocking: { feed, loading: false } });
+    expect((await screen.findByTestId("facts-open-stocked")).textContent).toContain("Years stocked, by month");
+    await openTopic("stocked");
+    const size = (w: string) => screen.getByText(w, { selector: "[data-testid^=stocked-size] *" }).closest("[role=radio]")!;
+    expect(screen.getByTestId("info-stocked").textContent).toContain("Fish each yearAll sizes");
+    expect([size("All sizes"), size("Catchable size")].map((e) => e.getAttribute("aria-checked"))).toEqual(["true", "false"]);
+    expect(screen.getByTestId("info-stocked").textContent).toContain("2026800");
+    fireEvent.click(size("Catchable size"));
+    expect(screen.getByTestId("info-stocked").textContent).toContain("2026300");
+  });
   it("(T1658) a part of a split lake says the facts are the whole lake's, over the figures and first in the small print in the fold; a whole lake says nothing", async () => {
     mount("lake", 38920, { ...LAKE_FACTS, whole: { item: "wbk:9", name: "Kootenay Lake" } } as WaterFactsOf);
     await screen.findByTestId("info-tiles");
@@ -125,6 +138,21 @@ describe("a lake with everything", () => {
 });
 
 describe("a lake with no facts", () => {
+  it("(T2212) no run of any salmon here: said for all of them, whichever fish is picked", async () => {
+    mount("lake", null, null, { rows: [], credit: "Run timing: test credit" } as unknown as RunSheetVM);
+    expect((await screen.findByTestId("facts-flat-runs")).textContent).toBe("Salmon and steelheadNo salmon or steelhead run is recorded on this water. No record does not mean no fish.Run timing: test credit");
+  });
+  it("(T2212) a run on another section of the water (the lower Stikine): the page never denies every salmon", async () => {
+    const none = { rows: [], credit: "Run timing: test credit", noneOfSpecies: "No coho run is recorded on this water. No record does not mean no fish." } as unknown as RunSheetVM;
+    const two = { ...source("stream", null), water: async () => ({ item: WATER, name: "Test Water", kind: "stream", sections: [12, 13], areaHa: null }) };
+    mount("stream", null, null, none, { source: two, runs: { ...(runs as object), facts: { runsAt: (s: number) => (s === 13 ? [{}] : []) } } });
+    expect((await screen.findByTestId("info-none-of-species")).textContent).toBe("No coho run is recorded on this water. No record does not mean no fish.");
+  });
+  it("(T2212) a creek with no name: its other sections are not known, so the page never denies every salmon", async () => {
+    const none = { rows: [], credit: "Run timing: test credit", noneOfSpecies: "No coho run is recorded on this water. No record does not mean no fish." } as unknown as RunSheetVM;
+    mount("stream", null, null, none, { item: null });
+    expect((await screen.findByTestId("info-none-of-species")).textContent).toBe("No coho run is recorded on this water. No record does not mean no fish.");
+  });
   it("draws the cards that hang on no fact of this lake, and says none of the others is missing", async () => {
     mount("lake", null, null);
     await screen.findByTestId("facts-flat-runs");
@@ -157,6 +185,18 @@ describe("(T1332 U-map) a stream's map card", () => {
     const river = await screen.findByTestId("facts-river");
     expect(cards()).toEqual(["flat quick", "river", "flat runs", "hatch", "flat fish"]);
     expect(river.textContent).toMatch(/Steelhead: up to 33\.6 km.*Salmon: up to 16\.1 km|Salmon: up to 16\.1 km.*Steelhead: up to 33\.6 km/);
+  });
+  // MUTATION: draw the bar for `whole` -> the words come after "Mouth", with a stop under them
+  it("(T2212) fish that swim the whole river: the words stand over the line, with no stop bar on it", async () => {
+    const draw = async (reach: WaterFactsOf["reach"]) => {
+      const f = { ...RIVER_FACTS, reach };
+      held.stream = { state: "ready", value: { stem: null, box: BOX, key: "2855:7", view: streamMapView(f, { stem: null, lakeName: () => null, units: "metric" })! }, error: null };
+      mount("stream", null, f);
+      const t = (await screen.findByTestId("facts-river")).textContent!, line = screen.getByTestId("facts-river-reach").textContent!; cleanup();
+      return t.indexOf("Mouth") < t.indexOf(line);
+    };
+    const whole = { salmon: "whole", salmon_km: null, salmon_dam_below: false, steelhead: "whole", steelhead_km: null, steelhead_dam_below: false } as WaterFactsOf["reach"];
+    expect(await draw(whole)).toBe(false);
   });
   it("nothing to say: no card; still reading: no card; a failed read: the fault said in its place, the page kept", async () => {
     mount("stream", null, RIVER_FACTS);

@@ -29,7 +29,7 @@ describe("the hatch page", () => {
   });
   it("an insect opens in place, and a screen reader hears its state", () => {
     mount();
-    const row = screen.getByRole("button", { name: "Green drakes, Some" });
+    const row = screen.getByRole("button", { name: "Green drakes, Some, Jun–Aug" });
     expect(screen.queryByTestId("hatch-about-drake")).toBeNull();
     fireEvent.click(row);
     expect(row.getAttribute("aria-expanded")).toBe("true");

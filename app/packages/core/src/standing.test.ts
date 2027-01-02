@@ -96,7 +96,8 @@ describe("figureIn", () => {
   });
   it("(T2001) a creek that runs is never at 0: a flow under 0.01 has one figure", () => {
     expect([0.0004, 0.00047, 0.003, 0.0096, 0.01, 0.014, 0, -0.002, 1e-17].map((v) => figureIn(v, "discharge")))
-      .toEqual(["0.0004", "0.0005", "0.003", "0.01", "0.01", "0.01", "0", "-0.002", "0"]);
+      .toEqual(["0.0004", "0.0005", "0.003", "0.01", "0.01", "0.01", "0", "0", "0"]);
+    // (T2212) less than no water, a gauge's small error, is none
   });
 });
 

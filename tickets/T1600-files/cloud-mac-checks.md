@@ -611,6 +611,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     wide "Done" can be seen and is pale, and "1 to 1000 cm" stands beside the number; change it to 80, press Done: the tile says "80 cm". (b) On a very slow line (not airplane mode) press Send: after about
     three seconds "Thank you. Sent when you are online."; give the line back: it becomes "Thank you." without a press. (c) Spots, a visit of this week on a river: its clarity is five drops, empty for
     clear; "Tell us", Send; then Edit, another drop, Save: "Tell us" is back. With the largest text the drops stand in rows and no word is cut.
+90. T2212, the Facts page's six groups of faults. A build of its commit on both phones, staging's data. (a) Largest text: Vedder River > Facts > "Fish here": a year with no room beside the name stands whole under it. (b) Normal text:
+    Cowichan River > Facts: "How far fish can swim up" or "Along the river" has no black stop bar; in "Salmon and steelhead" some days are pale and the key says "Some years". (c) Same page, the small map: in a dot with two numbers
+    (10 or more, on a river with many places, e.g. Fraser River) both numbers are inside the dot. (d) Vedder River > Facts > "Insect hatches": each row ends with its months and the bars have full colours. (e) Reginald Lake > Facts:
+    "Years stocked, by month" over the bars; open it: "All sizes" is chosen; under "Fish here" the rainbow trout says "stocked 2026". (f) Conditions map: the eight days stand in one row. A gauge's page: "Chart | Table" and the year buttons stand in one row, no word cut. With VoiceOver or TalkBack an insect's row says its months.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

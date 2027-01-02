@@ -14,6 +14,7 @@ import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { hitProps } from "../regs/hit";
 import { Chevron } from "../Chevron";
+import { NameValue } from "../NameValue";
 import { SheetHost } from "../regs/SheetHost";
 import { useFishSheets } from "./useFishSheets";
 import type { FishImages } from "../regs/types";
@@ -42,11 +43,11 @@ export function FishHere({ fish: listed, fishImages, palette, source, item, sect
         const body = (
           <>
             <View style={picture}>{art && <Image source={art} resizeMode="contain" accessibilityIgnoresInvertColors style={picture} />}</View>
-            <View style={{ flex: 1 }}>
+            {/* (T2212) the year goes under the name where the name's longest word has no room beside it */}
+            <NameValue name={r.name} fontSize={TYPE.bodyStrong.fontSize} gap={SPACE.s2} value={r.when && <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{r.when}</Text>}>
               <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{r.name}</Text>
               {r.spawning && <Text testID={`info-fish-${r.code}-spawning`} style={{ ...TYPE.meta, color: palette.sub }}>{W.spawning}</Text>}
-            </View>
-            {r.lastYear !== null && <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{r.lastYear}</Text>}
+            </NameValue>
             {key && <Chevron kind="next" colour={palette.accent} size={16} />}
           </>
         );

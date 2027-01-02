@@ -61,7 +61,8 @@ describe("the word is about the number beside it", () => {
   it("a number newer than the compared one keeps its word by its own rank", async () => {
     page({ runs: [runOf("CLEVER")], reading: { percentile: null, standing: "no-record", rankedAt: new Date(Date.now() - 90 * 60_000).toISOString(), ownRank: 0.85, discharge: 90 } });
     await waitFor(() => expect(said("now-word")).toBe("High"));
-    expect([said("gauge-standing"), screen.queryByTestId("next-days") !== null]).toEqual([null, true]);
+    await waitFor(() => expect(screen.queryByTestId("next-days")).toBeTruthy());   // its own read: later than the word on a slow machine
+    expect(said("gauge-standing")).toBeNull();
   });
   // MUTATION PIN: a level the tide moves, with a word and nothing to say that it is the day's average that is compared
   it("a newer level that the tide moves says the average its word is about", async () => {

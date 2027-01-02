@@ -175,7 +175,8 @@ export function buildNextDays(i: NextDaysInput): NextDays | null {
   // the days: "now", then the middle of each day after it
   const today = localDate(newest.t);
   const step = (day: string) => i.clarityOn?.(day) ?? null;
-  const days: ClarityDay[] = [{ day: today, label: i.nowLabel, x: x(newest.t), step: step(today) }];
+  // (T2212) with no day ahead "now" is near the right edge: its word ends there, and was cut
+  const days: ClarityDay[] = [{ day: today, label: i.nowLabel, x: Math.min(x(newest.t), i.width - LABEL_ROOM / 2 - 2), step: step(today) }];
   const mids: number[] = [];
   for (let m = nextBcMidnight(newest.t); m < t1; m = nextBcMidnight(m)) {
     mids.push(m);
@@ -186,7 +187,7 @@ export function buildNextDays(i: NextDaysInput): NextDays | null {
   for (let m = nextBcMidnight(t0); alone && m < newest.t; m = nextBcMidnight(m)) {
     mids.push(m);
     const noon = m + DAY / 2, day = localDate(m);
-    if (x(newest.t) - x(noon) >= LABEL_ROOM) days.push({ day, label: bcWeekdayAbbr(noon), x: x(noon), step: step(day) });
+    if (days[0]!.x - x(noon) >= LABEL_ROOM) days.push({ day, label: bcWeekdayAbbr(noon), x: x(noon), step: step(day) });
   }
   const clarityRuns: ClarityRun[] = [], wordOf = (s: ClarityStep | null) => (s === null ? null : OUTLOOK_WORDS.steps[s]);
   for (const d of days) {
@@ -377,12 +378,15 @@ export function buildPastYear(i: PastYearInput): PastYear | null {
     width: i.width, height: i.height, plot,
     low: between(0, 1), normal: between(1, 3), high: between(3, 4), line,
     yTicks: [...new Set(marks)].filter((v) => v > lo && v < hi).map((v) => ({ value: v, at: y(v) })),
-    xTicks: [0, 2, 4, 6, 8, 10].map((m) => ({ label: monthAbbr(m), at: x((Date.UTC(i.year, m, 15) - Date.UTC(i.year, 0, 1)) / DAY) })),
+    xTicks: MONTHS_SAID.find((ms) => plot.width / ms.length >= MONTH_ROOM || ms.length === 2)!.map((m) => ({ label: monthAbbr(m), at: x((Date.UTC(i.year, m, 15) - Date.UTC(i.year, 0, 1)) / DAY) })),
     read: { index, value, x: x(index), y: y(value), standing: standing(percentileInBand(value, band)), day: dayOf(i.year, index), normal: band ? [band[1], band[3]] : null },
     indexAt: (px) => nearest(((px - plot.x) / plot.width) * (days - 1)),
     step: (from, by) => held[Math.max(0, Math.min(held.length - 1, held.indexOf(nearest(from)) + by))]!,
   };
 }
+
+/** (T2212) the months written under a year: every second one, fewer where they would touch */
+const MONTHS_SAID = [[0, 2, 4, 6, 8, 10], [0, 3, 6, 9], [0, 4, 8], [1, 7]] as const, MONTH_ROOM = 32;
 
 /** The round figure nearest to `v`: 1, 2 or 5 times a power of ten. */
 function niceOf(v: number): number {

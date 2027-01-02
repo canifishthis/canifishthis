@@ -22,7 +22,7 @@ export function RiverCard({ view, line, theme, palette, onGo }: {
   view: StreamMapView; line: ReturnType<typeof riverLine>; theme: string; palette: Palette; /** show a place on the map; null: no map here */ onGo: ((n: number) => void) | null;
 }) {
   const [all, setAll] = useState(false), rows = view.along?.rows ?? [], { reach, stop, few } = riverStops(view, line), shown = all ? rows : rows.slice(0, few), whole = shown.length === rows.length;
-  const { ink, paper } = infoMarkColours(theme), swum = reachKeyColours(theme).dark, water = palette.depthBands[4]!, at = line?.reach ? stop : 0;
+  const { ink, paper } = infoMarkColours(theme), swum = reachKeyColours(theme).dark, water = palette.depthBands[4]!, at = line?.whole ? rows.length + 1 : line?.reach ? stop : 0;
   const railOf = (i: number) => (at !== null && i < at ? swum : water);
   const rail = (c: string, part: "whole" | "upper" | "lower" = "whole") => <View pointerEvents="none" style={{ position: "absolute", left: (DISC - LINE) / 2, width: LINE, top: part === "lower" ? "50%" : 0, bottom: part === "upper" ? "50%" : 0, backgroundColor: c }} />;
   const disc = (fill: string, child?: ReactNode) => <View style={{ width: DISC, height: DISC, borderRadius: round(DISC), backgroundColor: fill, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: palette.card }}>{child}</View>;
@@ -41,8 +41,9 @@ export function RiverCard({ view, line, theme, palette, onGo }: {
   );
   return (
     <FactsCard title={view.along?.title ?? view.words?.title ?? null} aside={rows.length ? view.along!.kmHead : null} palette={palette} testID="facts-river">
+      {/* (T2212) fish that swim the whole river have no bar: the words stand over a line that is theirs up to the source */}
       {stop === null && reach.length > 0 && <View testID="facts-river-reach" style={{ flexDirection: "row" }}>{swim}</View>}
-      {(rows.length > 0 || stop !== null) && (
+      {(rows.length > 0 || stop !== null || line?.whole) && (
         <View>
           <View style={END}>
             {rail(line?.reach ? swum : water, "lower")}{disc(line?.reach ? swum : water)}

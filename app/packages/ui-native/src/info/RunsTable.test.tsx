@@ -33,7 +33,7 @@ describe("the F5 table", () => {
       "Steelhead. Coming in from the sea. Summer: May–Nov; Winter: Nov–Apr.",
       "Chinook salmon. Coming in from the sea. Spring: Apr–Aug; Summer: May–Sep; Fall: Aug–Oct; Other: Aug–Oct.",
       "Coho salmon. Coming in from the sea. Run: Sep–Oct.",
-      "Sockeye salmon. Coming in from the sea. Early: Jun–Jul; Early summer: Jun–Sep; Summer: Jul–Sep; Late: Jul–Sep; Other: Jun–Aug.",
+      "Sockeye salmon. Coming in from the sea. Early: Jun–Jul; Early summer: Jul–Sep; Summer: Jul–Sep; Late: Aug–Sep; Other: Jun–Aug.",
       "Pink salmon. Coming in from the sea. Run: Aug–Sep.",
       "Chum salmon. Not coming in from the sea. Run: Sep–Nov.",
     ]);
