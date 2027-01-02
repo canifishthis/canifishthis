@@ -20,4 +20,8 @@ Source: the screens audit of 2027-01-02, card `hunt3-screens-only-rising`.
   day asked anew which rivers still had their change ahead: on Vancouver Island 52 rivers in colour at the press, 2 on Thursday.
 - While picked, the line counts the rivers in colour on every day and keeps its cross, since it is the only way back. The arrows under the days are of what is still ahead.
 - A river with an arrow is always in colour, also one that was not among those picked (picked on Friday, then back to Now).
-- **The forecast list with large text:** the names and the days' letters stop growing at 1.3 times, the size that labels stop at everywhere, so the seven days keep their room.
+- **The forecast list with large text:** the names and the days' letters stop growing at 1.3 times, the size that labels stop at everywhere, so the seven days keep their room. On a phone
+  too narrow for that (360 wide: "Mo" and "We" came out as "…" on the Mac's Android) they stop a little sooner, where the seven days still fit; at 320 wide at 1.04 times.
+- **The iPhone's map** (Mac, c8c63f3408): in 2 of 9 tries the Fraser, the Harrison and the lakes came back in colour from Wednesday on, with the card right. It looks like T2151's fault: another
+  day's labels (`standing`, `kn`) land after the look was written to the layers, and leave the lines they are on in an older look. Its cure, the colours written once more after the labels, was for
+  Temp only; now it is also for a Conditions map that greys all but a few rivers, colours and opacities (`paintAgain`, `native/mapbox/useStyleJson.ts`).

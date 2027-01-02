@@ -6,7 +6,7 @@
  * (`forecastFromVM`); no control at all where the feed offers nothing to pick (`useForecastFrom`).
  */
 import { useState } from "react";
-import { View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import { BASIN_DAYS_WORDS, FORECAST_FROM_WORDS as W, forecastFromName, OWN_MODEL, type ForecastFromRow } from "@app/core";
 import { useForecastFromList, type ForecastFrom as Choice } from "@app/ui";
 import { Badge } from "./Badge";
@@ -26,6 +26,9 @@ const LIST_W = 380;
 const CELL_H = 22;
 /** between two days: the cells read as one row */
 const CELL_GAP = 2;
+/** a day's letters ("We", the widest pair: 17.2), px at normal text, and what stands beside the names and the days in a row */
+const DAY_W = 18;
+const ROW_ROOM = 2 * SPACE.s3 + 6 * CELL_GAP;
 
 function Day({ day, palette }: { day: ForecastFromRow["days"][number]; palette: Palette }) {
   const colour = day.band === null ? null : palette.band[day.band];
@@ -37,15 +40,18 @@ function Day({ day, palette }: { day: ForecastFromRow["days"][number]; palette: 
 export function ForecastFromList({ from, palette, onPicked, where }: { from: Choice; palette: Palette; onPicked: () => void; /** (T2213) on the map: the one area whose days these are, whatever else is in view */ where?: string }) {
   const { list, again } = useForecastFromList(from);
   // (T2214, jasij 2027-01-02, "A: text stops growing") past a label's size the names took the room of the seven days, whose letters ran into each other
-  const name = { width: Math.round(NAME_W * useScaleUpTo(LABEL_SCALE)) };
+  // A narrow phone's list stops a little sooner, where the names and the seven days still fit side by side (360 wide: "Mo" and "We" came out as "…")
+  const window = useWindowDimensions().width, [own, setOwn] = useState<number | null>(null);
+  const cap = Math.min(LABEL_SCALE, Math.max(1, ((own ?? window) - ROW_ROOM) / (NAME_W + 7 * DAY_W)));
+  const name = { width: Math.round(NAME_W * useScaleUpTo(cap)) }, words = { ...LABEL_PROPS, maxFontSizeMultiplier: cap };
   if (list.state !== "ready")
     return <View style={{ paddingHorizontal: SPACE.s3 }}><PartPending palette={palette} what={BASIN_DAYS_WORDS.part} state={list.state === "failed" ? "failed" : "loading"} onRetry={again} testID="forecast-from-pending" /></View>;
   return (
-    <View testID="forecast-from-list" accessibilityRole="radiogroup" accessibilityLabel={where ? `${W.from}, ${where}` : W.from}>
+    <View testID="forecast-from-list" onLayout={(e) => setOwn(e.nativeEvent.layout.width)} accessibilityRole="radiogroup" accessibilityLabel={where ? `${W.from}, ${where}` : W.from}>
       {where && <Text testID="forecast-from-where" style={{ ...TYPE.bodyStrong, color: palette.ink, paddingHorizontal: SPACE.s3, paddingTop: SPACE.s2 }}>{where}</Text>}
       <View aria-hidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: SPACE.s3, paddingTop: SPACE.s2, paddingBottom: SPACE.s1 }}>
-        <Text {...LABEL_PROPS} style={{ ...TYPE.metaBold, color: palette.sub, ...name }}>{W.from}</Text>
-        <View style={{ flex: 1, flexDirection: "row", columnGap: CELL_GAP }}>{list.value.heads.map((d) => <Text key={d} {...LABEL_PROPS} numberOfLines={1} style={{ ...TYPE.caption, color: palette.sub, flex: 1, textAlign: "center" }}>{d}</Text>)}</View>
+        <Text {...words} style={{ ...TYPE.metaBold, color: palette.sub, ...name }}>{W.from}</Text>
+        <View style={{ flex: 1, flexDirection: "row", columnGap: CELL_GAP }}>{list.value.heads.map((d) => <Text key={d} {...words} style={{ ...TYPE.caption, color: palette.sub, flex: 1, textAlign: "center" }}>{d}</Text>)}</View>
       </View>
       {list.value.rows.map((r) => (
         <Pressable key={r.name} testID={`forecast-from-${r.name}`} accessibilityRole="radio" aria-checked={r.on} accessibilityLabel={r.label} {...hitProps({ w: LIST_W, h: MIN_HIT })}
@@ -53,7 +59,7 @@ export function ForecastFromList({ from, palette, onPicked, where }: { from: Cho
                    style={{ minHeight: MIN_HIT, flexDirection: "row", alignItems: "center", paddingHorizontal: SPACE.s3, borderTopWidth: 1, borderTopColor: palette.line, backgroundColor: r.on ? palette.tint : palette.card }}>
           {r.on && <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 4, backgroundColor: palette.accent }} />}
           <View style={{ ...name, flexDirection: "row", alignItems: "center", columnGap: SPACE.s2 }}>
-            <Text {...LABEL_PROPS} style={{ ...(r.on ? TYPE.regsBodyBold : TYPE.regsBody), color: palette.ink }}>{r.name}</Text>
+            <Text {...words} style={{ ...(r.on ? TYPE.regsBodyBold : TYPE.regsBody), color: palette.ink }}>{r.name}</Text>
             {r.beta && <Badge palette={palette} label={W.beta} />}
           </View>
           <View style={{ flex: 1, flexDirection: "row", columnGap: CELL_GAP }}>{r.days.map((d, i) => <Day key={list.value.heads[i]} day={d} palette={palette} />)}</View>
