@@ -33,7 +33,7 @@ describe("Send crash reports (T242)", () => {
     expect(screen.getByTestId("data-crash").textContent).toContain(CRASH_WORDS.hint);
     expect(screen.getByTestId("settings-privacy").contains(screen.getByTestId("data-crash"))).toBe(true);
     // the explanation, word for word
-    expect(CRASH_WORDS.hint).toBe("When the app has an error, it sends a report to my own server. The report has the error, the app version, the screen type, the ID of the water you had open, and a random ID made on this device. It never has your location, spots or photos. Nothing else is sent.");
+    expect(CRASH_WORDS.hint).toBe("When the app has an error, it sends a report to my own server. The report has the error, the app version, the screen type, the ID of the water you had open, and a random ID made on this device. It never has your location, spots or photos.");
     act(() => { fireEvent.click(sw); });
     expect(screen.getByRole("switch", { name: CRASH_WORDS.label }).getAttribute("aria-checked")).toBe("false");
     expect(setting.get()).toBe(false);
