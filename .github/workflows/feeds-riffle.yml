@@ -17,7 +17,7 @@ name: feeds — RIFFLE, our own river forecast
 #      fail without failing RIFFLE, which is kept by then (docs/runbooks/silt.md)
 # The repository is public, so the forecast and the bundle are never attached to the run.
 #
-# TARGET: staging unless `target` says production (T2192). Each bucket has its own keys, its own data site and its own queue; the guard
+# TARGET: staging unless `target` says production (T2194). Each bucket has its own keys, its own data site and its own queue; the guard
 # refuses a production run without production's keys, so it never falls back on staging's.
 #
 # SECRETS (the GitHub Environment `feeds`, main only, as feeds-hydat.yml), in the env of the steps that talk to R2, and of the guard that compares them, only:

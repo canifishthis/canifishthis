@@ -1,10 +1,10 @@
-# T2192 — RIFFLE can run for production, in private
+# T2194 — RIFFLE can run for production, in private
 
 Status: IN PROGRESS — a draft; the owner's yes comes after a few good days on staging
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2192 | RIFFLE can run for production, in private | IN PROGRESS | | The owner's yes, his three steps (`docs/runbooks/riffle.md`, "Production"), one review, the merge, then the production deploy |
+| T2194 | RIFFLE can run for production, in private | IN PROGRESS | | The owner's yes, his three steps (`docs/runbooks/riffle.md`, "Production"), one review, the merge, then the production deploy |
 
 Release: next release
 Affects: repo only

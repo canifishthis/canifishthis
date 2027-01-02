@@ -56,7 +56,7 @@ Off again: `SILT_SHOW = "off"` takes it out of the app at the next gauge run, `S
 
 ## Production, once 1.1.0 is out and staging has run well for a few days (the owner)
 
-The production worker starts the job for production's own bucket. Without that bucket's keys the job stops at its guard, and the worker says so by email; it never writes to staging. Do 1 to 3 before the pull request of T2192 is merged.
+The production worker starts the job for production's own bucket. Without that bucket's keys the job stops at its guard, and the worker says so by email; it never writes to staging. Do 1 to 3 before the pull request of T2194 is merged.
 
 1. Make R2 keys for the production bucket only (Object Read and Write), and set them as `PROD_R2_ACCESS_KEY_ID` and `PROD_R2_SECRET_ACCESS_KEY` in the GitHub Environment `feeds`:
    `gh secret set PROD_R2_ACCESS_KEY_ID --env feeds`, then the same with `PROD_R2_SECRET_ACCESS_KEY`. Without `--env feeds` every workflow of the repo could read them.
@@ -76,7 +76,7 @@ The production worker starts the job for production's own bucket. Without that b
    ```
    Without `dams.zip` the forecast still comes, but the gauges below dams have no warning and no range.
 3. 1.1.0's worker must be live on production, and `GITHUB_DISPATCH_TOKEN` set on it (`secrets.md`).
-4. Merge the pull request of T2192 (it opens the workflow's guard and sets `RIFFLE_RUN = "on"` in `wrangler.prod.toml`). One run by hand that keeps nothing:
+4. Merge the pull request of T2194 (it opens the workflow's guard and sets `RIFFLE_RUN = "on"` in `wrangler.prod.toml`). One run by hand that keeps nothing:
    `gh workflow run feeds-riffle.yml --ref main -f target=production -f upload=false`.
 5. `CONFIRM_PROD=bc-fishing-feeds deploy/prod/feeds.sh` from main. Within seven hours `latest.json` in the production bucket names a new weather run.
 6. Only once the app that people have names the sources (PR 1607) and says in words that a gauge is below a dam, as in step 5 for staging: `RIFFLE_SHOW = "on"` there by a pull request, and deploy once more. Out again: `"off"` and deploy.

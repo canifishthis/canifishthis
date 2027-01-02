@@ -209,7 +209,7 @@ describe("the switches, through the worker", () => {
     } finally { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); }
   });
 
-  it("the owner turned the private runs on for staging (2027-01-02) and RIFFLE's for production (T2192); nothing is shown", () => {
+  it("the owner turned the private runs on for staging (2027-01-02) and RIFFLE's for production (T2194); nothing is shown", () => {
     for (const [f, run] of [["wrangler.toml", "on"], ["wrangler.prod.toml", "off"]] as const) {
       const t = readFileSync(join(__dirname, "..", f), "utf-8");
       for (const [v, is] of [["RIFFLE_RUN", "on"], ["RIFFLE_SHOW", "off"], ["SILT_RUN", run], ["SILT_SHOW", "off"]] as const) expect(t.match(new RegExp(`^${v} = .*$`, "gm")), f).toEqual([`${v} = "${is}"`]);

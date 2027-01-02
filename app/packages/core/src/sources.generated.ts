@@ -420,7 +420,12 @@ export const CREDITS = {
     "wording": "Contains information licensed under the Open Government Licence – British Columbia: Freshwater fish habitat accessibility model (Province of B.C.)"
   },
   "hydat": {
-    "also": [],
+    "also": [
+      {
+        "licence": "ecccData",
+        "wording": "Contains information licenced under the Data Server End-use Licence of Environment and Climate Change Canada."
+      }
+    ],
     "files": [],
     "from": "Environment and Climate Change Canada",
     "heading": "Environment and Climate Change Canada",

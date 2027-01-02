@@ -21,7 +21,7 @@ The terms of ECCC's data services, ECMWF, NOAA and Copernicus Sentinel were read
 Geological Survey's. NASA POWER's page opened, but its terms were not found on it.
 ECMWF's ensemble was used in tests and is for research only: the training scripts show that neither the forecast nor its range learned from it.
 
-Found on the way, not changed: the live gauge readings come from the same ECCC server, whose licence is not the Open Government Licence that their credit names.
+Found on the way: the live gauge readings come from the same ECCC server, whose licence is not the Open Government Licence that their credit named. T2192 corrects that.
 
 ## Test
 `pipeline/tests/test_source_registry.py`. On a phone: More, Sources and licences, "Our river forecast and clarity".

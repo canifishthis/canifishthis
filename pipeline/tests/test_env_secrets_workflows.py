@@ -59,7 +59,7 @@ PROD = {"TARGET": "production", "BUCKET": "bc-fishing-regulations", "DATA": "htt
     (PROD | {"DATA": STAGING["DATA"]}, False), (STAGING | {"TARGET": ""}, False), (STAGING | {"DAY": "today"}, False),
 ])
 def test_riffles_guard_takes_a_target_only_with_its_own_bucket_site_and_keys(env, ok):
-    """(T2192) an unset production key would silently read as staging's in the steps after it."""
+    """(T2194) an unset production key would silently read as staging's in the steps after it."""
     step = _load("feeds-riffle.yml")["jobs"]["riffle"]["steps"][0]
     assert set(step["env"]) == set(GUARD_KEYS)
     r = subprocess.run(["bash", "-e", "-c", step["run"]], env={"PATH": os.environ["PATH"], "DAY": "", **GUARD_KEYS, **env}, capture_output=True, text=True)
