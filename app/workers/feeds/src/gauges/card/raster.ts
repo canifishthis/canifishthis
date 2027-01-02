@@ -75,6 +75,12 @@ export class Canvas {
     this.px[p] = this.colour([Math.round(b[0]! + (c[0] - b[0]!) * q), Math.round(b[1]! + (c[1] - b[1]!) * q), Math.round(b[2]! + (c[2] - b[2]!) * q)]);
   }
 
+  /** a small filled circle, without a mask of the whole picture */
+  dot(at: Pt, r: number, c: Rgb): void {
+    for (let y = Math.floor(at[1] - r - 1); y <= at[1] + r + 1; y++)
+      for (let x = Math.floor(at[0] - r - 1); x <= at[0] + r + 1; x++) this.blend(x, y, c, Math.max(0, Math.min(1, r + 0.5 - Math.hypot(x + 0.5 - at[0], y + 0.5 - at[1]))));
+  }
+
   /** a coverage mask (one float a pixel over the canvas) composited once: strokes that cross do not darken twice */
   composite(mask: Float32Array, c: Rgb): void {
     for (let p = 0; p < mask.length; p++) if (mask[p]! > 0) this.blend(p % this.w, (p / this.w) | 0, c, mask[p]!);
@@ -180,13 +186,13 @@ export function stroke(cv: Canvas, pts: readonly Pt[], width: number, mask: Floa
 }
 
 /** fill from the line down to `bottom` (columns between the points), colour `c` at `a` */
-export function fillUnder(cv: Canvas, pts: readonly Pt[], bottom: number, c: Rgb, a: number): void {
+export function fillUnder(cv: Canvas, pts: readonly Pt[], bottom: number, c: Rgb, a: number, /** only these pixels: a pattern */ where?: (x: number, y: number) => boolean): void {
   for (let i = 1; i < pts.length; i++) {
     const p = pts[i - 1]!, q = pts[i]!;
     for (let x = Math.ceil(p[0]); x < Math.ceil(q[0]); x++) {
       const t = q[0] === p[0] ? 0 : (x - p[0]) / (q[0] - p[0]);
       const y = p[1] + (q[1] - p[1]) * t;
-      for (let yy = Math.ceil(y); yy < bottom; yy++) cv.blend(x, yy, c, a);
+      for (let yy = Math.ceil(y); yy < bottom; yy++) if (!where || where(x, yy)) cv.blend(x, yy, c, a);
     }
   }
 }
