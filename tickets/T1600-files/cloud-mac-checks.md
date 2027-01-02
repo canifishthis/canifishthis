@@ -591,8 +591,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     After a fresh start, type "jennings lakes" and tap a row in the middle at once, before the rows become one: that lake stays picked with its Open
     in view as the group forms (say if it could not be done that fast). Search "moose lake" and then "twin lakes", and tap a "N lakes" row far down the list: that row moves to the top of the list with its Open and "Show all" in view, and the list never
     jumps to its first row; then tap another such row lower down: the same. Search "dina lakes": three rows, one of them "14 lakes". Search "banks lakes" with the map on Salmon: two rows (14 and 3 lakes). With the largest text no word is cut. Say how long the 72 rows show before they become one (they should hardly be seen).
-85. T2205, the Licence section as two cards. Release pass: only a phone shows it. Open Vedder River, Rules, Licence: "You need" and "Also, only if…" are two cards with a hard shadow; each price stands at the right with
-    "a year" under it, and the steelhead and sturgeon rows have a fish picture. Open "Lower price, or no licence needed" and "If you are guiding other anglers": the card grows and no word is cut. Yakoun River on a day in
+85. T2205, the Licence section as two cards. BEFORE MERGE, its branch's last commit on both phones, on staging's data. Open Vedder River, Rules, Licence: "You need" and "Also, only if…" are two cards with a hard shadow; each price stands at the right with
+    "a year" under it, and the steelhead, sturgeon and salmon rows have a fish picture. Open "Lower price, or no licence needed" and "If you are guiding other anglers": the card grows and no word is cut. Yakoun River on a day in
     January: the stamp's row says "Dec 1–Apr 30 (applies today)". Pick "From outside Canada", then "Under 16": each document has its price on its own line. With the largest text the prices stand under the names and nothing is cut.
     VoiceOver or TalkBack reads a row as its name, then when, then the prices.
 

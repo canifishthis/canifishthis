@@ -4,7 +4,7 @@ Status: IN PROGRESS — built, in its pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2205 | The Licence section of the Rules page as two cards | IN PROGRESS | | The review, the merge, then a look on both phones with the release pass |
+| T2205 | The Licence section of the Rules page as two cards | IN PROGRESS | | A look on both phones, then the merge |
 
 Release: this release
 Affects: both apps
@@ -16,9 +16,9 @@ Affects: both apps
 
 ## What changed
 - "You need" and "Also, only if…" are each a card in the Facts style. A document's row: its name, when it is needed, its yearly price at the right (or its only price), its other prices under it.
-- A conditional row shows its fish. On a narrow phone or with large text the picture goes first, then the price moves under the name.
+- A conditional row shows its fish (a chinook for the salmon stamp). On a narrow phone or with large text the picture goes first, then the price moves under the name.
 - The box with the water's class is gone where the Classified Waters Licence's own row can say it, and the steelhead stamp's dates stand on the stamp's row. Where no row can say them
-  (no stamp row, a waiver, two units with their own dates) the box or its sentence stays. No sentence is lost: `licence.ts` decides, the cards only draw.
+  (no stamp row, a waiver, a stamp with no "at any other time", units whose dates differ) the box or its sentence stays. No sentence is lost: `licence.ts` decides, the cards only draw.
 - A resident's book terms stand behind a line ("Lower price, or no licence needed", "From the B.C. Synopsis"); a visitor's limits stay open.
 - A visitor under 16: the two ways are two rows, and the second lists each document with its price on its own line.
 - Visitors' closures, notes and a box no row can say stand in a small card over "You need".

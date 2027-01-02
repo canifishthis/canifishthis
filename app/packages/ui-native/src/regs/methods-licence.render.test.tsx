@@ -5,8 +5,10 @@
  * store, never hand-edited). Components draw the VM: every word, option and key is core's. (T439: the line-for-line
  * "golden mounts" against golden.json's drawn lines are gone.)
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { LIC as LICW, METHODS, type LicenceVM, type MethodsVM, type RegsPage, type SheetKey, type Who } from "@app/core";
 import { LIGHT } from "../theme";
 import type { KeepActions } from "./LineText";
@@ -205,6 +207,42 @@ describe("<LicenceTab>", () => {
     const images = { ST: [{ thumb: { uri: "st.webp" }, full: { uri: "st.webp" } }] };
     render(<LicenceTab vm={LIC["adult|resident"]!} who={ADULT} palette={LIGHT} actions={acts().actions} onWho={() => {}} images={images} />);
     expect(screen.getAllByTestId("need-item").filter((r) => within(r).queryByTestId("need-fish")).map((r) => within(r).getByTestId("need-name").textContent)).toEqual(["Steelhead Conservation Surcharge Stamp\u00a0ⓘ"]);
+  });
+
+  it("(T2205) every fish a licence row names has a picture in the app", () => {
+    const has = readFileSync(join(__dirname, "../../../../apps/mobile/src/fishImages.generated.ts"), "utf8");
+    const fish = [LIC, LIC_X5P1, LIC_KLMB].flatMap((all) => Object.values(all)).flatMap((vm) => vm.blocks)
+      .flatMap((b) => b.cls === "needs" ? [...b.items, ...(b.onlyIf?.items ?? [])] : []).flatMap((i) => i.fish ?? []);
+    expect(new Set(fish)).toEqual(new Set(["ST", "WSG", "CH", "RB"]));
+    expect(fish.filter((f) => !has.includes(`"${f}":`))).toEqual([]);
+  });
+
+  // MUTATION: fold every angler's terms -> a visitor is not told of the 8-day limit before a press
+  it("(T2205) a visitor's limits are open with no press; a resident's terms stand behind a closed line", () => {
+    const book = (who: string) => { mountLicence(LIC_X5P1[who]!, whoOf(who)); const card = within(screen.getByTestId("licence-needs"));
+      const got = [card.queryAllByTestId("need-book-fold").length, card.queryAllByTestId("need-book-term").length > 0]; cleanup(); return got; };
+    expect([book("adult|non_resident"), book("adult|non_resident_alien"), book("u16|non_resident")]).toEqual([[0, true], [0, true], [0, true]]);
+    expect(book("adult|resident")[0]).toBeGreaterThan(0);
+    expect(book("adult|resident")[1]).toBe(false);
+  });
+
+  it("(T2205) the paper licence line stands in the \"Also, only if…\" card", () => {
+    mountLicence(LIC["adult|resident"]!);
+    expect(within(screen.getByTestId("licence-only-if")).getByTestId("note:paper").textContent).toContain("Carry your paper licence");
+  });
+
+  it("(T2205) a narrow window: the yearly price goes under the name, before the others; none is lost", () => {
+    const width = (w: number) => {
+      Object.defineProperty(document.documentElement, "clientWidth", { value: w, configurable: true });
+      Object.defineProperty(window, "innerWidth", { value: w, configurable: true });
+      act(() => { window.dispatchEvent(new Event("resize")); });
+    };
+    const was = document.documentElement.clientWidth;
+    width(240);
+    try {
+      mountLicence(LIC["adult|resident"]!);
+      expect(rowsOf("licence-needs")[0]).toEqual(["Basic angling licence", null, "$41.15 a year · $11.43 a day · $22.86 for 8 days", null]);
+    } finally { cleanup(); width(was); }
   });
 
   it("(owner 2026-11-04) guiding is folded, closed: its summary shows, its cards only once opened", () => {

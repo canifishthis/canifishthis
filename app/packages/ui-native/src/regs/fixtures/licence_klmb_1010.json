@@ -92,7 +92,7 @@
       },
       {
        "book": [],
-       "fish": "SALMON",
+       "fish": "CH",
        "name": "Conservation Surcharge Stamp for salmon",
        "price": "$34.29 a year",
        "prices": [
@@ -238,7 +238,7 @@
       },
       {
        "book": [],
-       "fish": "SALMON",
+       "fish": "CH",
        "name": "Conservation Surcharge Stamp for salmon",
        "price": "$34.29 a year",
        "prices": [
@@ -389,7 +389,7 @@
       },
       {
        "book": [],
-       "fish": "SALMON",
+       "fish": "CH",
        "name": "Conservation Surcharge Stamp for salmon",
        "price": "$17.14 a year",
        "prices": [
@@ -550,7 +550,7 @@
         "label": "Get a licence or see today’s prices ↗",
         "url": "https://www.gov.bc.ca/fish-licence"
        },
-       "fish": "SALMON",
+       "fish": "CH",
        "name": "Conservation Surcharge Stamp for salmon",
        "price": "$34.29 a year",
        "prices": [
@@ -704,7 +704,7 @@
         "label": "Get a licence or see today’s prices ↗",
         "url": "https://www.gov.bc.ca/fish-licence"
        },
-       "fish": "SALMON",
+       "fish": "CH",
        "name": "Conservation Surcharge Stamp for salmon",
        "price": "$34.29 a year",
        "prices": [

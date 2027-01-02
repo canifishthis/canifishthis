@@ -110,6 +110,8 @@ function pathTxt(inp: RegsInputs, p: Path_): string {
   return bits.join(" ") + (p.alt != null ? LIC.PATH_ALT : "");
 }
 
+/** the code a licence's or stamp's rule names all salmon by (the species book's own group is SALMON_GROUP) */
+const ALL_SALMON = "SALMON";
 const CLASSIFIED_DOC = "classified_waters_licence";
 const BASIC_DOC = "basic_licence";
 
@@ -213,10 +215,10 @@ function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: 
   // (T973) the why goes on the Classified Waters Licence row where this angler needs one, else on the unit's box
   const whyOnRow = !!carried && P.documents.some((b) => b.doc === CLASSIFIED_DOC);
   // (T2205) in the cards the Classified Waters Licence's row says its class boxes, and the steelhead stamp's row its dates; where no row
-  // says them, or two units have stamp dates of their own, the box keeps its words
+  // says them whole (an either-or, no "at any other time", a unit with no dates or with dates of its own), both keep their full words
   const classRow = P.documents.some((b) => b.doc === CLASSIFIED_DOC && b.when.on === "classified_period" && !(b.or ?? []).length);
-  const stampRow = P.documents.some((b) => b.when.on === "steelhead_period")
-    && new Set(des.map((d) => d.fields.steelhead_stamp_during).filter(Boolean).map((s) => datesOf(s.when))).size === 1;
+  const stampRow = stampDates !== "" && P.documents.some((b) => b.when.on === "steelhead_period" && !(b.or ?? []).length && (b.also_when ?? []).length > 0)
+    && des.every((d) => d.fields.steelhead_stamp_during && datesOf(d.fields.steelhead_stamp_during.when) === stampDates);
   const onClassRow: string[] = [];
   for (const [i, d] of des.entries()) {
     const f = d.fields;
@@ -276,7 +278,7 @@ function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: 
     const also = b.also_when ?? [];
     if (b.doc === CLASSIFIED_DOC && b.when.on === "classified_period" && onClassRow.length)
       return { short: [...onClassRow, ...also.map((w) => cap(alsoTxt(w)) + LIC.STOP)].join(" ") };
-    if (b.when.on === "steelhead_period" && stampDates)
+    if (b.when.on === "steelhead_period" && stampRow)
       return { short: [stampDates + (H.stamp_period ? LIC.IN_FORCE : "") + LIC.WHATEVER, ...also.map(alsoTxt)].join(LIC.ALSO_SEP) };
     return whenTxt(b.when) === LIC.NEEDED_AT_ALL && !also.length ? { short: null } : {};
   };
@@ -287,7 +289,7 @@ function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: 
   const fishOfNeed = (w: When): Pick<NeedItemVM, "fish"> => {
     const code = w.act === "targeting" || w.act === "retaining" ? w.species?.[0] : undefined;
     if (!code) return {};
-    return { fish: code === SALMON_GROUP ? "CH" : expand(sp, [code])[0] ?? code };   // the salmon group names no fish of its own: a chinook stands for it
+    return { fish: code === SALMON_GROUP || code === ALL_SALMON ? "CH" : expand(sp, [code])[0] ?? code };   // salmon as a whole names no fish of its own: a chinook stands for it
   };
   const foldOf = (doc: string, book: readonly string[]): Pick<NeedItemVM, "bookFold"> =>
     !book.length ? {} : doc === BASIC_DOC ? { bookFold: LIC.LOWER_FOLD }
@@ -314,8 +316,8 @@ function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: 
     // the adult holds ALL the fishing needs, the child's own permit too (the Creston Valley's is for every angler)
     const W = U.with_adult, adults = U.buy.map(buyName), names = toBuy.map(buyName), byBuying = U.own_limit && !U.none_needed;
     const withAdult = LIC.YOUTH_WITH(W.who) + (adults.length ? LIC.YOUTH_DOCS(adults.join(LIC.SEP)) : "") + LIC.STOP + (W.counts ? LIC.YOUTH_COUNTS_S : "");
-    // (T2205) the two rows below say both ways, so the cards leave the box out
-    out.push({ cls: "classbox youth", head: LIC.YOUTH_HEAD, terms: gi(LIC.YOUTH_TERM), onRow: true,
+    // (T2205) the rows below say both ways, so the cards leave the box out; with nothing named to buy it stays
+    out.push({ cls: "classbox youth", head: LIC.YOUTH_HEAD, terms: gi(LIC.YOUTH_TERM), ...(!byBuying || names.length ? { onRow: true as const } : {}),
       body: (withAdult
         + (byBuying ? LIC.YOUTH_BUY(names.length ? LIC.YOUTH_THE(names.join(LIC.PLUS)) : LIC.YOUTH_ADULT_NEEDS) : "")).trim() });
     buy.push({ name: own.size ? LIC.YOUTH_NOTHING_ELSE : LIC.YOUTH_NOTHING, docs: [], terms: [], when: W.counts ? LIC.YOUTH_COUNTS : LIC.YOUTH_HOLD, price: null, book: [], short: withAdult });

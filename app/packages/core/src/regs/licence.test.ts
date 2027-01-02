@@ -639,7 +639,7 @@ describe("T2205 (owner 2027-01-02 'A: two cards'): the card's own view of each r
     const vm = buildLicence(INP(), WHO.adult!, { closed: false, glossary: GLOSS })!, b = vm.blocks[0]!;
     if (b.cls !== "needs") throw new Error("no list first");
     expect([b.items[0]!.short, b.items[0]!.prices]).toEqual([null, [{ amount: "$41.15", per: "a year" }, { amount: "$11.43", per: "a day" }, { amount: "$22.86", per: "for 8 days" }]]);
-    expect(b.onlyIf!.items.map((i) => [i.short, i.fish])).toEqual([["You fish for steelhead, even to release them", "ST"], ["You keep salmon (not kokanee)", "SALMON"]]);
+    expect(b.onlyIf!.items.map((i) => [i.short, i.fish])).toEqual([["You fish for steelhead, even to release them", "ST"], ["You keep salmon (not kokanee)", "CH"]]);
     const sa = { ...ADULT, documents: [BASIC, { doc: "salmon_stamp", when: { act: "retaining", species: ["SA"] }, base: false, prices: {} }] } as ProfileAnswer;
     expect(onlyIfOf(buildLicence(INP({ licence: frame({ adult: sa }) }), WHO.adult!, { closed: false, glossary: GLOSS }))[0]!.fish).toBe("CH");   // the book's salmon group holds no fish
   });
@@ -652,6 +652,14 @@ describe("T2205 (owner 2027-01-02 'A: two cards'): the card's own view of each r
   it("no stamp row: the licence's row keeps the stamp's dates; no licence row: the box stays", () => {
     expect(rows([BASIC, CW], [des({}, DURING)]).short.Classified).toBe("Classified (Class II) Apr 1-Oct 31. Licence unit: X River. Steelhead Stamp needed Apr 1–Jun 30, whatever you fish for; at any other time only to fish for steelhead.");
     expect(rows([BASIC], [des({}, DURING)]).boxes).toEqual([false]);
+  });
+  it("the stamp's row can't say it all (no \"at any other time\", an either-or, no dates, a second unit without them): the box's sentence stays and the row keeps its full words", () => {
+    const stamp = (over: object) => ({ ...STAMP, ...over }), ONE = [des({}, DURING)], EMPTY = { steelhead_stamp_during: { when: { dates: [] } } };
+    const of = (s: unknown, ds: readonly Record<string, unknown>[]) => { const r = rows([BASIC, CW, s], ds, true).short; return [/Steelhead Stamp needed/.test(r.Classified!), r.Steelhead]; };
+    expect(of(stamp({ also_when: [] }), ONE)).toEqual([true, undefined]);
+    expect(of(stamp({ or: [{ need: ["salmon_stamp"] }] }), ONE)).toEqual([true, undefined]);
+    expect(of(STAMP, [des({}, EMPTY)])).toEqual([true, undefined]);
+    expect(of(STAMP, [des({}, DURING), des({}, { unit_name: "Y River" })])).toEqual([true, undefined]);
   });
   it("a waiver and the non-residents' line stay on the row; two units are both said", () => {
     const SAYS = "Non-residents require separate licences.";
