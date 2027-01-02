@@ -398,7 +398,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
         {damLine && line(damLine, "info-runs-dam")}
       </>
     // (T2212) no run here: said (of every salmon only where no section of the water has one), with the source's credit
-    : vm ? <>{line(noRunWords(runs.facts, sheet.state === "ready" ? sheet.value?.sections.map(Number) ?? [] : [], vm), "info-none-of-species")}
+    : vm ? <>{line(noRunWords(runs.facts, sheet.state === "ready" ? sheet.value?.sections.map(Number) ?? null : null, vm), "info-none-of-species")}
              <Text testID="runs-credit" style={{ ...TYPE.small, color: palette.sub }}>{vm.credit}</Text></>
     : line(RUN_WORDS.noSpeciesChosen, "info-no-species");   // (T1189 PROPOSAL) never a heading over nothing
   const pageBody = section === null

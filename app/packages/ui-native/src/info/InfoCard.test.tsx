@@ -148,6 +148,11 @@ describe("a lake with no facts", () => {
     mount("stream", null, null, none, { source: two, runs: { ...(runs as object), facts: { runsAt: (s: number) => (s === 13 ? [{}] : []) } } });
     expect((await screen.findByTestId("info-none-of-species")).textContent).toBe("No coho run is recorded on this water. No record does not mean no fish.");
   });
+  it("(T2212) a creek with no name: its other sections are not known, so the page never denies every salmon", async () => {
+    const none = { rows: [], credit: "Run timing: test credit", noneOfSpecies: "No coho run is recorded on this water. No record does not mean no fish." } as unknown as RunSheetVM;
+    mount("stream", null, null, none, { item: null });
+    expect((await screen.findByTestId("info-none-of-species")).textContent).toBe("No coho run is recorded on this water. No record does not mean no fish.");
+  });
   it("draws the cards that hang on no fact of this lake, and says none of the others is missing", async () => {
     mount("lake", null, null);
     await screen.findByTestId("facts-flat-runs");

@@ -235,6 +235,7 @@ describe("run timing", () => {
     const vm = runSheet(facts, none, steelhead, 37, 2026);
     expect(vm.rows).toEqual([]);
     expect(noRunWords(facts, [none, 998], vm)).toBe("No salmon or steelhead run is recorded on this water. No record does not mean no fish.");
+    expect(noRunWords(facts, null, vm)).toBe(vm.noneOfSpecies);   // its sections are not known
     expect(noRunWords(facts, [none, 15], vm)).toBe("No steelhead run is recorded on this water. No record does not mean no fish.");
   });
 });
