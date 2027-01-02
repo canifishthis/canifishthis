@@ -591,13 +591,12 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   if (mapOnly) return pinMap ? <View testID="desk-facts-map" style={{ flex: 1 }}>{pinMap}</View> : null;
   // (T1152) on the website, the tab this page came with, until this one has read its facts and knows its map (`held`: it draws no card before)
   const kept = !failed && (waiting || held || factsRead.state === "loading") ? keptTab("info", item, palette, units, desk?.side) : null;
-  if (kept) return <WaterFrame palette={palette} face="info" name={name} title={chipped ? undefined : <WaterTitle name={name} palette={palette} />}>{kept}<OfflineWait palette={palette} /></WaterFrame>;
   return (
     <WaterFrame palette={palette} face="info" name={name} title={chipped ? undefined : <WaterTitle name={name} palette={palette} />}>
       {/* (T1506) as every layer over the window onto the browse map, it lets the map's touches through */}
-      <View ref={under} collapsable={false} pointerEvents={windowed ? "box-none" : undefined} style={{ flex: 1 }} accessibilityElementsHidden={covered} importantForAccessibility={covered ? "no-hide-descendants" : "auto"}>
+      {kept ? <>{kept}<OfflineWait palette={palette} /></> : <View ref={under} collapsable={false} pointerEvents={windowed ? "box-none" : undefined} style={{ flex: 1 }} accessibilityElementsHidden={covered} importantForAccessibility={covered ? "no-hide-descendants" : "auto"}>
         {bodySwipe && !round ? <ViewSwipe swipe={bodySwipe} testId="view-swipe-info">{page}</ViewSwipe> : page}
-      </View>
+      </View>}
       {opened && <TopicPage topic={opened} palette={palette} onBack={() => setTopicFor(null)} />}
     </WaterFrame>
   );
