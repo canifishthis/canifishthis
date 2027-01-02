@@ -9,7 +9,7 @@ import type { ExportRule, GlossaryTerm, RegsInputs, RuleFacts } from "./inputs";
 import type { GroupVM, PossessionVM, SheetBlock, SheetCtx, SheetVM, SourceLineVM } from "./model";
 import { ruleIndex } from "./rules";
 import { levelTag } from "./level";
-import { sheetLines, sheetOf } from "./sheets";
+import { sheetLines, sheetOf, theirRow } from "./sheets";
 import { SRCS_SHEET } from "./words";
 import { dedupe } from "./sheets/other";
 import { RULE_ROWS } from "./testing/ruleRows";
@@ -130,6 +130,64 @@ describe("rule: (page v36 openRule in the prototype's sheet)", () => {
     expect(sheetOf(ctx(), "rule:z9:nope::nope.r1")).toBeNull();
     const r = ruleIndex(stored, new Map([[529, "trib" as const]]), BOOK).get(529);
     expect(levelTag(r)).toBe("Downstream rule");
+  });
+});
+
+describe("(T1105) the row of an inherited rule is the other water's (owner 2026-12-29, look A)", () => {
+  const BOOK_NAME = "2025–2027 BC Freshwater Fishing Regulations Synopsis";
+  it.each([
+    [`This water’s own row in the ${BOOK_NAME}: Sweltzer River.`, `Sweltzer River’s row in the ${BOOK_NAME}.`],
+    [`This water’s own row in the ${BOOK_NAME}: St. Mary River. More words.`, `St. Mary River’s row in the ${BOOK_NAME}. More words.`],
+    ["Inherited from Sweltzer River: its row covers its tributaries.", "Inherited from Sweltzer River: its row covers its tributaries."],
+  ])("%s", (said, shown) => expect(theirRow(said)).toBe(shown));
+  it("on a page that inherits the rule, and not on the water's own", () => {
+    const key = "rule:r2:chilliwack_vedder_rivers_does_not_include_sumas_river_see_ma@2-4::chilliwack_vedder_rivers.r8";
+    const first = (via: "reach" | "trib") => { const c = ctx();
+      return lines(sheetOf({ ...c, inp: { ...c.inp, rules: ruleIndex(stored, new Map([[529, via]]), BOOK) } }, key)).lines.find((l) => l.includes("row in the")); };
+    expect([first("trib"), first("reach")]).toEqual([`Chilliwack River’s row in the ${BOOK_NAME}.`, `This water’s own row in the ${BOOK_NAME}: Chilliwack River.`]);
+  });
+});
+
+describe("(T1105) rule: a closure this water's own row replaces (Frosst Creek, Sweltzer River's No Fishing all year)", () => {
+  const REASONS = ["lifted", "own_row", "nearer_row", "ladder"], STATES = ["lifted", "displaced", "displaced", "displaced"];
+  const LINE = "This rule does not apply here. Frosst Creek’s own rule replaces it.";
+  type V = [number[], number[], number[], number[], [number, number[]][], [number, number, number][]];
+  const none: V = [[], [], [], [], [], []], lost = (reason: number): V => [[], [], [], [], [], [[90, reason, 91]]];
+  const holds: V = [[90], [], [], [], [], []];
+  const top = (common: V, rows: [string, V, V, V][], o: { via?: "reach" | "trib"; fields?: object; own?: object; frames?: null } = {}) => {
+    const c = ctx();
+    const own = { take: 0, may_target: false, when: { dates: [{ from_month: 10, from_day: 15, to_month: 4, to_day: 15 }] }, ...o.own };
+    const shut = new Map([[91, { facts: null, export: { ...RULE_ROWS[529]![0], entry_id: "r2:frosst_creek", rule_id: "frosst_creek.r1", fields: own } as ExportRule }], [90, { facts: null, export: { ...RULE_ROWS[529]![0], entry_id: "r2:sweltzer_river", rule_id: "sweltzer_river.r1",
+      label: "No fishing", verbatim: "No Fishing", fields: { take: 0, may_target: false, ...o.fields } } as ExportRule }]]);
+    const inp = { ...c.inp, rules: ruleIndex(shut, new Map([[90, o.via ?? "trib"], [91, "reach"]]), BOOK),
+      statics: { ...c.inp.statics, ladderReasons: REASONS, ladderReasonState: STATES },
+      frames: o.frames === null ? null : { ...c.inp.frames, ladder: { common, rows } } } as unknown as RegsInputs;
+    const vm = sheetOf({ ...c, inp, page: { ...c.page, header: { ...c.page.header, name: "Frosst Creek" } } }, "rule:r2:sweltzer_river::sweltzer_river.r1");
+    return lines(vm).lines[0];
+  };
+  const every = (v: V): [string, V, V, V][] => [["RB", v, v, v], ["CT", v, v, v]];
+  it("says so first, under the title, in the owner's words", () => {
+    expect(top(lost(1), every(none))).toBe(LINE);
+    expect(top(none, every(lost(1)))).toBe(LINE);
+  });
+  // MUTATION: `some` for `every` in replacedByOwnRow -> the first line is said where the closure still closes for one fish
+  it("not where it still holds for one fish, or one origin of a fish", () => {
+    expect(top(none, [["RB", lost(1), lost(1), lost(1)], ["CT", holds, holds, holds]])).not.toBe(LINE);
+    expect(top(none, [["RB", lost(1), lost(1), holds]])).not.toBe(LINE);
+    expect(top(none, [["RB", lost(1), holds, lost(1)]])).not.toBe(LINE);
+  });
+  it("not where the water's own rule closes it all year too (Still Creek): 'does not apply here' could read as open", () => {
+    expect(top(lost(1), every(none), { own: { when: undefined } })).not.toBe(LINE);
+    expect(top(lost(1), every(none), { own: { when: undefined, take: 2, may_target: true } })).toBe(LINE);
+  });
+  it("not for another reason, a rule of this water's own row, a limit that is no closure, a frame without the rule, or no frame", () => {
+    for (const r of [0, 2, 3]) expect(top(lost(r), every(none)), REASONS[r]).not.toBe(LINE);
+    expect(top(lost(1), every(none), { via: "reach" })).not.toBe(LINE);
+    expect(top(lost(1), every(none), { fields: { take: 2 } })).not.toBe(LINE);
+    expect(top(lost(1), every(none), { fields: { may_target: true } })).not.toBe(LINE);
+    expect(top(lost(1), every(none), { fields: { when: { dates: [] } } })).not.toBe(LINE);
+    expect(top(none, every(none))).not.toBe(LINE);
+    expect(top(lost(1), every(none), { frames: null })).not.toBe(LINE);
   });
 });
 
