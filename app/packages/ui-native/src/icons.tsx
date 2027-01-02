@@ -94,6 +94,11 @@ export const DRAWN_STROKE = 2;
 /* The only icon sizes (UI-SPEC 6.1; gate U1): 16 inline and in badges, 20 in rails and rows, 24 in the tab bar and large rows. */
 /** The stroke in 24-grid units that draws `DRAWN_STROKE` px at `size` px. */
 export const gridStroke = (size: number) => (DRAWN_STROKE * 24) / size;
+/** (T2196) THE LINES OF THE RIVER CHARTS, by what they draw: rulers, the range's edge, the past year's line, the forecast, and what was measured. */
+export const CHART_STROKE = {
+  grid: { strokeWidth: 1 }, edge: { strokeWidth: 1.4 }, year: { strokeWidth: 1.8 }, mark: { strokeWidth: DRAWN_STROKE },
+  forecast: { strokeWidth: 2.2 }, measured: { strokeWidth: 2.6 },
+} as const;
 
 type Shape =
   | { readonly path: string }

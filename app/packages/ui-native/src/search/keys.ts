@@ -24,7 +24,7 @@ function stopsAt(rows: readonly Row[], pick: SearchPick): { stop: string; row: n
     // each stop once: a repeat would share its element id and trap ↓ (`stepStop` finds the first). A set, for the lists of thousands (T1981: "lake")
     const add = (stop: string) => { if (!had.has(stop)) { had.add(stop); stops.push({ stop, row }); } };
     if (r.t === "head") { if (r.back) add(r.key); }
-    else if (r.t === "place" || r.t === "point" || r.t === "more") add(r.key);
+    else if (r.t === "place" || r.t === "point" || r.t === "more" || r.t === "gauge") add(r.key);
     else if (r.t === "water" || r.t === "near") {
       add(r.key);
       const item = r.t === "water" ? r.hit.item : r.near.item;
@@ -55,7 +55,7 @@ export function enterStop(rows: readonly Row[], pick: SearchPick, exact?: Readon
   const go = stopsAt(rows, pick).find((s) => s.stop.startsWith("go:"));
   if (go) return go.stop;
   const named = pick.town ? undefined : rows.find((r) => r.t === "water" && exact?.has(r.hit.item));
-  return (named ?? rows.find((r) => r.t === "water" || r.t === "near" || r.t === "place" || r.t === "point" || r.t === "cut"))?.key ?? null;
+  return (named ?? rows.find((r) => r.t === "water" || r.t === "near" || r.t === "place" || r.t === "point" || r.t === "cut" || r.t === "gauge"))?.key ?? null;
 }
 
 export const goStop = (rowKey: string): string => `go:${rowKey}`;

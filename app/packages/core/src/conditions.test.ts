@@ -459,14 +459,18 @@ describe("a quiet gauge: what it says and when it last spoke (owner 2026-10-21)"
       .toBe("Reads lower than normal · less water than on 8 of 10 days.");
   });
   it("names the last report local and labelled, or says it is not known", () => {
-    expect(donorLastReport("2026-10-18T20:30:00-08:00", VAN)).toBe("Last reported 2026-10-18 at 21:30 PDT.");
-    expect(donorLastReport(null, VAN)).toBe("The app does not know when this gauge last reported.");
-    expect(donorLastReport("garbage", VAN)).toBe("The app does not know when this gauge last reported.");
+    const now = Date.parse("2026-10-25T12:00:00-07:00");
+    expect(donorLastReport("2026-10-18T20:30:00-08:00", now)).toBe("Last reported Oct 18, 9:30 p.m. PT.");
+    // (T2196) long ago: the year too, or the day could be this year's
+    expect(donorLastReport("2025-10-18T20:30:00-08:00", now)).toBe("Last reported Oct 18, 2025, 9:30 p.m. PT.");
+    expect(donorLastReport(null)).toBe("The app does not know when this gauge last reported.");
+    expect(donorLastReport("garbage")).toBe("The app does not know when this gauge last reported.");
   });
   it("says a day-only report (a daily mean) as its own day, never the evening before", () => {
-    expect(donorLastReport("2026-09-25", VAN)).toBe("Last reported on 2026-09-25.");
+    const now = Date.parse("2026-10-25T12:00:00-07:00");
+    expect(donorLastReport("2026-09-25", now)).toBe("Last reported on Sep 25.");
     // MUTATION PIN: parsed as an instant it would be 2026-09-24 at 17:00 PDT.
-    expect(donorLastReport("2026-09-25", VAN)).not.toContain("09-24");
+    expect(donorLastReport("2026-09-25", now)).not.toContain("24");
   });
 });
 

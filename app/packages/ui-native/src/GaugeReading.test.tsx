@@ -55,7 +55,7 @@ describe("(T1194) the shared gauge reading", () => {
                                                        standing: null, at: "2026-10-27T20:05:00-08:00" } });
     render(<GaugeReading source={source(now)} station={ST} palette={LIGHT} theme="light" />);
     await waitFor(() => expect(screen.getByTestId("gauge-no-reading").textContent)
-      .toBe("No current reading. Last reported 2026-10-27 at 21:05 PT."));
+      .toBe("No current reading. Last reported Oct 27, 9:05 p.m. PT."));
     expect(screen.queryByTestId("gauge-figure")).toBeNull();
     expect(screen.queryByTestId("legend-ramp")).toBeNull();
   });
@@ -84,7 +84,7 @@ describe("(T1205) the open page goes old as time passes, with no new feed", () =
     expect(screen.getByTestId("legend-ramp")).toBeTruthy();
     vi.setSystemTime(FED + 9 * 3_600_000);
     act(() => { vi.advanceTimersByTime(FEED_TTL_MS + 1000); });
-    await waitFor(() => expect(screen.getByTestId("gauge-no-reading").textContent).toBe("No current reading. Last reported 2026-10-27 at 21:05 PT."));
+    await waitFor(() => expect(screen.getByTestId("gauge-no-reading").textContent).toBe("No current reading. Last reported Oct 27, 9:05 p.m. PT."));
     for (const id of ["gauge-figure", "gauge-trend", "gauge-standing", "legend-ramp"]) expect(screen.queryByTestId(id), id).toBeNull();
   });
 });

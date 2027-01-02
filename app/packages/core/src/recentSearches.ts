@@ -30,6 +30,10 @@ export const SEARCH_FIND = {
   closeSpellings: (n: number) => `${n} named ${n === 1 ? "water" : "waters"}, some with similar spelling`,
   /** (T927) the heading over the book's boundary places */
   cutsHead: "Where rules change",
+  /** (T2196) the heading over river gauges, a row's second line, and its action */
+  gaugesHead: (n: number) => (n === 1 ? "Gauge" : "Gauges"),
+  gaugeLine: (now: string | null) => (now ? `River gauge · ${now} now` : "River gauge"),
+  gaugeOpen: (name: string) => `Open the gauge ${name}`,
   /** (T927) a boundary place's line: its water, and what the place is */
   cutLine: (water: string) => `on the ${water}, where its rules change`,
   /** (T927) the map's caption while a boundary place is shown */

@@ -14,7 +14,7 @@ import type { Units } from "./units";
 import { catchmentLabel, confidenceSentence, nearbyGauges, seasonPhrase, standing } from "./flow";
 import { figureIn, inTen, daysNear, daysRange, standingHeadline, standingLong, standingReads } from "./standing";
 import { interval, type Estimate, type NoEstimate } from "./trust";
-import { isIsoDay, localStamp, shortDay, shortMoment, shortStamp } from "./day";
+import { bcClockWords, bcDayWords, bcFields, bcMidnight, isIsoDay, localStamp, shortDay, shortMoment, shortStamp } from "./day";
 import { fullDay, monthAbbr, weekdayAbbr, type Standing } from "./flow";
 import { FORECAST_DAYS } from "./gauge-policy.generated";
 import { byWeekdays } from "./staleness";
@@ -773,17 +773,24 @@ export function silentLine(rows: readonly DonorFacts[],
   return `${kicker}: ${silent.map((r) => silentMember(r, o, has)).join(" · ")}`;
 }
 
+/** a day further back than this is said with its year */
+const YEAR_SAID_MS = 180 * 86_400_000;
+
 /**
  * WHEN A QUIET GAUGE LAST SPOKE (owner 2026-10-21), local and labelled like every other time on the screen (P16).
  * Unknown is said, never left blank: a blank reads as "never".
  */
-export function donorLastReport(observedAt: string | null | undefined, zone?: string): string {
+export function donorLastReport(observedAt: string | null | undefined, now: number = clockNow()): string {
+  // (T2196) the year only where the day alone could be this year's or another's
+  const year = (ms: number) => (now - ms > YEAR_SAID_MS ? `, ${bcFields(ms).year}` : "");
   // A DAY WITH NO CLOCK (the feed's daily mean, when nothing finer survives) names that calendar day: parsed as an
   // instant it is UTC midnight, which a Pacific reader would be told was the evening before.
-  if (isIsoDay(observedAt))
-    return `Last reported on ${observedAt}.`;
+  if (isIsoDay(observedAt)) {
+    const noon = bcMidnight(observedAt) + 12 * 3_600_000;
+    return `Last reported on ${bcDayWords(noon)}${year(noon)}.`;
+  }
   const t = observedAt ? Date.parse(observedAt) : NaN;
-  return Number.isFinite(t) ? `Last reported ${localStamp(t, zone)}.`
+  return Number.isFinite(t) ? `Last reported ${bcDayWords(t)}${year(t)}, ${bcClockWords(t)}.`
     : "The app does not know when this gauge last reported.";
 }
 

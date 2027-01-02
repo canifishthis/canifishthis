@@ -91,7 +91,7 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
 }) {
   const { go, back, opener } = nav;
   const item: ItemId | null = nav.item;
-  const { credits, horizon, pickDay, mm, mapStatus, salmonFeed, halvesFeed, closedPartsFeed } = col;
+  const { credits, mm, mapStatus, salmonFeed, halvesFeed, closedPartsFeed } = col;
   // (T1825) this map's Layers sheet is the ground alone, so nothing a switch turned on for the big map is drawn on it
   const ownGroups = useMemo(() => groundGroups(mm.activeGroups), [mm.activeGroups]);
   // (T2100) the tab this water was opened from: what the Map's big button opens
@@ -119,11 +119,11 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
                        gauge={frame.gauge}
                        // (T1851) the gauge of a river that may not speak for this part: the river, where that gauge stands
                        onGauge={(station) => void opener.gauge(station)}
+                       onGaugePage={(station) => go({ type: "openGauge", station, over: true })}
                        feed={feed}
-                       credits={credits} horizon={horizon}
+                       credits={credits}
                        // (T582) the regulations day: Conditions names its own day and links to this one
-                       regsDay={mapDay}
-                       onHorizon={pickDay} />
+                       regsDay={mapDay} />
     // (T1189) THE WATER'S INFO: its runs, for the section the card is about (an unnamed reach has it too)
     : frame.view === "info"
       ? <WaterInfo source={source} item={item} tapSid={frame.tapSid} part={frame.part} from={frame.at} palette={palette} theme={theme} desk={deskFacts}

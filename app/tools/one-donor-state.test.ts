@@ -103,6 +103,11 @@ const NOT_DONORS: Record<string, number> = {
   "packages/ui-native/src/shell/ForecastRow.tsx: percentile": 1,
   // (T2125) the same vote of a WATERSHED group for a coming day: whether its day is drawn pale; no donor, no state
   "packages/core/src/basinDays.ts: percentile": 1,
+  // (T2196) one gauge's own reading, as the card's above: its page's head, and its word in the search list; no donor, no state
+  "packages/ui-native/src/GaugeBody.tsx: percentile": 1,
+  "packages/ui/src/gaugeSearch.ts: percentile": 1,
+  // (T2196) how high a coming change goes (core's `changeAhead`): a forecast of the gauge itself; no donor, no state
+  "packages/ui/src/outlook.ts: percentile": 1,
 };
 
 const REF = Date.parse("2026-10-21T05:00:00Z");

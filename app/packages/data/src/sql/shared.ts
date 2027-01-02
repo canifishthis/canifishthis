@@ -320,8 +320,9 @@ const WEEK_MS = 7 * 86_400_000, THREE_DAYS_MS = 3 * 86_400_000;
 /** (T1956) The day the feed wrote the station's forecasts, for the words that compare with it. */
 const madeOn = (obs: Observations | null): { changeFrom?: string } => (obs?.forecastsAt ? { changeFrom: centreIso(obs.forecastsAt) } : {});
 
-/** (T2082) The feed's word that a forecast runs here and can't tell the way. */
-const unknownOf = (obs: Observations | null): { changeUnknown?: true } => (obs?.changeUnknown ? { changeUnknown: true } : {});
+/** (T2082) The feed's word that a forecast runs here and can't tell the way; (T2196) and that only readings were kept, so what else there is is not known. */
+const unknownOf = (obs: Observations | null): { changeUnknown?: true; readingsOnly?: true } =>
+  ({ ...(obs?.changeUnknown ? { changeUnknown: true } : {}), ...(obs?.readingsOnly ? { readingsOnly: true } : {}) });
 
 /**
  * (T1206) THE WEEK: 7 days back from the last reading. The feed keeps 30-minute readings for about 3 days only (`recent`);

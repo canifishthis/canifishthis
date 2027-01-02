@@ -62,19 +62,20 @@ export function ForecastFromList({ from, palette, onPicked }: { from: Choice; pa
 }
 
 /** the line, and its list while it is open */
-export function ForecastFromLine({ from, palette }: { from: Choice; palette: Palette }) {
+export function ForecastFromLine({ from, palette, soft = false }: { from: Choice; palette: Palette; /** (T2196) on the river and gauge cards: a field as wide as the card */ soft?: boolean }) {
   const [open, setOpen] = useState(false);
-  const shut = () => setOpen(false), name = forecastFromName(from.use);
+  const shut = () => setOpen(false), name = forecastFromName(from.use ?? from.here?.first ?? null);
   return (
     <View>
-      <Pressable testID="forecast-from" accessibilityRole="button" accessibilityLabel={`${W.from} ${name}`} aria-expanded={open} onPress={() => setOpen(!open)} {...hitProps({ w: 96, h: 28 })}
-                 style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", columnGap: SPACE.s1, minHeight: 28 }}>
+      <Pressable testID="forecast-from" accessibilityRole="button" accessibilityLabel={`${W.from} ${name}`} aria-expanded={open} onPress={() => setOpen(!open)} {...hitProps({ w: 96, h: soft ? MIN_HIT : 28 })}
+                 style={{ flexDirection: "row", alignItems: "center", columnGap: SPACE.s1, minHeight: soft ? MIN_HIT : 28,
+                          ...(soft ? { paddingHorizontal: SPACE.s3, borderWidth: 1, borderColor: palette.ink, borderRadius: palette.r.box } : { alignSelf: "flex-start" }) }}>
         <Text style={{ ...TYPE.meta, color: palette.sub }}>{W.from}</Text>
-        <Text style={{ ...TYPE.metaBold, color: palette.ink }}>{name}</Text>
+        <Text style={{ ...TYPE.metaBold, color: palette.ink, ...(soft ? { flex: 1 } : null) }}>{name}</Text>
         <Icon name={open ? "collapse" : "expand"} colour={palette.ink} size={16} />
       </Pressable>
       {open && (
-        <View style={{ marginVertical: SPACE.s2, backgroundColor: palette.card, borderWidth: 1, borderColor: palette.ink, ...palette.lift }}>
+        <View style={{ marginVertical: SPACE.s2, backgroundColor: palette.card, borderWidth: 1, borderColor: palette.ink, ...(soft ? null : palette.lift) }}>
           <ForecastFromList from={from} palette={palette} onPicked={shut} />
         </View>
       )}
@@ -82,7 +83,12 @@ export function ForecastFromLine({ from, palette }: { from: Choice; palette: Pal
   );
 }
 
-/** under an answer read from the app's own forecast: what it is, and to check the river */
-export function OwnForecastNote({ from, palette }: { from: Choice | null | undefined; palette: Palette }) {
-  return from?.use === OWN_MODEL ? <Text testID="own-forecast-note" style={{ ...TYPE.meta, color: palette.ink }}>{W.ownNote}</Text> : null;
+/** (T2196) one gauge's forecast with nothing to pick beside it: its name alone, in the line's place */
+export function ForecastFromName({ model, palette }: { model: string; palette: Palette }) {
+  return <Text testID="forecast-name" style={{ ...TYPE.meta, color: palette.sub }}>{`${W.from} ${forecastFromName(model)}`}</Text>;
+}
+
+/** under an answer read from the app's own forecast: what it is, and to check the river. `model`: the forecast drawn */
+export function OwnForecastNote({ model, palette }: { model: string | null | undefined; palette: Palette }) {
+  return model === OWN_MODEL ? <Text testID="own-forecast-note" style={{ ...TYPE.meta, color: palette.ink, marginTop: SPACE.s2 }}>{W.ownNote}</Text> : null;
 }

@@ -103,6 +103,11 @@ export interface Reading {
    */
   rankedAt?: string | null;
   /**
+   * (T2196) With `rankedAt`: this very reading's own rank, as the publisher wrote it in the station's file, in `parameter`. Only where the index ranks the gauge in
+   * that quantity too; absent where either gives none (ice, a moved zero, no record, a row kept on the phone).
+   */
+  ownRank?: number;
+  /**
    * (T830) The quantities the station reports live, ranked or not, as the publisher listed them (the index's `reports`).
    * A level with no band is in it, so the card offers Level for it unranked. Absent: a feed from before it, or no index.
    */
@@ -394,6 +399,8 @@ export interface Series {
   change?: SourceChange | null;
   /** (T2082) No `change`, and a forecast runs here: it can't tell if the river will rise or fall (the feed's `changeUnknown`). Absent otherwise. */
   changeUnknown?: true;
+  /** (T2196) Drawn from readings kept on the phone alone: the gauge's own file was never read, so its forecasts and past years are not known, not absent. */
+  readingsOnly?: true;
   /** (T1956) The B.C. day `change` and each forecast's own change compare with: the day the feed wrote them, on a kept copy not today. */
   changeFrom?: string;
   /**
