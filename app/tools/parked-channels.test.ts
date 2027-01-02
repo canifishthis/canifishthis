@@ -11,7 +11,7 @@ import { labStyle, LAB_DEFAULT } from "../packages/map/src/lab";
 import { nativeStyle } from "../packages/map/src/native/style";
 import { stylePatch } from "../packages/map/src/native/stylePatch";
 import { NO_VALUES, type ChannelValues } from "../packages/map/src/style";
-import { opensTemp, tempAgain } from "../packages/map/src/native/mapbox/useStyleJson";
+import { opensTemp, paintAgain } from "../packages/map/src/native/mapbox/useStyleJson";
 import { PARKED } from "../packages/ui-native/src/shell/parked";
 
 type Layer = { id: string; paint?: Record<string, unknown>; layout?: Record<string, unknown> } & Record<string, unknown>;
@@ -26,11 +26,11 @@ const VALUES: Record<"map" | "conditions" | "runs", Partial<ChannelValues>> = {
   conditions: { status: STATUS, standing: { section: () => 40, basins: { "08MF": 12, "08NE": -1 } } },
   runs: { status: STATUS, runs: { key: "0:3", basins: { "08MF": "spawn" } } },
 };
-const look = (tab: BrowseTab, more: object = {}, values: Partial<ChannelValues> = {}): Style => {
+const look = (tab: BrowseTab, more: object = {}, values: Partial<ChannelValues> = {}, focus = false): Style => {
   const m = mapModes({ tab, flowParam: "discharge", horizon: 0, zoomedOut: false, paired: true, statusOk: true, waiting: false, water: "regulations",
                        groups: {}, basemap: "map", imageryUp: true, runs: tab === "runs", runsField: true, ...more } as never);
   const v = { ...NO_VALUES, ...VALUES[tab as "map"], ...(tab === "spots" || tab === "more" ? { status: STATUS } : {}), ...values };
-  const s = nativeStyle({ at: AT, theme: "light", view: "plain", modes: m.modes, groups: m.activeGroups, basemap: (more as { basemap?: string }).basemap ?? "map",
+  const s = nativeStyle({ at: AT, theme: "light", view: "plain", modes: m.modes, groups: m.activeGroups, basemap: (more as { basemap?: string }).basemap ?? "map", focus,
                           gauges: '{"type":"FeatureCollection","features":[]}', values: v } as never);
   expect(s.errors).toEqual([]);
   return labStyle(s.style, LAB_DEFAULT, v) as unknown as Style;
@@ -90,12 +90,30 @@ describe("(T2149) a map tab switch on a phone", () => {
   it("(T2151) Temp's colours written again are every line and fill that reads a temperature, one step of grey off or two, never the look's own", () => {
     for (const basemap of ["map", "satellite"]) {
       const s = look("conditions", { flowParam: "temperature", basemap }), own = new Map(s.layers.map((l) => [l.id, l.paint]));
-      expect(tempAgain(s, 1).map((w) => w.layer)).toEqual(expect.arrayContaining(["stream", "stream-heavy", "lake"]));
-      for (const by of [1, 2] as const) for (const w of tempAgain(s, by)) {
+      expect(paintAgain(s, 1).map((w) => w.layer)).toEqual(expect.arrayContaining(["stream", "stream-heavy", "lake"]));
+      for (const by of [1, 2] as const) for (const w of paintAgain(s, by)) {
         const a = JSON.stringify(own.get(w.layer)![w.property]), b = JSON.stringify(w.value), at = [...a].flatMap((c, k) => (c === b[k] ? [] : [k]));
         expect([a.length === b.length, at.length, parseInt(a[at[0]!]!, 16) ^ parseInt(b[at[0]!]!, 16)], w.layer).toEqual([true, 1, by]);
       }
     }
+  });
+  it("(T2214) a map that greys all but a few rivers: every shown paint that reads `near` is written again, the greyed rivers' own colour or opacity alone a step off", () => {
+    for (const basemap of ["map", "satellite"]) {
+      const s = look("conditions", { horizon: 3, basemap }, {}, true), near = (v: unknown) => JSON.stringify(v).includes('["feature-state","near"]');
+      const due = s.layers.filter((l) => l.layout?.["visibility"] !== "none").flatMap((l) => Object.entries(l.paint ?? {}).filter(([, v]) => near(v)).map(([k]) => `${l.id} ${k}`));
+      expect(due).toEqual(expect.arrayContaining(["stream line-color", "stream line-opacity", "lake fill-color"]));
+      for (const by of [1, 2] as const) {
+        const again = paintAgain(s, by), own = new Map(s.layers.map((l) => [l.id, l.paint]));
+        expect(again.map((w) => `${w.layer} ${w.property}`).sort()).toEqual(due.sort());
+        const leaves = (x: unknown): unknown[] => (Array.isArray(x) ? x.flatMap(leaves) : [x]);
+        for (const w of again) {
+          const a = leaves(own.get(w.layer)![w.property]), b = leaves(w.value), off = a.flatMap((x, k) => (x === b[k] ? [] : [k]));
+          expect([b.length, off], `${w.layer} ${w.property}`).toEqual([a.length, [a.length - 1]]);
+          if (w.property.endsWith("-opacity")) expect(Number(b.at(-1)) - Number(a.at(-1)), w.layer).toBeCloseTo(by / 1000);
+        }
+      }
+    }
+    expect(paintAgain(look("conditions", { horizon: 3 }), 1)).toEqual([]);
   });
   it("draws no label of a colouring its tab parks", () => {
     for (const [name, tab, s] of LOOKS) {
