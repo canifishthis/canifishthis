@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import pickle
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -68,9 +69,22 @@ def when(now: np.datetime64, day: np.datetime64 | None = None) -> When:
     return When(newest, min(later, moved.LATEST), cycle)
 
 
-def run(b: Bundle, state: State, at: When) -> tuple[dict, State, State, np.ndarray, np.ndarray]:
-    """The forecast, the state to keep for the next run, the state at the end of the last whole day, each gauge's newest reading and the days ahead before ice is
-    taken off (log2 m3/s)."""
+@dataclass(frozen=True)
+class Known:
+    """All that a run knows but for the fine forecast of the first two days: with another one in its place, `tell` tells the same day again (west.py)."""
+
+    at: When
+    told: State  # its last days' flow filled where a gauge was silent
+    gap: np.ndarray
+    hourly: np.ndarray
+    us: dict[str, np.ndarray]
+    upper: tuple
+    newest_rain: np.ndarray
+
+
+def run(b: Bundle, state: State, at: When) -> tuple[dict, State, State, np.ndarray, Known, np.ndarray]:
+    """The forecast, the state to keep for the next run, the state at the end of the last whole day, each gauge's newest reading, what all of it was told from and
+    the days ahead before ice is taken off (log2 m3/s)."""
     day = at.day
     behind = int((day - state.day).astype(int))
     if not 1 <= behind <= MOST:
@@ -99,19 +113,25 @@ def run(b: Bundle, state: State, at: When) -> tuple[dict, State, State, np.ndarr
     if answered < FEWEST:
         raise ValueError(f"only {answered} of {b.rivers} gauges sent a whole day for {day}; {FEWEST} are needed")
     filled, gap = gaps.fill(b, state)
-    told = replace(state, flow=filled)
-    us, fine = sources.forecast(b, day, state.swe), sources.hrdps(b, day)
-    hourly = sources.window(flows, at.later)
-    morning = forecast(b, told, hourly[: features.HOURS + features.AFTER], us if fine is None else sources.with_fine(us, fine), sources.upper(day))
-    height = levels.forecast(b, told, filled[-1], morning.flow)
+    fine = sources.hrdps(b, day)
+    k = Known(at, replace(state, flow=filled), gap, sources.window(flows, at.later), sources.forecast(b, day, state.swe), sources.upper(day), sources.newest_rain(b, day, at.cycle))
+    out, lifted = tell(b, k, fine)
+    out |= {"rain": kind, "without": without if fine is not None else [*without, "hrdps"]}
+    return out, keep, state, moved.held(k.hourly)[-1], k, lifted
+
+
+def tell(b: Bundle, k: Known, fine: np.ndarray | None) -> tuple[dict, np.ndarray]:
+    """The forecast from what is known and a `fine` forecast of the first two days' rain (2, river) mm, and the days ahead before ice is taken off."""
+    hourly, last = k.hourly, k.told.flow[-1]
+    morning = forecast(b, k.told, hourly[: features.HOURS + features.AFTER], k.us if fine is None else sources.with_fine(k.us, fine), k.upper)
+    height = levels.forecast(b, k.told, last, morning.flow)
     morning = levels.into(b, morning, height)
-    f = moved.move(b, morning, hourly, us["P"], sources.newest_rain(b, day, at.cycle), at.cycle, features.day_of_year(day) + 1)
+    f = moved.move(b, morning, hourly, k.us["P"], k.newest_rain, k.at.cycle, features.day_of_year(k.at.day) + 1)
     height = levels.after(b, height, morning, f)
-    off = ranges.ranges(b, told, f, hourly, us)
+    off = ranges.ranges(b, k.told, f, hourly, k.us)
     lifted = f.flow
-    f, off, iced = ice.right(b, told, f, off, hourly)
-    out = {**as_file(b, f, height, off, gap, at, iced), "rain": kind, "without": without if fine is not None else [*without, "hrdps"]}
-    return out, keep, state, moved.held(hourly)[-1], lifted
+    f, off, iced = ice.right(b, k.told, f, off, hourly)
+    return as_file(b, f, height, off, k.gap, k.at, iced), lifted
 
 
 def forecast(b: Bundle, s: State, hourly: np.ndarray, weather: dict[str, np.ndarray], upper: tuple) -> model.Forecast:
@@ -163,11 +183,12 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--out", required=True, type=Path)
     p.add_argument("--day", help="the last whole day to start from, yyyy-mm-dd (default: the newest). An earlier one is told as on its morning")
     p.add_argument("--shared", action="store_true", help="also write shared.npz: the weather grids and flows for the step after this one")
+    p.add_argument("--known", action="store_true", help="also write known.pkl, in the newest day's run on the weather of 06 UTC: what the forecast was told from, for west.py")
     a = p.parse_args(argv)
     now = datetime.now(UTC)
     at = when(np.datetime64(now.replace(tzinfo=None), "m"), np.datetime64(a.day, "D") if a.day else None)
     b = Bundle.load(a.bundle)
-    out, state, now_state, newest, lifted = run(b, State.load(a.state, b), at)
+    out, state, now_state, newest, known, lifted = run(b, State.load(a.state, b), at)
     out = {"format": out.pop("format"), "madeAt": now.strftime("%Y-%m-%dT%H:%M:%SZ"), **out}
     a.out.mkdir(parents=True, exist_ok=True)
     atomic_write(a.out / "riffle.json", json.dumps(out, separators=(",", ":"), allow_nan=False))
@@ -177,6 +198,11 @@ def main(argv: list[str] | None = None) -> None:
             np.savez_compressed(a.out / "shared.npz", **sources.shared(b, now_state, at.day, newest, lifted))
         except Exception as e:  # the forecast is made: another step's input must not take it down. That step finds no file, and the log says why
             print(f"::warning::shared.npz was not made: {type(e).__name__}: {e}")
+    if a.known and at.cycle == 0 and at.day == last_whole_day(np.datetime64(now.replace(tzinfo=None), "m")):  # the worker always names the day
+        try:
+            atomic_write(a.out / "known.pkl", pickle.dumps({**vars(known), "at": (at.day, at.later, at.cycle)}))  # no class of this file: run as a command, it has another name
+        except Exception as e:  # as above
+            print(f"::warning::known.pkl was not made: {type(e).__name__}: {e}")
     rows = out["stations"].values()
     print(f"RIFFLE after {at.day}, weather of {out['weather']}, readings to {out['readTo']}: {len(rows)} of {b.rivers} gauges, {sum('level' in r for r in rows)} by "
           f"level, {sum('unsure' in r for r in rows)} less certain, {sum('ice' in r for r in rows)} in ice; rain analysis {out['rain']}, without {', '.join(out['without']) or 'nothing'}; state of {state.day}")
