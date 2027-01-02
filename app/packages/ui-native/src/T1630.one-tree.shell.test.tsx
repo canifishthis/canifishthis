@@ -54,15 +54,15 @@ it("what is opened or folded on Facts stays so, and the Rules page is the same p
   const at = (view: "regs" | "info") => reduce(HOME, openWater({ item: "gnis:8634" as ItemId, part: 1, view }));
   act(() => size(1440));
   const facts = render(app(1440, at("info")));
-  await waitFor(() => expect(screen.queryByRole("button", { name: "Fish runs here" })).not.toBeNull(), { timeout: 20_000 });
-  const runs = () => screen.getByRole("button", { name: "Fish runs here" }).getAttribute("aria-expanded");
-  fireEvent.click(screen.getByRole("button", { name: "Fish runs here" }));
+  await waitFor(() => expect(screen.queryByTestId("facts-open-hatch")).not.toBeNull(), { timeout: 20_000 });
+  const page = () => screen.queryByTestId("facts-page")?.textContent!.includes("Insect hatches") ?? false;
+  fireEvent.click(screen.getByTestId("facts-open-hatch"));
   await settle();
-  expect(runs()).toBe("false");
+  expect(page()).toBe(true);
   act(() => size(1024));
   facts.rerender(app(1024, at("info")));
   await settle();
-  expect([screen.queryByTestId("desk-map"), runs()]).toEqual([null, "false"]);
+  expect([screen.queryByTestId("desk-map"), page()]).toEqual([null, true]);
   cleanup();
 
   act(() => size(1440));

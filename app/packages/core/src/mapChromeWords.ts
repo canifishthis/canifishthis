@@ -32,5 +32,3 @@ export const placeLine = (shown: string): string => {
 
 /** the credits fold after this long without a press (ms): OpenStreetMap's own rule allows "automatically after five seconds" (T1504) */
 export const CREDITS_FOLD_MS = 5000;
-/** the Key button prints its word only from this window width up (px); below it the bars stand alone (T1498, owner 2026-12-10) */
-export const KEY_WORD_MIN_WIDTH = 360;

@@ -60,6 +60,10 @@ export const MAP_KEY = {
   /** (T2125, the owner's yes to look-runs-key 2026-12-29) under the Runs key: what its colours cannot say, far out and close */
   runsMore: { areas: "One river can colour the whole area. Zoom in to see the rivers.",
               stop: "Falls and dams can stop the fish.", stopTap: "Falls and dams can stop the fish. Tap a water to see." },
+  /** (T2197, jasij 2027-01-02 "A: pieces of the map") the open key's small headings */
+  groups: { waters: "Rivers and lakes", areas: "Areas", gear: "Gear and borders", size: "Fish size", charts: "Lakes with a chart", deep: "How deep" },
+  /** (T2197) the Runs map's three colours in the card's bar, in a word or two; the open key says them whole */
+  runsBar: { spawn: "Coming in", pass: "Passing", off: "Not now" },
   /** the Runs map's vertical key: the colour a stream wears, top (most to say) to bottom, and what it says */
   runs: {
     title: "Fish runs",
@@ -104,6 +108,12 @@ export function depthBandTicks(steps: readonly number[] = DEPTH_BAND_STEPS_M, un
     { readonly ticks: readonly string[]; readonly mark: string } {
   const last = steps.length - 1;
   return { ticks: steps.map((v, i) => `${stepIn(v, unit)}${i === last ? "+" : ""}`), mark: depthUnitMark(unit) };
+}
+
+/** (T2197) The words under the depth colours' bar in the map's card: its start, its middle and its end, "0 m", "30 m", "200+ m". */
+export function depthBarEnds(unit: DepthUnit = DEFAULT_DEPTH_UNIT): readonly string[] {
+  const { ticks, mark } = depthBandTicks(undefined, unit);
+  return [ticks[0], ticks[(ticks.length - 1) / 2], ticks.at(-1)].map((t) => `${t} ${mark}`);
 }
 
 /**

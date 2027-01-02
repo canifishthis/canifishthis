@@ -31,7 +31,7 @@ export const RULES = {
   U5: "Legend and key words: no numberOfLines (LABEL_PROPS for control labels only) and LEGEND_TEXT for the size.",
   U6: "No dashed border except the data dashes of UI-SPEC 6.4: use a solid `line` border (opacity 0.45 for disabled).",
   U7: "No typed chevron glyph in a string (> < › ‹ ▼ ▲) and no round() on a swatch: use the Icon chevron / a square swatch.",
-  U8: "One key surface: MapKey.tsx (MapKeyChip + MapKeyCard); do not build a second key card or LegendStrip.",
+  U8: "One key surface: MapCard.tsx (KeyBar) + KeyBody.tsx; do not build a second key card or LegendStrip.",
   U9: "A Pressable needs hitProps or minHeight 44 (MIN_HIT).",
   U10: "Map edges are MAP_EDGE / GUTTER: no typed 8, 10 or 14 for top / left / right / bottom.",
 };

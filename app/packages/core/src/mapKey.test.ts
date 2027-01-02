@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isolateDay, KEY_ISOLATE_WORDS } from "./mapKey";
+import { depthBarEnds, isolateDay, KEY_ISOLATE_WORDS } from "./mapKey";
 
 describe("(T377) isolateDay: one class alone, the rest to none", () => {
   const day = { closed: ["p1"], own: ["p2", "p3"], base: ["b"], no_access: ["n"], none: ["p9"] };
@@ -30,4 +30,8 @@ describe("(T377) isolateDay: one class alone, the rest to none", () => {
     expect(KEY_ISOLATE_WORDS.entry("Closed", false)).toBe("Closed. Tap to show only this on the map.");
     expect(KEY_ISOLATE_WORDS.entry("Closed", true)).toBe("Closed, shown alone on the map. Tap to show all the colours.");
   });
+});
+
+it("(T2197) the depth bar's words: its two ends and its middle, in the reader's unit", () => {
+  expect([depthBarEnds("metres"), depthBarEnds("feet")]).toEqual([["0 m", "30 m", "200+ m"], ["0 ft", "98 ft", "656+ ft"]]);
 });

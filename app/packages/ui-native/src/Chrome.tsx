@@ -4,17 +4,18 @@
  * Separated from the screens because all four tabs use the same shapes, and because the
  * map itself must never be asked to draw UI — everything here sits above it.
  */
-import { FLOW_LEGEND, KEY_ISOLATE_WORDS, legendCount, legendTickLabel, NORMAL_BAND } from "@app/core";
+import { FLOW_LEGEND, legendCount, legendTickLabel, NORMAL_BAND } from "@app/core";
 import { useState, type ReactNode } from "react";
-import { ScrollView, useWindowDimensions, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { Text } from "./Text";
-import { Pressable } from "./Pressable";
-import { hitProps } from "./regs/hit";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { InkMark } from "./InkMark";
 import { LABEL_PROPS, LABEL_SCALE, LEGEND_TEXT, TYPE, labelMinWidth } from "./type";
 import { useScaleUpTo } from "./textScale";
-import { round, type Palette } from "./theme";
+import { type Palette } from "./theme";
+
+/** the wrapped strip's side padding */
+const STRIP_PAD = 12;
 
 /**
  * The strip between the map and the tabs.
@@ -40,7 +41,7 @@ export function LegendStrip({ palette, children, full, wrap, card }:
     return (
       <View testID="legend-card"
             style={{ ...legendCard(palette), flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 16, rowGap: 6,
-                     paddingVertical: 9, paddingHorizontal: LEGEND_ROWS.padX }}>
+                     paddingVertical: 9, paddingHorizontal: STRIP_PAD }}>
         {children}
       </View>
     );
@@ -50,7 +51,7 @@ export function LegendStrip({ palette, children, full, wrap, card }:
       <View testID="legend-strip"
             style={{ flexGrow: 0, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 16,
                      rowGap: 6, borderTopWidth: 1, borderTopColor: palette.line, backgroundColor: palette.card,
-                     paddingHorizontal: LEGEND_ROWS.padX, paddingVertical: 9 }}>
+                     paddingHorizontal: STRIP_PAD, paddingVertical: 9 }}>
         {children}
       </View>
     );
@@ -107,24 +108,6 @@ export function DottedSwatch({ colour, width = 14, thick = 3 }: { colour: string
 }
 
 /**
- * (T1208) THE REGION BOUNDARY's swatch: the map's own dash pattern (`dash.region`, in line widths) drawn in Views at
- * `thick`, cut at `width` — the same dash-dot the map draws, so the key shows the shape, not just the grey.
- */
-export function BoundarySwatch({ colour, dash, width = 22, thick = 2 }: { colour: string; dash: readonly number[]; width?: number; thick?: number }) {
-  const parts: { on: boolean; w: number }[] = [];
-  for (let x = 0, i = 0; x < width && dash.length > 0; i++) {
-    const w = Math.min(dash[i % dash.length]! * thick, width - x);
-    parts.push({ on: i % 2 === 0, w });
-    x += w;
-  }
-  return (
-    <View testID="swatch-boundary" style={{ width, height: thick, flexDirection: "row" }}>
-      {parts.map((p, i) => <View key={i} style={{ width: p.w, height: thick, backgroundColor: p.on ? colour : undefined }} />)}
-    </View>
-  );
-}
-
-/**
  * (T377) A STRIPED line swatch, the same box as a solid one: the line's colour with short dashes of `stripe` down its
  * middle, closed's stripe at legend size (Views, so it draws the same on web and native).
  */
@@ -146,119 +129,26 @@ export function StripedSwatch({ colour, stripe, width = 14, thick = 4, casing }:
   );
 }
 
-/**
- * (T396) THE REGULATIONS KEY'S MEASURES, in Trout & more and in Salmon alike: the wrap strip's side padding, and a tight
- * entry's swatch widths, the gap to its label and the gap between entries. Chosen so that every row
- * (in Archivo at `LEGEND_TEXT`) fits a 390 dp phone:
- * pinned by tools/legend-rows.test.ts against the font's own advance widths.
- */
-export const LEGEND_ROWS = { padX: 12, column: 8, gap: 4, line: 14, edge: 16, square: 12 } as const;
-
-/** (T469) the window width from which the regulations key is one row, sharing it with its fold button */
-export const WIDE_LEGEND = 900;
-
-/**
- * (T396) THE KEY IN FIXED ROWS (three since T2125): each mode decides which entries share a row, so Trout & more and Salmon both stand as
- * tall at a phone's width and the bottom bar does not jump between them. A row too wide for a narrow screen still
- * wraps (nothing is cut).
- */
-export function LegendRows({ rows }: { rows: readonly React.ReactNode[] }) {
-  // (T469) A WIDE SCREEN has room for the whole key on one row: the fixed split is for a phone's bar height
-  const { width } = useWindowDimensions();
-  if (width >= WIDE_LEGEND) rows = [rows.flat()];
-  return (
-    <View testID="legend-rows" style={{ width: "100%", rowGap: 6 }}>
-      {rows.map((r, i) => (
-        <View key={i} testID="legend-row" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center",
-                                                   columnGap: LEGEND_ROWS.column, rowGap: 6 }}>
-          {r}
-        </View>
-      ))}
-    </View>
-  );
-}
-
 /** (T940) a swatch with a thin outline round it (the satellite key), or as it is */
 export function Outlined({ outline, children }: { outline?: string; children: ReactNode }) {
   return outline ? <View testID="legend-outline" style={{ borderWidth: 1, borderColor: outline, padding: 1 }}>{children}</View> : <>{children}</>;
 }
 
-/** One "29 closed" entry. The count is the point — it says how much map is that colour. */
-export function LegendCount({ palette, colour, n, label, line, dotted, boundary, entryId = "legend-entry", striped, issue, edge, cased, rim, ring, outline, tight, onPress, alone, faded }:
-  { palette: Palette; colour: string; n?: number; label: string;
-    /**
-     * Draw the swatch as a LINE instead of a square — for a key to lines. Every line swatch is
-     * the same width: no status is drawn wider than another, so the key must not suggest one.
-     */
-    line?: boolean;
-    /** (T165) the line DOTTED, as the map draws no public access (`WATER_STATUS_LINE`) */
-    dotted?: boolean;
-    /** (T1208) the line in this DASH pattern (line widths), as the map draws the region boundary (`dash.region`) */
-    boundary?: readonly number[];
-    /** (T1208) the entry's test id: a regulations class is `legend-entry`; a map mark that is not one says what it is */
-    entryId?: string;
-    /** (T377) the line STRIPED down its middle with dashes in this colour, as the map draws closed (`closedCuePaint`) */
-    striped?: string;
-    /** (T759) the line with the ISSUE STRIPE: ink dashes on paper dashes down it, as the map draws a water with a DFO rule to check */
-    issue?: { stripe: string; casing: string };
-    /**
-     * (T213) a GEAR MARK's key: the edge the map draws round a line of any status colour, in `colour` (the gear ink) —
-     * a hollow line, solid for fly fishing only, dashed for a bait ban. No fill: the mark rides on every status.
-     */
-    edge?: "solid" | "dashed";
-    /** (T887) the line CASED in this colour, as the map draws option B's bright keep */
-    cased?: string;
-    /** (T292) a DASHED RIM round the square in this colour, as the map draws not-fishing water's edge */
-    rim?: string;
-    /** (T636) a round DOT in `colour` with a RING in this colour, as the map draws a gauge reporting only the other quantity */
-    ring?: string;
-    /** (T940) a thin OUTLINE round the swatch in this colour: the satellite key's pale colours on a pale card (`satelliteKeyEdge`) */
-    outline?: string;
-    /** (T396) the regulations key's narrower swatches and closer label (`LEGEND_ROWS`), so its rows fit a phone */
-    tight?: boolean;
-    /** (T377) a TAPPABLE class: a tap shows it alone on the map (`isolate`), again shows every class */
-    onPress?: () => void;
-    /** (T377) this class is the one shown alone (its label in ink, the same width); `faded`: another one is (the entry dimmed, as its water) */
-    alone?: boolean; faded?: boolean }) {
-  const lineW = tight ? LEGEND_ROWS.line : 20;
-  const row = { flexDirection: "row" as const, alignItems: "center" as const, gap: tight ? LEGEND_ROWS.gap : 7,
-                opacity: faded ? 0.4 : 1 };
-  const body = (<>
-      <Outlined outline={outline}>{edge ? <View testID={`legend-edge-${edge}`}
-                    style={{ width: tight ? LEGEND_ROWS.edge : 22, height: 10, borderWidth: 1.5, borderColor: colour,
-                             borderStyle: edge }} />
-        : line && dotted ? <DottedSwatch colour={colour} width={lineW} thick={4} />
-        : line && boundary ? <BoundarySwatch colour={colour} dash={boundary} width={22} />
-        : line && issue ? <StripedSwatch colour={colour} stripe={issue.stripe} casing={issue.casing} width={lineW} thick={6} />
-        : line && striped ? <StripedSwatch colour={colour} stripe={striped} width={lineW} />
-        : ring ? <View testID="legend-ring" style={{ width: 12, height: 12, borderRadius: round(12), backgroundColor: colour,
-                                                     borderWidth: 2.5, borderColor: ring }} /> : <View style={line
-        ? { width: lineW, height: cased ? 6 : 4, backgroundColor: colour, ...(cased ? { borderWidth: 1, borderColor: cased } : {}) }
-        : { width: 12, height: 12, borderRadius: palette.r.chip, backgroundColor: colour,
-            ...(rim ? { borderWidth: 1, borderColor: rim, borderStyle: "dashed" as const } : {}) }}
-        {...(rim ? { testID: "legend-rim" } : {})} />}</Outlined>
-      {n !== undefined && (
-        <Text style={{ ...TYPE.figure, fontSize: LEGEND_TEXT, color: palette.ink }}>{n}</Text>
-      )}
-      <Text style={{ ...TYPE.small, fontSize: LEGEND_TEXT, lineHeight: 20, color: alone ? palette.ink : palette.sub }}>{label}</Text>
-  </>);
-  if (!onPress) return <View testID={entryId} style={row}>{body}</View>;
+/** One entry of a colouring's key: its colour and its words. */
+export function LegendCount({ palette, colour, label }: { palette: Palette; colour: string; label: string }) {
   return (
-    <Pressable testID="legend-entry" onPress={onPress} accessibilityRole="button" aria-pressed={!!alone}
-               accessibilityLabel={KEY_ISOLATE_WORDS.entry(label, !!alone)} {...hitProps({ w: 44, h: 20 })} style={row}>
-      {body}
-    </Pressable>
+    <View testID="legend-entry" style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
+      <View style={{ width: 12, height: 12, borderRadius: palette.r.chip, backgroundColor: colour }} />
+      <Text style={{ ...TYPE.small, fontSize: LEGEND_TEXT, lineHeight: 20, color: palette.sub }}>{label}</Text>
+    </View>
   );
 }
-
 
 const NORMAL = NORMAL_BAND;
 /** the legend's widest: past this a ramp across a desktop window is a stripe, not a scale (centred in the strip) */
 export const LEGEND_RAMP_MAX = 560;
 /** (T904) the desktop card's side padding and its gap above the window's bottom edge */
 const LEGEND_CARD_PAD = 14;
-/** (T1655) the desktop's full legend card's widest (the Conditions day tiles): the ramp and its two paddings */
-export const LEGEND_CARD_WIDE = LEGEND_RAMP_MAX + 2 * LEGEND_CARD_PAD;
 const LEGEND_CARD_GAP = 12;
 /**
  * (T904) THE DESKTOP'S ONE KEY CARD (Map, Conditions and Runs alike): centred over the map's bottom, square-cornered, bordered

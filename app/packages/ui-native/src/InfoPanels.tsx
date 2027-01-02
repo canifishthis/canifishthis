@@ -3,6 +3,8 @@
  * `BasinDays` fold: a name, one summary line, a chevron; `aria-expanded`), LABELLED ROWS (a quiet label, a strong value), and the PINNED DEPTH MAP of a charted lake (the gauge page's `MiniMap`, bare, the one
  * shared style). Nothing here reads data: `WaterInfo` hands it words and numbers.
  */
+import { BigMapOver, useAccessPlaces, useBigMap } from "./info/BigMap";
+import { BarDepths, BarKey, GroundSwitch, MapKeys } from "./info/FactsMapBar";
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { Text } from "./Text";
@@ -12,7 +14,6 @@ import { Divider } from "./Divider";
 import { hitProps, MIN_HIT } from "./regs/hit";
 import { SPACE, type Palette } from "./theme";
 import { TYPE } from "./type";
-import { useCappedScale } from "./textScale";
 import { MapNameChip } from "./info/MapNameChip";
 import { MiniMap } from "./MiniMap";
 import { useMapFault } from "./info/mapFault";
@@ -20,17 +21,13 @@ import { mapModes, useWindowClass } from "@app/ui";
 import { zoomButtonsShown } from "./MapRail";
 import { ErrorState } from "./ErrorState";
 import { type Camera, type MapProps, type TileEndpoints } from "@app/map";
-import { accessKey, accessKeyLabel, accessPrivateIcons, accessPrivateKey, INFO_MAP_WORDS, lakeDepths, type AccessPoint, type SectionKey } from "@app/core";
-import { AccessSwatch, accessKeyCell } from "./info/AccessSwatch";
-import { layersRoom, MapLayersMini } from "./shell/MapLayersMini";
+import { accessKey, accessPrivateIcons, accessPrivateKey, CHART_MAP_LOCK, INFO_MAP_WORDS, lakeDepths, type AccessPoint, type SectionKey } from "@app/core";
+import { AccessSwatch } from "./info/AccessSwatch";
 import { FactsWindowContext } from "./shell/factsWindow";
 import { useFactsWindowSlot } from "./shell/useFactsWindowSlot";
 import { FactsWindowCover } from "./shell/FactsWindowCover";
-import { SmallMapKey, useSmallKeyRoom } from "./info/SmallMapKey";
 import { DepthChartMenu } from "./info/DepthChartMenu";
 import { useChartOnMap, type LakeCharts } from "./info/useChartOnMap";
-import { LegendRow } from "./Legend";
-import { LakeDepthKey } from "./shell/DepthBandKey";
 
 const card = (palette: Palette) => ({ borderWidth: 1, borderColor: palette.line, borderRadius: palette.r.box,
                                       backgroundColor: palette.card, overflow: "hidden" }) as const;
@@ -109,14 +106,14 @@ const DEPTH_CARD_LOOK = mapModes({ tab: "runs", flowParam: "discharge", horizon:
                                   groups: { ownership: false } });
 export const DEPTH_CARD_MODES = DEPTH_CARD_LOOK.modes;
 export const DEPTH_CARD_GROUPS = DEPTH_CARD_LOOK.activeGroups;
-export const DEPTH_MAP_HEIGHT = 168;
+export const DEPTH_MAP_HEIGHT = 250;
 /** (T1570 proposal) a STREAM'S Facts look: the Info map's runs tab with no Depth, so every water draws plain and the stream's own reach line is the colour */
 const STREAM_CARD_LOOK = mapModes({ tab: "runs", flowParam: "discharge", horizon: 0, zoomedOut: false, paired: true, statusOk: false,
                                     water: "regulations", basemap: "map", imageryUp: true, groups: { ownership: false } });
 export const STREAM_CARD_MODES = STREAM_CARD_LOOK.modes;
 export const STREAM_CARD_GROUPS = STREAM_CARD_LOOK.activeGroups;
 
-export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes, label, testID, access = null, lockTo = null, fill = false,
+export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes, label, testID, access = null, lockTo = null, fill = false, low = false,
                           height: rest = DEPTH_MAP_HEIGHT, name = null, onMap = null, box = null, charts = null, chartsAsked = 0, page = null }: {
   at: TileEndpoints; theme: string; palette: Palette; camera: Camera; sections: readonly SectionKey[];
   basemap?: MapProps["basemap"]; lakes: MapProps["lakes"]; label: string; testID: string;
@@ -133,6 +130,8 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
   box?: readonly [number, number, number, number] | null;
   /** (T1366) fill the pane it is in (the wide split's bordered map pane, which draws the frame) instead of its fixed height and own foot line */
   fill?: boolean;
+  /** (T1817) in a low window */
+  low?: boolean;
   /** (T1362) the map's height, px (the lake's shape: core `factsMapFrame`); the phone's Facts map only */
   height?: number;
   /**
@@ -164,15 +163,13 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
   // (T1354, T1401 owner 2026-12-04) a possibly private mark is the same icon in brown with a "?" on the map; the key names it
   const privateKey = accessPrivateKey(access);
   const privateIcons = accessPrivateIcons(access);
-  // (T1555) every row of this key stands its swatch in the same cell: the widest mark's, so no icon is under its words
-  const keyCell = accessKeyCell(theme, [...key.map((k) => ({ icons: [k.icon] })), ...(privateKey ? [{ icons: privateIcons, maybe: true }] : [])]);
   // (T2104) the depth colours the map draws on this lake: its own bar heads the Key
   const depths = lakeDepths(lakes?.facts ?? null, sections.map(Number));
   const rows = key.length > 0 || !!privateKey, hasKey = rows || depths.deepestM !== null;
   // (T2104) a lake with none is the normal lake blue here: the grey of "no depth colours" is explained only by the big Depth map's key. Its charts open: the depth look, whose credit names the chart's source
   const look = depths.drawn || chart.active ? { modes: DEPTH_CARD_MODES, groups: DEPTH_CARD_GROUPS } : { modes: STREAM_CARD_MODES, groups: STREAM_CARD_GROUPS };
-  const lines = Math.ceil(2 * useCappedScale());   // the name keeps its words at larger text, as the title row's did (T40)
-  const { height, room: keyRoom, onName, onNeed } = useSmallKeyRoom(chart.height, lines);
+  const places = useAccessPlaces(access, theme), resting = useMemo(() => ({ camera, height: rest }), [camera, rest]);
+  const grown = useBigMap({ places, box, rest: resting, page, fill, off: chart.active }), height = chart.active ? chart.height : grown.height;
   const framed = name !== null;
   // (W46) a map failure is reported AND said under the map, never a map quietly missing its marks
   const { failed, onError, onWhole } = useMapFault();
@@ -180,26 +177,15 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
   const store = useContext(FactsWindowContext);
   // (T1570, owner 2026-12-14 "A: grey others") a lake's chart is always on and the other waters are grey, as the Map tab draws them
   // (T1910) while its charts are looked at, the card draws its own map: the browse map keeps its own look and camera
-  const slot = useFactsWindowSlot(store, store && onMap && !fill && !chart.active ? { key: depths.drawn ? onMap.key : `${onMap.key}:plain`, box: onMap.box, maxZoom: onMap.maxZoom, room: onMap.room, info,
+  const slot = useFactsWindowSlot(store, store && onMap && !fill && !chart.active && !grown.big ? { key: depths.drawn ? onMap.key : `${onMap.key}:plain`, box: onMap.box, maxZoom: onMap.maxZoom, room: onMap.room, info,
     look: { ...look, sections } } : null, height);
-  // (T1571, owner 2026-12-14 "under the name") the Key stands under the name box; without a name box (the wide split) it keeps the bottom
-  const keyPlace = framed && name !== "" ? "inline" : "bottom";
-  const keyEl = !chart.active && (
-    <SmallMapKey palette={palette} testID={`${testID}-map-key`} place={keyPlace} room={keyRoom} onNeed={onNeed} rows={<>
-            {depths.deepestM !== null && <LakeDepthKey palette={palette} deepestM={depths.deepestM} />}
-            {rows && <View testID={`${testID}-access-key`} accessibilityLabel={accessKeyLabel(access)} style={{ rowGap: SPACE.s1 }}>
-              {key.map((k) => (
-                <LegendRow key={k.kind} cell={keyCell} palette={palette} swatch={<AccessSwatch theme={theme} icons={[k.icon]} testID={`${testID}-access-key-${k.kind}`} />}>
-                  {k.words}
-                </LegendRow>
-              ))}
-              {privateKey && (
-                <LegendRow testID={`${testID}-access-key-private`} cell={keyCell} palette={palette} swatch={<AccessSwatch theme={theme} icons={privateIcons} maybe />}>
-                  {privateKey}
-                </LegendRow>
-              )}
-            </View>}
-          </>} />
+  const floats = fill && !low;   // a phone held sideways: the map is too low for a card on it
+  const bar = !chart.active && hasKey && (
+    <MapKeys palette={palette} floating={floats}>
+      {depths.deepestM !== null && <BarDepths palette={palette} deepestM={depths.deepestM} />}
+      {key.map((k) => <BarKey key={k.kind} palette={palette} word={k.words} swatch={<AccessSwatch theme={theme} icons={[k.icon]} testID={`bar-${k.kind}`} />} />)}
+      {privateKey && <BarKey palette={palette} word={privateKey} swatch={<AccessSwatch theme={theme} icons={privateIcons} maybe />} />}
+    </MapKeys>
   );
   const chartMenu = <DepthChartMenu chart={chart} palette={palette} testID="depth-charts" belowZoom={zoomControls} />;
   return (
@@ -208,26 +194,22 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
             style={fill ? { flex: 1, overflow: "hidden" } : { height, overflow: "hidden" }}>
         {/* (T1362) the lake lit (feature-state `selected`: its ring) and the rest of the map veiled and faded, on both engines */}
         {!slot.on && (
-        <MiniMap at={at} palette={palette} theme={theme} camera={camera} height={height} style={fill ? { flex: 1 } : undefined} bare creditsChip zoomControls={zoomControls} view="plain"
+        <MiniMap at={at} palette={palette} theme={theme} camera={camera} height={height} style={fill ? { flex: 1 } : undefined} bare creditsChip creditsBottom={grown.foot} zoomControls={zoomControls} view="plain"
                  basemap={basemap} {...look} lakes={lakes}
                  waterLine={{ sections, box }} highlight={sections} focus selection="dim"
-                 info={info} onError={onError} onWhole={onWhole} lockTo={chart.lockTo ?? lockTo} scan={chart.scan} fit={chart.fit} />
+                 info={info} onError={onError} onWhole={onWhole} lockTo={grown.big ? CHART_MAP_LOCK : chart.lockTo ?? lockTo} scan={chart.scan} fit={grown.fit ?? chart.fit} />
         )}
         {/* (T1629) the window covered until the browse map has drawn its fit */}
         {slot.covered && <FactsWindowCover palette={palette} testID={`${testID}-window-cover`} />}
-        <MapLayersMini palette={palette} testID={`${testID}-layers`} belowZoom={zoomControls} />
-        {/* (T2104) the charts' small icon stands under the open Key, which can reach it; the menu and a chart's bar stand over all */}
-        {!chart.active && chartMenu}
+        {floats && bar}
+        {grown.can && !low && <BigMapOver of={grown} places={places} keys={bar} palette={palette} />}
         {framed && name !== "" && (
-          <MapNameChip name={name} palette={palette} testID={`${testID}-name`} onBox={onName} room={layersRoom(zoomControls)}>
-            {keyPlace === "inline" && hasKey && keyEl}
-          </MapNameChip>
+          <MapNameChip name={name} palette={palette} testID={`${testID}-name`} />
         )}
+        <GroundSwitch palette={palette} named={framed && name !== ""} chart={charts ? { on: chart.active, onPress: chart.show, off: () => { chart.pick(null); chart.close(); } } : null} />
         {chart.active && chartMenu}
-        {/* (T1536 A, owner 2026-12-11) the access marks' key is ON the map, behind the Key button (the one key pattern), never a strip
-            under it. (T1354 review) the brown line alone is a key too: a lake whose only marks may be private */}
-        {keyPlace !== "inline" && hasKey && keyEl}
       </View>
+      {!floats && !grown.big && bar}
       {failed && <ErrorState palette={palette} size="small" message={INFO_MAP_WORDS.mapFailed} testID={`${testID}-failed`} />}
     </View>
   );

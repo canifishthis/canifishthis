@@ -60,7 +60,9 @@ import { ScreenBoundary } from "./ScreenBoundary";
 import { PairBanner } from "./shell/MapLegend";
 import { MapNotices, NOTICES_BELOW_BAR } from "./shell/MapNotices";
 import { MapFoot } from "./shell/MapFoot";
-import { KeyRoomContext, MapTopContext } from "./shell/FootLine";
+import { LocationNotice } from "./shell/LocationNotice";
+import { noteMapTap } from "./shell/MapKey";
+import { KeyRoomContext, MapTopContext } from "./shell/mapRoom";
 import { HeldKey } from "./shell/HeldKey";
 import { NetBanner } from "./NetBanner";
 import { ShellSheets } from "./shell/ShellSheets";
@@ -295,8 +297,9 @@ export function Shell(p: ShellProps) {
   /** (T1378) the app's one ground, offered to the maps with no Layers button of their own (the spot location picker) */
   const ground = useMemo<MapGround>(() => ({
     basemap: col.mm.basemap, onImageryError: col.imagery.tileFailed, corridors: col.corridors.draw,
+    satellite: col.mm.basemap === "satellite", choose: (sat) => col.onChooseLayer(sat ? "ground.satellite" : "ground.map"),
     open: (kind) => { setSheetKind(kind); setLayersOpen(true); }, noteCamera: (at) => col.corridors.noteCamera("pick", at), pick: setPicking,
-  }), [col.mm.basemap, col.imagery.tileFailed, col.corridors]);
+  }), [col.mm.basemap, col.imagery.tileFailed, col.corridors, col.onChooseLayer]);
   // (T1540, owner 2026-12-12 "B: pick on the map") the Layers sheet's "Pick a water on the map", and its card over the map
   const closeLayers = useCallback(() => setLayersOpen(false), []);
   // (T1545) the tap is found by the map's own press, no card opens; the save window opens at once (an unnamed section's on the browse map)
@@ -413,7 +416,7 @@ export function Shell(p: ShellProps) {
   const dropUp = route.mode === "browse" && rail.drop !== null;
   /** the walkthrough's card, over whatever is on screen (a spot and the capture included) */
   const guideCard = (
-    <GuideCard guide={guide} palette={palette} registry={coach} asksPlace={place.asks} colours={guide.open ? guideColours(col, palette, theme, winW) : null}
+    <GuideCard guide={guide} palette={palette} registry={coach} asksPlace={place.asks} colours={guide.open ? guideColours(col, palette, theme) : null}
                top={(route.mode === "browse" && !adding && !openSpot ? topBarBottom() : 0) + 8}
                bottom={bottomBarShown(route) && !tabsRail ? TAB_BAR_ROOM : 0}
                left={tabsRail && bottomBarShown(route) ? NAV_RAIL.width : 0} />
@@ -658,7 +661,7 @@ export function Shell(p: ShellProps) {
     ? screen(tab, tab, <BrowseHost nav={nav} col={look.col} search={search} rail={rail} palette={palette} theme={theme}
                   themeName={p.themeName} themePicked={p.themePicked} onTheme={p.onTheme} tiles={tiles} camera={camera} onCamera={p.onCamera} insetTop={barBottom} insetBottom={room.insetBottom} creditsBottom={room.creditsBottom}
                   spots={spots} spotsShown={spotsShown} spotLayer={spotLayer} spotsError={p.spotsError} folderBook={folderBook}
-                  onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} refreshNone={p.refreshNone} me={me && room.keyOpen ? { ...me, offered: false } : me} photos={photos}
+                  onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} refreshNone={p.refreshNone} me={me && { ...me, offered: me.offered && !room.keyOpen, press: () => { noteMapTap(); me.press(); } }} photos={photos}
                   loader={loader} syncState={syncState} dfoCheckedAt={bell.dfoCheckedAt} sync={sync} appLine={appVM?.strength === "strong" ? appVM.text : null} onSync={onSync} menu={menu} menuInfo={menuInfo} mapDay={mapDay} regsPrefetch={regsPrefetch}
                   onDay={setMapDay} onOpenDay={() => setDayOpen(true)}
                   onSaveSpot={onSaveSpot} onLayers={() => { setSheetKind("browse"); setLayersOpen(true); }} onRegion={onRegion}
@@ -696,6 +699,7 @@ export function Shell(p: ShellProps) {
                   // (T858) the web's arrows and Enter in the list; nothing on a phone
                   onListKey={search.keys.onKey} fieldA11y={search.keys.field} />
         )}
+        {topBar && !searching && !room.keyOpen && me?.notice && room.areaH > 0 && room.railFoot > 0 && <LocationNotice notice={me.notice} dismiss={me.dismiss} railFoot={room.railFoot} area={{ w: room.areaW, h: room.areaH }} palette={palette} />}
         {topBar && (
           <SearchSheet open={searching} top={barBottom} palette={palette} session={session} pick={searchMemory.pick}
                        onAct={search.searchAct}
@@ -721,7 +725,7 @@ export function Shell(p: ShellProps) {
             <MapFoot col={keyCol} tab={keyTab} legend={showLegendFor(keyTab, keyCol)}
                      info={route.mode === "browse" && mapTabShown && keyTab === "runs" && !searching}
                      palette={palette} theme={theme} mapDay={mapDay} look={lookStore as HeldLookStore<unknown>} fishImages={p.fishImages}
-                     bottom={room.footInset} onLine={room.onLine} />
+                     bottom={room.footInset} />
           )}</HeldKey>
       </>
     ), undefined, "bottom"),
@@ -787,7 +791,7 @@ export function Shell(p: ShellProps) {
       {/* (T254) a slow or missing line, said once over everything: "Slow connection — showing what we have" */}
       {!topBar && <View style={railOver ? { marginLeft: NAV_RAIL.width } : undefined}><NetBanner palette={palette} onPress={() => nav.toTab("more")} /></View>}
       {/* (T1532) the map's area: its height under the credits' ceiling (`creditsCeiling`), measured on the browse screen only, as the foot is */}
-      <View style={{ flex: 1 }} onLayout={(e) => room.onArea(e.nativeEvent.layout)}>
+      <View testID="map-area" style={{ flex: 1 }} onLayout={(e) => room.onArea(e.nativeEvent.layout)}>
         {topBar && <MapNotices col={col} lapsed={regsLapsedMap(loader?.manifest?.regulations?.valid_until, clockNow())}
                                 palette={palette} top={barBottom + NOTICES_BELOW_BAR} left={topLeft} onHeight={room.onNotices} onNet={() => nav.toTab("more")} />}
         <EdgeBack drag={nav.edge}>

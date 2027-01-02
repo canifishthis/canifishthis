@@ -70,7 +70,7 @@ export const keyCredits = {
           await ctx.until(() => ctx.hasId('water-info'), { ms: 30_000, what: 'the Facts view (water-info)' });
           if (name === 'stream') {
             const size = screenSize(d);
-            await scrollTo(d, 'resource-id="stream-map-card-map"', { top: Math.round(size.H * 0.15), bottom: Math.round(size.H * 0.85) });
+            await scrollTo(d, 'resource-id="stream-pinned-map"', { top: Math.round(size.H * 0.15), bottom: Math.round(size.H * 0.85) });
           }
           await d.sleep(9000);
           shot(`small-${name}`);

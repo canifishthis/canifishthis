@@ -8,8 +8,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("@app/map", async (orig) => ({ ...(await orig<Record<string, unknown>>()), Map: () => null }));
 import { cleanup, render, screen } from "@testing-library/react";
 import { LayoutWidthContext } from "@app/ui";
+import { creditsRowHeight } from "@app/map";
+import { FOOT_ROW_GAP } from "./shell/mapRoom";
 import { MapLegend, mapFootInset } from "./shell/MapLegend";
-import { RunsLegend } from "./shell/InfoFoot";
 import { tabsAsRail } from "@app/ui";
 import { LIGHT } from "./theme";
 
@@ -32,29 +33,17 @@ describe("(T904) the map's keys at the desktop breakpoint", () => {
     expect(inset(1280, "spots")).toBe(140);
   });
 
-  // T1189 (owner 2026-11-28): the Rules key is the floating line's chip at every width (the desktop's key card is gone with the rail's
-  // switch); on a desktop the © keeps the map's corner (the line reserves no cell for it)
-  it("Map tab: the regs key is the floating line's chip at 1280 and at 1279; the line keeps no cell for the credits at either width", () => {
+  // T1189 (owner 2026-11-28): the Rules key is behind the same button at every width; on a desktop the © keeps the map's corner, under the card
+  it("Map tab: the key is the card's corner button at 1280 and at 1279, and the card leaves the credits their room under it at 1280", () => {
     const map = { ...(col as object), mm: { onConditions: false }, layers: { water: { drawn: "regulations" }, effective: { groups: { obstacles: false } } } } as never;
     const key = (w: number) => render(<LayoutWidthContext.Provider value={w}><MapLegend col={map} conditions={false} palette={LIGHT} theme="light" mapDay={null} /></LayoutWidthContext.Provider>);
-    const room = () => (screen.getByTestId("foot-line") as HTMLElement).style.paddingRight;
+    const room = () => screen.getByTestId("rules-map-card").parentElement!.parentElement!.style.paddingBottom;
     key(1280);
     expect([screen.queryByTestId("legend-card"), screen.queryByTestId("legend-strip")]).toEqual([null, null]);
-    expect([screen.getByTestId("map-key-chip") !== null, room()]).toEqual([true, "16px"]);
+    expect([screen.getByTestId("map-key-chip") !== null, room()]).toEqual([true, `${creditsRowHeight() + FOOT_ROW_GAP}px`]);
     cleanup();
     key(1279);
     expect([screen.queryByTestId("legend-card"), screen.queryByTestId("legend-strip")]).toEqual([null, null]);
-    expect([screen.getByTestId("map-key-chip") !== null, room()]).toEqual([true, ""]);
-  });
-
-  it("Runs tab: the legend is a card at 1280, the bar at 1279", () => {
-    const runs = { runs: { facts: null, chosen: [], year: 2026, species: [], pentad: 0, today: 0, playing: false, loading: false, problem: null,
-                           toggle: () => {}, only: () => {}, all: () => {}, setPentad: () => {}, setPlaying: () => {} } } as never;
-    const at2 = (w: number) => render(<LayoutWidthContext.Provider value={w}><RunsLegend col={runs} palette={LIGHT} theme="light" /></LayoutWidthContext.Provider>);
-    at2(1280);
-    expect(screen.getByTestId("runs-legend-card")).toBeTruthy();
-    cleanup();
-    at2(1279);
-    expect(screen.getByTestId("runs-legend")).toBeTruthy();
+    expect([screen.getByTestId("map-key-chip") !== null, room()]).toEqual([true, `${FOOT_ROW_GAP + 2}px`]);
   });
 });

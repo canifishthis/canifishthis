@@ -1,8 +1,8 @@
 /**
  * (T1189) THE FOOT OF EVERY MAP TAB, drawn by the Shell's `map-foot` block: which tab's foot is in front, held until the map has
  * drawn that tab's colours (`HeldKey`, T566). It only chooses; each tab's foot is its own file (so a lane that changes one opens only
- * it): `RulesFoot.tsx` and `MapLegend.tsx` (the Rules map), `ConditionsFoot.tsx`, `InfoFoot.tsx`. Every foot but a plain water colouring's
- * opens with the floating line (`FootLine.tsx`): the picker and the credit as one line over the map.
+ * it): `RulesFoot.tsx` and `MapLegend.tsx` (the Rules map), `ConditionsFoot.tsx`, `InfoFoot.tsx`. Each is the one card of every map
+ * (`MapCard.tsx`), but for a plain water colouring's key.
  */
 import type { HeldLookStore } from "@app/ui";
 import type { FishImages } from "../regs/types";
@@ -11,7 +11,7 @@ import { InfoFoot } from "./InfoFoot";
 import { MapLegend } from "./MapLegend";
 import type { MapColouring } from "./useMapColouring";
 
-export function MapFoot({ col, tab, legend, info, palette, theme, mapDay, look, fishImages, bottom, onLine }: {
+export function MapFoot({ col, tab, legend, info, palette, theme, mapDay, look, fishImages, bottom }: {
   col: MapColouring;
   /** the tab the held key is for (`map`, `conditions`, `runs`) */
   tab: string;
@@ -24,14 +24,12 @@ export function MapFoot({ col, tab, legend, info, palette, theme, mapDay, look, 
   fishImages?: FishImages;
   /** the foot's height: the keys that float on the map stand over it */
   bottom: number;
-  /** the floating line's own height, for the © */
-  onLine?: (h: number) => void;
 }) {
   return (
     <>
-      {legend && <MapLegend col={col} conditions={tab === "conditions"} palette={palette} theme={theme} mapDay={mapDay} look={look} onLine={onLine} />}
-      {/* (T261) the Info map's foot: the picker, the Key chip, the date slider and the species (Runs) */}
-      {info && <InfoFoot col={col} palette={palette} theme={theme} fishImages={fishImages} onLine={onLine} />}
+      {legend && <MapLegend col={col} conditions={tab === "conditions"} palette={palette} theme={theme} mapDay={mapDay} look={look} />}
+      {/* (T261) the Info map's foot: its menu and its key */}
+      {info && <InfoFoot col={col} palette={palette} theme={theme} fishImages={fishImages} />}
     </>
   );
 }

@@ -14,7 +14,7 @@ import { LAB_ON, MAP_GEOMETRY, Map, type Camera, type MapProps, type TileEndpoin
 import { DeveloperModal } from "./DeveloperModal";
 import { useHeldStep } from "./heldMap";
 import { PausedMap } from "./PausedMap";
-import { MapTopContext } from "./shell/FootLine";
+import { MapTopContext } from "./shell/mapRoom";
 import { ModalBack } from "./ModalBack";
 import type { MenuInfo } from "./menu/MenuHost";
 import { mapError, useBackLayer, useWindowClass, type MyLocation } from "@app/ui";

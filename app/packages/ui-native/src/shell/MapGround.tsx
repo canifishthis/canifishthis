@@ -24,6 +24,8 @@ export interface MapGround {
   readonly noteCamera: (at: Camera) => void;
   /** (T1378) open the Shell's Layers sheet (the ground rows): the small maps' button */
   readonly open: (kind: MapGroundKind) => void;
+  /** (Facts map bar) the drawn map or the satellite picture, chosen on the map itself */
+  readonly satellite: boolean; readonly choose: (satellite: boolean) => void;
   /** the picker is the map in front (true) or has closed (false) */
   readonly pick: (on: boolean) => void;
 }

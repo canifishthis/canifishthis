@@ -43,7 +43,7 @@ export const b3ProofIos = {
     await ctx.step('Facts: the stream map card and the depth map (a lake), the small Layers buttons', async () => {
       const shot = (n) => d.screenshot(path.join(ctx.dir, `b3-${n}.png`));
       const LAKE = process.env.B3_LAKE ?? 'Cultus Lake';
-      for (const [q, id, name] of [['Vedder River', 'stream-map-card', 'facts-stream-map'], [LAKE, 'info-depth-map', 'facts-depth-map']]) {
+      for (const [q, id, name] of [['Vedder River', 'stream-pinned-map', 'facts-stream-map'], [LAKE, 'info-depth-map', 'facts-depth-map']]) {
         await toMap(ctx);
         ctx.flow('search', { Q: q }); await sleep(2500);
         ctx.flow('open-result', { LINE: `Show ${q},.*` });

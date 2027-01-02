@@ -434,10 +434,7 @@ export function GuideCard({ guide, palette, registry, top, bottom, left = 0, col
               {title}
             </Text>
             {key?.rows}
-            <View style={{ flexDirection: "row", alignItems: "flex-start", columnGap: SPACE.s3, marginTop: key?.bars ? SPACE.s2 : 0 }}>
-              {key?.bars}
-              <Text testID="guide-body" style={{ ...TYPE.body, color: palette.ink, flexShrink: 1 }}>{body}</Text>
-            </View>
+            <Text testID="guide-body" style={{ ...TYPE.body, color: palette.ink }}>{body}</Text>
           </ScrollView>
         </View>
         {/* (T2125) where the two do not fit side by side, Back stands under Start exploring */}
