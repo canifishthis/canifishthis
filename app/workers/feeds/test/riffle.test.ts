@@ -227,28 +227,31 @@ describe("the switch", () => {
   });
 
   it("a start that failed is told also when the check against the river stumbles; its alarm reaches the owner too", async () => {
-    const look = async (files: Record<string, string>, status: number) => {
-      const BUCKET = new MemBucket();
-      for (const [k, v] of Object.entries(files)) BUCKET.m.set(k, v);
-      vi.stubGlobal("fetch", async (u: unknown) => String(u).endsWith(".idx") ? new Response(null, { status: 200 }) : new Response(status === 204 ? null : "no", { status }));
-      const r = await worker.fetch(new Request("https://w/run/riffle", { method: "POST", headers: { Authorization: "Bearer t" } }), { BUCKET, RUN_TOKEN: "t", RIFFLE_RUN: "on", GITHUB_DISPATCH_TOKEN: "t" } as never);
-      return [r.status, (await r.json() as { told: object }), BUCKET] as const;
-    };
-    const day = wholeDay(new Date()), old = { format: FEED_FORMATS.riffleRun, day: addDays(day, -1), weather: `${addDays(day, -1)}T06Z`, without: [] };
-    const [status, , b] = await look({ [LATEST_KEY]: JSON.stringify(old) }, 401);   // refused start, and a file with no flows
-    expect(status).toBe(500);
-    const outbox = [...b.m.entries()].filter(([k]) => k.startsWith("private/feeds/notify/")).map(([, v]) => v).join();
-    expect(outbox).toMatch(/riffle:\d{4}-\d{2}-\d{2}:failed/);
-    expect(outbox).toContain("riffle-look-failed:");
-    // three worse days: in the outbox
-    const ids = Array.from({ length: 100 }, (_, i) => `08AA${String(i).padStart(3, "0")}`), from = addDays(day, -2);
-    const doc = (d: string) => JSON.stringify({ format: FEED_FORMATS.riffleRun, madeAt: new Date().toISOString(), day: d, days: Array.from({ length: 9 }, (_, i) => addDays(d, i + 1)), weather: `${new Date().toISOString().slice(0, 10)}T06Z`, without: [], stations: Object.fromEntries(ids.map((s) => [s, { flow: Array(9).fill(99) }])) });
-    const files: Record<string, string> = { [LATEST_KEY]: doc(day), [`private/feeds/riffle/runs/${from}.json`]: doc(from),
-      "private/feeds/riffle/check.json": JSON.stringify({ days: [-2, -1].map((n) => ({ day: addDays(day, n), n: 100, riffle: 1, noChange: 0.1 })) }) };
-    for (const st of ids) { const k = `feeds/live/${shardKeyOfStation(st)}`, was = files[k] ? JSON.parse(files[k]!) : {}; files[k] = JSON.stringify({ ...was, [st]: JSON.stringify({ daily: [[from, 1, 10], [day, 1, 11]] }) }); }
-    const [ok, , c] = await look(files, 204);
-    expect(ok).toBe(200);
-    expect([...c.m.entries()].filter(([k]) => k.startsWith("private/feeds/notify/")).map(([, v]) => v).join()).toContain(`riffle-worse:${from}`);
+    vi.useFakeTimers({ now: Date.parse("2027-01-01T20:00:00Z"), toFake: ["Date"] });   // at night (UTC) the day's 06 UTC weather below is not out yet
+    try {
+      const look = async (files: Record<string, string>, status: number) => {
+        const BUCKET = new MemBucket();
+        for (const [k, v] of Object.entries(files)) BUCKET.m.set(k, v);
+        vi.stubGlobal("fetch", async (u: unknown) => String(u).endsWith(".idx") ? new Response(null, { status: 200 }) : new Response(status === 204 ? null : "no", { status }));
+        const r = await worker.fetch(new Request("https://w/run/riffle", { method: "POST", headers: { Authorization: "Bearer t" } }), { BUCKET, RUN_TOKEN: "t", RIFFLE_RUN: "on", GITHUB_DISPATCH_TOKEN: "t" } as never);
+        return [r.status, (await r.json() as { told: object }), BUCKET] as const;
+      };
+      const day = wholeDay(new Date()), old = { format: FEED_FORMATS.riffleRun, day: addDays(day, -1), weather: `${addDays(day, -1)}T06Z`, without: [] };
+      const [status, , b] = await look({ [LATEST_KEY]: JSON.stringify(old) }, 401);   // refused start, and a file with no flows
+      expect(status).toBe(500);
+      const outbox = [...b.m.entries()].filter(([k]) => k.startsWith("private/feeds/notify/")).map(([, v]) => v).join();
+      expect(outbox).toMatch(/riffle:\d{4}-\d{2}-\d{2}:failed/);
+      expect(outbox).toContain("riffle-look-failed:");
+      // three worse days: in the outbox
+      const ids = Array.from({ length: 100 }, (_, i) => `08AA${String(i).padStart(3, "0")}`), from = addDays(day, -2);
+      const doc = (d: string) => JSON.stringify({ format: FEED_FORMATS.riffleRun, madeAt: new Date().toISOString(), day: d, days: Array.from({ length: 9 }, (_, i) => addDays(d, i + 1)), weather: `${new Date().toISOString().slice(0, 10)}T06Z`, without: [], stations: Object.fromEntries(ids.map((s) => [s, { flow: Array(9).fill(99) }])) });
+      const files: Record<string, string> = { [LATEST_KEY]: doc(day), [`private/feeds/riffle/runs/${from}.json`]: doc(from),
+        "private/feeds/riffle/check.json": JSON.stringify({ days: [-2, -1].map((n) => ({ day: addDays(day, n), n: 100, riffle: 1, noChange: 0.1 })) }) };
+      for (const st of ids) { const k = `feeds/live/${shardKeyOfStation(st)}`, was = files[k] ? JSON.parse(files[k]!) : {}; files[k] = JSON.stringify({ ...was, [st]: JSON.stringify({ daily: [[from, 1, 10], [day, 1, 11]] }) }); }
+      const [ok, , c] = await look(files, 204);
+      expect(ok).toBe(200);
+      expect([...c.m.entries()].filter(([k]) => k.startsWith("private/feeds/notify/")).map(([, v]) => v).join()).toContain(`riffle-worse:${from}`);
+    } finally { vi.useRealTimers(); }
   });
 
   it("the gauge run reads our forecast only when a switch is on, and offers it only when RIFFLE_SHOW is", async () => {
