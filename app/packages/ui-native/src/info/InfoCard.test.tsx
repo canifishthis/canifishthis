@@ -48,7 +48,7 @@ const source = (kind: string, areaHa: number | null) => ({
   ...makeFixtureSource(),
   water: async () => ({ item: WATER, name: "Test Water", kind, sections: [12 as unknown as SectionId], areaHa }),
 });
-const runs = { facts: {} as never, problem: null, loading: false, chosen: [{ name: "Coho" }], pentad: 5, today: 51 } as never;
+const runs = { facts: { runsAt: () => [] } as never, problem: null, loading: false, chosen: [{ name: "Coho" }], pentad: 5, today: 51 } as never;
 const mount = (kind: string, areaHa: number | null, f: WaterFactsOf | null, vm: RunSheetVM | null = null,
                over: Record<string, unknown> = {}) => {
   held.facts = f; held.vm = vm;
@@ -141,6 +141,17 @@ describe("a lake with no facts", () => {
   it("(T2212) no run of any salmon here: said for all of them, whichever fish is picked", async () => {
     mount("lake", null, null, { rows: [], credit: "Run timing: test credit" } as unknown as RunSheetVM);
     expect((await screen.findByTestId("facts-flat-runs")).textContent).toBe("Salmon and steelheadNo salmon or steelhead run is recorded on this water. No record does not mean no fish.Run timing: test credit");
+  });
+  it("(T2212) a run on another section of the water (the lower Stikine): the page never denies every salmon", async () => {
+    const none = { rows: [], credit: "Run timing: test credit", noneOfSpecies: "No coho run is recorded on this water. No record does not mean no fish." } as unknown as RunSheetVM;
+    const two = { ...source("stream", null), water: async () => ({ item: WATER, name: "Test Water", kind: "stream", sections: [12, 13], areaHa: null }) };
+    mount("stream", null, null, none, { source: two, runs: { ...(runs as object), facts: { runsAt: (s: number) => (s === 13 ? [{}] : []) } } });
+    expect((await screen.findByTestId("info-none-of-species")).textContent).toBe("No coho run is recorded on this water. No record does not mean no fish.");
+  });
+  it("(T2212) a creek with no name: its other sections are not known, so the page never denies every salmon", async () => {
+    const none = { rows: [], credit: "Run timing: test credit", noneOfSpecies: "No coho run is recorded on this water. No record does not mean no fish." } as unknown as RunSheetVM;
+    mount("stream", null, null, none, { item: null });
+    expect((await screen.findByTestId("info-none-of-species")).textContent).toBe("No coho run is recorded on this water. No record does not mean no fish.");
   });
   it("draws the cards that hang on no fact of this lake, and says none of the others is missing", async () => {
     mount("lake", null, null);

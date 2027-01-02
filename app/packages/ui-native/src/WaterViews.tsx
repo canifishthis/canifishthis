@@ -26,7 +26,7 @@ import { PageScroll } from "./PageScroll";
 import { useLowWindow } from "./lowWindow";
 import { useKeptPlace } from "./keptPlace";
 import { regsScrollKey } from "./regs/scrollMemory";
-import { boxWithMarks, FACTS_CARD_WORDS, fitCameraIn, hatchCard, quickCell, riverLine, runsAnswer, STOCKING_WORDS, stockedBy, stockYears, conditionsOpening, fishSeen, factsMapFrame, HATCH_WORDS, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoNoun, infoTiles, runsDoubt, isEnvironment, lakeAccessMapLabel, LAKE_INFO_WORDS, DEPTH_CHART_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, NET_WORDS, RUN_WORDS, runSheet, stockingOf, runsTable, WATER_SCREEN_WORDS, waterNoun, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
+import { boxWithMarks, FACTS_CARD_WORDS, fitCameraIn, hatchCard, quickCell, riverLine, runsAnswer, STOCKING_WORDS, stockedBy, stockYears, conditionsOpening, fishSeen, factsMapFrame, HATCH_WORDS, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoNoun, infoTiles, runsDoubt, isEnvironment, lakeAccessMapLabel, LAKE_INFO_WORDS, DEPTH_CHART_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, NET_WORDS, noRunWords, RUN_WORDS, runSheet, stockingOf, runsTable, WATER_SCREEN_WORDS, waterNoun, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
 import { openProbe, type ItemId, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
 import { isPrerendering, LayoutWidthContext, useBcToday, useDepthUnit, useUnits, type PanelFeed } from "@app/ui";
 import type { MapProps, TileEndpoints } from "@app/map";
@@ -397,8 +397,8 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
         <RunsTableView table={table} fishImages={fishImages} palette={palette} />
         {damLine && line(damLine, "info-runs-dam")}
       </>
-    // (T2212) a water with no run of any fish, whatever is picked on the map: said, with the source's credit
-    : vm ? <>{line(RUN_WORDS.noneAtAll, "info-none-of-species")}
+    // (T2212) no run here: said (of every salmon only where no section of the water has one), with the source's credit
+    : vm ? <>{line(noRunWords(runs.facts, sheet.state === "ready" ? sheet.value?.sections.map(Number) ?? null : null, vm), "info-none-of-species")}
              <Text testID="runs-credit" style={{ ...TYPE.small, color: palette.sub }}>{vm.credit}</Text></>
     : line(RUN_WORDS.noSpeciesChosen, "info-no-species");   // (T1189 PROPOSAL) never a heading over nothing
   const pageBody = section === null

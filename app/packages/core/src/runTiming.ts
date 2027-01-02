@@ -706,6 +706,13 @@ export function runSheet(f: RunTimingFacts, sid: number, chosen: readonly RunSpe
   };
 }
 
+/** (T2212) WHAT A WATER WITH NO RUN HERE SAYS. `sids`: all of its sections, null when they are not known (a
+ *  creek with no name, a failed read). The page speaks for one of them (the middle one), so where another
+ *  has a run (the lower Stikine) or may have one, it never denies every salmon: it speaks of the chosen species only, as before. */
+export function noRunWords(f: Pick<RunTimingFacts, "runsAt">, sids: readonly number[] | null, vm: Pick<RunSheetVM, "noneOfSpecies">): string {
+  return vm.noneOfSpecies !== null && (sids === null || sids.some((s) => f.runsAt(s).length > 0)) ? vm.noneOfSpecies : RUN_WORDS.noneAtAll;
+}
+
 /** The credit line every surface showing a timing carries: each source's credit and its terms. */
 export function runCredit(f: Pick<RunTimingFacts, "sources">, which: readonly string[]): string {
   return RUN_WORDS.credit(which.filter((k) => f.sources[k]).map((k) => `${f.sources[k]!.credit} — ${f.sources[k]!.terms}`));
