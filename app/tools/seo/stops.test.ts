@@ -57,14 +57,14 @@ describe("a pane is drawn with its rules or the build stops", () => {
     await expect(new PaneRenderer({ source: source(), loader: fx.loader, gaps: true }).water(item))
       .rejects.toThrow(`seo: ${item} (phone, light) was drawn without its rules; the build stops`);
   }, 30_000);
-  it("once its answers are known a water is drawn once per layout and theme, and the page is the same", async () => {
+  it("once its answers are known a water is drawn once per layout and theme, its Facts tab once per theme, and the page is the same", async () => {
     const panes = new PaneRenderer({ source: makeReleaseSource(fx.loader), loader: fx.loader, gaps: true });
     await panes.water(item);
     const first = await panes.water(item);
     vi.mocked(server.renderToString).mockClear(); vi.mocked(server.renderToStaticMarkup).mockClear();
     // the first water's answers are all kept (pane.tsx `shared`), so nothing is asked again
     expect(await panes.water(item)).toBe(first);
-    expect([vi.mocked(server.renderToString).mock.calls.length, vi.mocked(server.renderToStaticMarkup).mock.calls.length]).toEqual([6, 0]);
+    expect([vi.mocked(server.renderToString).mock.calls.length, vi.mocked(server.renderToStaticMarkup).mock.calls.length]).toEqual([6 + 2, 0]);
   }, 60_000);
   it("a part the app itself catches and shows as failed (the access tags) stops a real build", async () => {
     const panes = (gaps: boolean) => new PaneRenderer({ source: makeReleaseSource(fx.loader), gaps,

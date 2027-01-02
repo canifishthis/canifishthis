@@ -8,7 +8,7 @@
  * (T1929) Every page of a water waits like this (`WaterPartLoading`: Conditions, Facts, Map), with the water's name once it is known, and so
  * does a tapped water that is still being looked up (`shell/WaterOpening.tsx`). `trouble`: `part`'s line with "Try again".
  */
-import { useWater } from "@app/ui";
+import { useUnits, useWater } from "@app/ui";
 import { WATER_SCREEN_WORDS } from "@app/core";
 import type { ItemId, WaterSource } from "@app/data";
 import type { ReactElement } from "react";
@@ -25,7 +25,7 @@ export function WaterPageLoading({ palette, face = "regulations", name = null, k
     { palette: Palette; face?: Face; name?: string | null; /** (T1152) the tab the page came with, in place of the loading sign */ kept?: ReactElement | null } & Partial<PartWait>) {
   return (
     <WaterFrame palette={palette} face={face} name={name} title={<WaterTitle name={name} palette={palette} />}>
-      {failed ? trouble : kept ?? <LoadingState palette={palette} size={110} label={WATER_SCREEN_WORDS.loading}
+      {failed ? trouble : kept ? <>{kept}<RegsWaiting palette={palette} />{trouble}</> : <LoadingState palette={palette} size={110} label={WATER_SCREEN_WORDS.loading}
                     style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
         <RegsWaiting palette={palette} />
         {trouble}
@@ -36,9 +36,9 @@ export function WaterPageLoading({ palette, face = "regulations", name = null, k
 
 /** (T1929) The Conditions, Facts or Map page of a water while its code comes. */
 export function WaterPartLoading({ face, source, item, palette, desk, ...wait }: { face: Face; source: WaterSource; item: ItemId | null; palette: Palette; desk?: { readonly side: "facts" | "map" } } & PartWait) {
-  const sheet = useWater(source, item);
+  const sheet = useWater(source, item), units = useUnits();
   return <WaterPageLoading palette={palette} face={face} name={sheet.state === "ready" ? sheet.value?.name ?? null : null}
-                           kept={face === "info" ? keptInfo(item, palette, desk?.side) : null} {...wait} />;
+                           kept={face === "info" ? keptInfo(item, palette, units, desk?.side) : null} {...wait} />;
 }
 
 /** (T1929) A tab of its own (More, Spots) while its code comes. */

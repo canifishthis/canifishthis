@@ -12,7 +12,7 @@ let dark = false;
 beforeEach(() => {
   dark = false;
   vi.stubGlobal("matchMedia", () => ({ matches: dark, addEventListener() {}, removeEventListener() {} }));
-  document.body.insertAdjacentHTML("beforeend", `<div id="kept-info" data-item="${VEDDER}" hidden inert><div>Length 12 km</div></div>`);
+  document.body.insertAdjacentHTML("beforeend", `<div id="kept-info" data-item="${VEDDER}" hidden><div>Length 12 km</div><button></button></div>`);
 });
 afterEach(() => { cleanup(); document.getElementById("kept-info")?.remove(); vi.unstubAllGlobals(); });
 
@@ -24,17 +24,26 @@ it("stands in the Facts tab while its code comes, and is back in the page, hidde
   expect([node().parentElement, node().hidden, node().textContent]).toEqual([document.body, true, "Length 12 km"]);
 });
 
-it("is not shown for another water, for no water, or in colours the app is not in", () => {
-  expect([keptInfo("gnis:1" as ItemId, LIGHT), keptInfo(null, LIGHT), keptInfo(VEDDER, DARK)]).toEqual([null, null, null]);
+it("can be read and scrolled but not pressed, and a slow line still says so and offers to try again", () => {
+  const source = { water: () => new Promise(() => {}) } as unknown as WaterSource;
+  render(<WaterPartLoading face="info" source={source} item={VEDDER} palette={LIGHT} trouble={<p>Try again</p>} failed={false} />);
+  const b = node().querySelector("button")!;
+  expect([node().hasAttribute("inert"), b.tabIndex, b.getAttribute("aria-disabled")]).toEqual([false, -1, "true"]);
+  expect([node().hidden, screen.queryByText("Try again") !== null]).toEqual([false, true]);
+});
+
+it("is not shown for another water, for no water, or in colours or units the app is not in", () => {
+  expect([keptInfo("gnis:1" as ItemId, LIGHT, "metric"), keptInfo(null, LIGHT, "metric"), keptInfo(VEDDER, DARK, "metric")]).toEqual([null, null, null]);
+  expect(keptInfo(VEDDER, LIGHT, "imperial")).toBeNull();
   dark = true;
-  expect([keptInfo(VEDDER, LIGHT), keptInfo(VEDDER, DARK) !== null]).toEqual([null, true]);
+  expect([keptInfo(VEDDER, LIGHT, "metric"), keptInfo(VEDDER, DARK, "metric") !== null]).toEqual([null, true]);
 });
 
 it("in a wide window it stands in the facts half alone, without the map over it", () => {
-  expect(keptInfo(VEDDER, LIGHT, "map")).toBeNull();
-  render(keptInfo(VEDDER, LIGHT, "facts")!);
+  expect(keptInfo(VEDDER, LIGHT, "metric", "map")).toBeNull();
+  render(keptInfo(VEDDER, LIGHT, "metric", "facts")!);
   expect([node().hidden, node().hasAttribute("data-bare")]).toEqual([false, true]);
-  cleanup(); render(keptInfo(VEDDER, LIGHT)!);
+  cleanup(); render(keptInfo(VEDDER, LIGHT, "metric")!);
   expect(node().hasAttribute("data-bare")).toBe(false);
 });
 

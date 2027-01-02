@@ -27,7 +27,7 @@ import { bcNoon, pinClock } from "./buildClock";
 import { asOf, asOn, dateOf, daysBlock, editsOf, isoOf, turnsOf, type Version } from "./days";
 import { layoutCss, LayoutStyles, mergeLayouts } from "./layouts";
 import { signCss } from "./stillSign";
-import { hasMap, hasRules, keptTab, withKept, LAYOUTS, linkHeader, mergeThemes, partsFailed, PRERENDER_CSS, ThemeVars } from "./prerender";
+import { dayWord, hasMap, hasRules, keptTab, withKept, LAYOUTS, linkHeader, mergeThemes, partsFailed, PRERENDER_CSS, ThemeVars } from "./prerender";
 
 /** A width inside each layout class (`LAYOUT_BREAKPOINTS`): the width that class's render is drawn at. */
 export const CLASS_WIDTH: Readonly<Record<LayoutClass, number>> = { phone: 390, tablet: 1024, desktop: 1440 };
@@ -157,7 +157,10 @@ export class PaneRenderer {
     // (T1643) a failure the app catches, shows and reports (core `reportFailure`) has nobody to report to here: it stops the build
     const failures: unknown[] = [], undo = setFailureSink((e) => { if (!expectedReport(e)) failures.push(e); });
     let html: string;
-    try { html = withKept(await this.withDays(item), await this.keptInfo(item)); this.drop(); } finally { undo(); }
+    try {
+      const info = await this.keptInfo(item);   // first: `withDays` settles which answers every water shares (`drop`), and these are among them
+      html = withKept(await this.withDays(item), info);
+    } finally { undo(); }
     if (failures.length && !this.p.gaps) throw new Error(`seo: ${item}: the app reported a failure while its page was drawn: ${String(failures[0])}; the build stops`, { cause: failures[0] });
     return html;
   }
@@ -175,6 +178,8 @@ export class PaneRenderer {
     const [light, dark] = [keptTab(await this.render(item, "phone", "light", "info")), keptTab(await this.render(item, "phone", "dark", "info"))];
     const one = light !== null && dark !== null ? mergeThemes(light, dark, this.vars) : null;
     if (one === null && !this.p.gaps) throw new Error(`seo: ${item}: its Facts tab ${light === null ? "was not drawn" : "differs in light and dark beyond colour"}; the build stops`);
+    const day = one === null ? null : dayWord(one);
+    if (day !== null) throw new Error(`seo: ${item}: its Facts tab says "${day}", which is true on one day only; the build stops`);
     return one;
   }
   /** (T1739) The pane of the build's day, and beside it what is different on each later day its answers change (days.ts). */

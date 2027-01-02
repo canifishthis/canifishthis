@@ -12,6 +12,7 @@
  *   document   the app's own index.html (the web export's: its script, its reset) with the page's head and the pane in it.
  */
 import type { LayoutClass } from "@app/ui";
+import { FACTS_YEAR_WORDS } from "@app/core";
 import { regionOfTile } from "@app/data/release";
 import { withIconLinks } from "../web-icons.mjs";
 import { DAYS_CSS, DAYS_SCRIPT } from "./daysScript";
@@ -151,6 +152,12 @@ export const LAYOUTS: readonly LayoutClass[] = ["phone", "tablet", "desktop"];
  * off, which paints no element for the first time and is not a layout shift. Not `visibility:hidden` / `opacity:0`: an
  * element first painted when it is shown counts then, at full size (measured, T405).
  */
+/** (T1152) The first words of a kept Facts tab that hold on one day only (core `FACTS_YEAR_WORDS`: a tag, how long ago); null: none. */
+export function dayWord(html: string): string | null {
+  const { now, inNow, coming, today, yesterday, next } = FACTS_YEAR_WORDS, tags: readonly string[] = [now, inNow, coming, today, yesterday, next];
+  return html.split(/<[^>]*>/).map((t) => t.trim()).find((t) => tags.includes(t) || /\b\d+ (?:days|weeks|months|years) ago\b/.test(t)) ?? null;
+}
+
 /** between a page's pane and its kept Facts tab, on the way from the renderer to the document */
 export const KEPT = "<!--kept-info-->";
 export const withKept = (pane: string, info: string | null): string => (info === null ? pane : pane + KEPT + info);
@@ -283,7 +290,7 @@ export function appDocument(template: string, d: AppDocument): string {
     .replace(/<\/head>/, `${d.head}<meta name="cift:item" content="${d.item}"><meta name="cift:region" content="${d.region}">` +
       d.preload.map((f) => `<link rel="preload" href="${f}" as="font" type="font/woff2" crossorigin>`).join("") +
       `<style>${d.critical}</style><link rel="stylesheet" href="${d.cssHref}"></head>`)
-    .replace(/<div id="root"><\/div>/, () => `<div id="prerender">${pane}</div><div id="root"></div>${info ? `<div id="kept-info" data-item="${d.item}" hidden inert>${info}</div>` : ""}${HANDOFF}`);
+    .replace(/<div id="root"><\/div>/, () => `<div id="prerender">${pane}</div><div id="root"></div>${info ? `<div id="kept-info" data-item="${d.item}" hidden>${info}</div>` : ""}${HANDOFF}`);
   // (T1042) the PNG icons Google Search reads (the export's home page carries them; a template without them gets them here)
   return withIconLinks(t);
 }
