@@ -24,7 +24,7 @@ import { stopProps } from "./listKeys";
  * down its edge so the two groups cannot be mistaken for each other at a glance.
  */
 export function Hit({ palette, tone, bar, band, name, said = name, alias, sub, strongSub, selected, label, onPress,
-               goLabel, onGo, status = null, salmon = null, day = null, stop, highlight = null }: {
+               goLabel, onGo, under = false, status = null, salmon = null, day = null, stop, highlight = null }: {
   palette: Palette; tone: string; bar?: boolean;
   /**
    * On the places band. The row takes the band's warm ground, and its secondary line is drawn in the place colour,
@@ -34,6 +34,8 @@ export function Hit({ palette, tone, bar, band, name, said = name, alias, sub, s
   /** The name aloud, with its place where another water has it too. */
   said?: string; alias?: string | null;
   sub: string; strongSub?: boolean; selected?: boolean; label: string;
+  /** (T2200) one lake listed under its group: set in, and smaller than the group's name */
+  under?: boolean;
   onPress: (e: GestureResponderEvent) => void;
   /** The selected row's open action (a water's). Absent: the row has none (a place). */
   goLabel?: string; onGo?: () => void;
@@ -73,7 +75,7 @@ export function Hit({ palette, tone, bar, band, name, said = name, alias, sub, s
                    borderTopWidth: 1, borderTopColor: palette.line,
                    backgroundColor: band ? palette.placeBand : selected ? palette.wash : palette.card }}>
       {/* The edge bar: a town's colour always, a water's only while it is selected. */}
-      <View style={{ width: 4, backgroundColor: bar ? tone : selected ? tone : "transparent" }} />
+      <View style={{ width: BAR, backgroundColor: bar ? tone : selected ? tone : "transparent" }} />
       <Pressable {...hitProps({ w: 200, h: 50 })} onPress={opens ? onGo : onPress} accessibilityRole="button"
                  accessibilityLabel={hitAria(opens ? said : label, dots.flatMap((d) => d.word ?? []).join(", "))}
                  aria-pressed={!!selected}
@@ -83,6 +85,7 @@ export function Hit({ palette, tone, bar, band, name, said = name, alias, sub, s
                  style={({ pressed }) => ({
                    flex: 1, minWidth: 0,
                    paddingLeft: 14, paddingRight: 8, paddingTop: 13, paddingBottom: 14, gap: 4,
+                   ...(under ? { paddingLeft: UNDER - BAR, paddingTop: SPACE.s3, paddingBottom: SPACE.s3 } : null),
                    backgroundColor: pressed ? palette.tint : highlight === "row" && !selected && !band ? palette.wash : "transparent",
                    ...(focus || highlight === "row" ? ring : null),
                  })}>
@@ -90,7 +93,7 @@ export function Hit({ palette, tone, bar, band, name, said = name, alias, sub, s
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: SPACE.s3, rowGap: SPACE.s1 }}
               onLayout={(e) => setRowWidth(e.nativeEvent.layout.width)}>
           <Text testID="hit-name" maxFontSizeMultiplier={wholeWordScale(name, 20, rowWidth)}
-                style={{ ...TYPE.name, fontSize: 20, lineHeight: 23, color: palette.ink, flexShrink: 1 }}>
+                style={{ ...(under ? TYPE.bodyStrong : { ...TYPE.name, fontSize: 20, lineHeight: 23 }), color: palette.ink, flexShrink: 1 }}>
             {name}
           </Text>
           {dots.map((d, at) => (
@@ -122,5 +125,8 @@ export function Hit({ palette, tone, bar, band, name, said = name, alias, sub, s
   );
 }
 
+/** The bar down a row's edge, and how far in a group's lakes and its "Show all" line stand. */
+const BAR = 4;
+export const UNDER = 36;
 /** A row's status mark: a true circle. */
 const CIRCLE = { width: 10, height: 10, borderRadius: round(10) } as const;

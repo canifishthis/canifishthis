@@ -34,6 +34,7 @@ export * from "./chart";
 export * from "./stationChart";
 export * from "./sprite";
 export * from "./search";
+export type { MapAnswers } from "./hooks/lakeGroups";
 export * from "./recentSearches";
 export * from "./spots";
 export * from "./stationNames";

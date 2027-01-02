@@ -227,7 +227,7 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
   // (T2125) aloud: what was found once the typing rests, and what a tap showed on the map behind
   const found = open && session.typed && !pick.town && !pick.selected && !session.busy && !session.failed ? session.results : null;
   const to = pick.selected, chosen = !to || to.kind === "point" ? null : to.kind === "water" ? to.name : to.kind === "place" ? to.place.name : to.cut.words;
-  useSay(!found ? null : session.none ? SEARCH_BAR.none : found.waters.length ? SEARCH_BAR.found(found.waters.length) : found.places[0]?.name ?? null,
+  useSay(!found ? null : session.none ? SEARCH_BAR.none : found.waters.length ? SEARCH_BAR.found(rows.filter((r) => r.t === "water" && !r.under).length) : found.places[0]?.name ?? null,
          { again: `${found?.query}`, after: FOUND_MS, first: true });
   useSay(open && chosen !== null ? SEARCH_BAR.shown(chosen) : open && pick.town ? SEARCH_BAR.near(pick.town.name) : null, { first: true });
   // (T858) the highlighted stop kept in view: scrolled to where it is drawn, or (not drawn yet) to its row
@@ -248,16 +248,24 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
   const drawn = useRef<{ keys: readonly string[]; n: number }>({ keys: [], n: 0 });
   const keys = useMemo(() => rows.map((r) => r.key), [rows]);
   if (drawn.current.keys !== keys) {
-    const moved = drawn.current.keys.some((k, i) => k !== keys[i] && !k.startsWith("wh:"));
+    // (T2200) beside the map the list stays where it is as a group opens: only a half list goes to the picked row
+    const rowsUnder = new Set(low ? [] : rows.flatMap((r) => (r.t === "water" && r.under ? [r.key] : [])));
+    const plainKeys = (ks: readonly string[]) => (low ? ks : ks.filter((k) => !k.startsWith("lakes:") && !rowsUnder.has(k)));
+    const now = plainKeys(keys), moved = plainKeys(drawn.current.keys).some((k, i) => k !== now[i] && !k.startsWith("wh:"));
     if (moved) listTop.current = 0;
     drawn.current = { keys, n: drawn.current.n + (moved ? 1 : 0) };
   }
   const pickedKey = picked >= 0 ? rows[picked]!.key : null;
   const pickedAt = useRef(picked);
   pickedAt.current = picked;
+  // (T2200) a new list starts from its top, so it goes to the picked row too; one of a group's lakes picked in the half list was pressed in view: it stays
+  const stood = useRef<{ low: boolean; n: number }>({ low: false, n: 0 }), listNo = drawn.current.n;
   useEffect(() => {
-    if (pickedKey !== null && low) list.current?.scrollToIndex({ index: pickedAt.current, viewPosition: 0, animated: false });
-  }, [pickedKey, low]);
+    const was = stood.current, row = rowsNow.current[pickedAt.current];
+    stood.current = { low, n: listNo };
+    if (pickedKey === null || !low || (row?.t === "water" && row.under && was.low && was.n === listNo)) return;
+    list.current?.scrollToIndex({ index: pickedAt.current, viewPosition: 0, animated: false });
+  }, [pickedKey, low, listNo]);
   /*
    * (T2100, owner 2026-12-28 "B: Tap twice") TWO QUICK TAPS. The pick lowers the sheet and moves its row to the top, so the second tap of a
    * quick pair landed on another water's row, or on the map, and opened that one. For a moment after a pick a finger's width round the tap

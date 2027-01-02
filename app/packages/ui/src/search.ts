@@ -12,11 +12,12 @@
  */
 import { useEffect, useMemo, useRef } from "react";
 import {
-  MAP_KEY, NEAR_KM, WATER_STATUS, SEARCH_BAR, SEARCH_FIND, boxAround, closedKey, duplicateNames, extentOf, nameKey, rankNear, seeLine, townBox, waterCaption,
+  MAP_KEY, NEAR_KM, foldLakes, WATER_STATUS, SEARCH_BAR, SEARCH_FIND, boxAround, closedKey, duplicateNames, extentOf, nameKey, rankNear, seeLine, townBox, waterCaption,
   finfishOn, waterAnswers, waterStatusOn, watersNear, pointResult,
   type AreaAsk, type PointResult, type Bbox, type Extent, type LatLon, type SalmonDot, type SalmonFacts, type SalmonMapStatus, type StatusIndex, type WaterStatus } from "@app/core";
 import type { ItemId, NameHit, NearHit, PlaceHit, PointerHit, WaterSource, SectionId } from "@app/data";
 import { useAsync, type Async } from "./async";
+import { useLakeGroups, type MapAnswers } from "./hooks/lakeGroups";
 import { idOfSource, sameNameLinesOf, townsOf, useSearch, warmSearchIndex, type CutHit, type SearchResults } from "./hooks";
 
 /** (T927) How far round a boundary place's mark the map opens, km: the place and the water on each side of it. */
@@ -56,6 +57,8 @@ export interface Located {
   name: string;
   sections: readonly SectionId[];
   extent: Extent | null;
+  /** (T2200) it is a whole group of lakes, this one its biggest */
+  lakes?: readonly ItemId[];
 }
 
 /** A town, and what is near it. */
@@ -120,7 +123,7 @@ export function focusFor(input: {
   }
   if (best) {
     return {
-      key: `item:${best.item}`,
+      key: `${best.lakes ? "lakes" : "item"}:${best.item}`,
       bbox: best.extent?.bbox ?? null,
       highlight: best.sections,
       // the water's own outline is already its shape; only evidence (gauges, towns) is refined against the tiles
@@ -134,7 +137,7 @@ export function focusFor(input: {
 }
 
 /** The best match's sections and extent. Idle (loading forever) when there is none. */
-export function useLocated(source: WaterSource, item: ItemId | null): Async<Located | null> {
+export function useLocated(source: WaterSource, item: ItemId | null, lakes?: readonly ItemId[]): Async<Located | null> {
   return useAsync(
     async () => {
       if (!item) return null;
@@ -142,10 +145,18 @@ export function useLocated(source: WaterSource, item: ItemId | null): Async<Loca
       // source holds no geometry — it used to be all there was, and a lake with neither (Kooryet) went unplaced.
       const [water, box] = await Promise.all([source.water(item), source.waterBox(item)]);
       if (!water) return null;
+      if (lakes) {
+        // (T2200) a group: all its lakes' stretches, in one box
+        const sections = await source.sectionsOfAll(lakes), boxes: Bbox[] = [];
+        for (const l of lakes) { const b = l === item ? box : await source.waterBox(l); if (b) boxes.push(b); }
+        const all: Bbox | null = boxes.length ? [Math.min(...boxes.map((b) => b[0])), Math.min(...boxes.map((b) => b[1])),
+                                                 Math.max(...boxes.map((b) => b[2])), Math.max(...boxes.map((b) => b[3]))] : null;
+        return { item, name: water.name, sections: [...sections] as unknown as SectionId[], extent: extentOf(all, null), lakes };
+      }
       const extent = extentOf(box, box ? null : await source.locate(item));
       return { item, name: water.name, sections: water.sections, extent };
     },
-    `located:${item}`,
+    `located:${item}${lakes ? `:${lakes.length}` : ""}`,
     item !== null,
   );
 }
@@ -190,7 +201,8 @@ export function useTown(source: WaterSource, place: PlaceHit | null): Async<Town
 
 /** Something in the results the reader can point at: a water, a town, or (T927) a boundary place on a water. */
 export type SearchTarget =
-  | { kind: "water"; item: ItemId; name: string }
+  /** (T2200) `lakes`: every lake of the group this one stands for, lit and framed together */
+  | { kind: "water"; item: ItemId; name: string; lakes?: readonly ItemId[] }
   | { kind: "place"; place: PlaceHit }
   | { kind: "cut"; cut: CutHit }
   /** (T1482) a point the reader typed */
@@ -198,7 +210,7 @@ export type SearchTarget =
 
 /** The key a target's row shares with the `MapFocus` it produces — how a row knows it is lit. */
 export function targetKey(t: SearchTarget): string {
-  return t.kind === "water" ? `item:${t.item}` : t.kind === "cut" ? cutKey(t.cut) : t.kind === "point" ? `point:${t.point.text}` : `place:${t.place.place}`;
+  return t.kind === "water" ? (t.lakes ? `lakes:${t.item}` : `item:${t.item}`) : t.kind === "cut" ? cutKey(t.cut) : t.kind === "point" ? `point:${t.point.text}` : `place:${t.place.place}`;
 }
 
 /** (T927) A boundary place's key: its water and its place (stream key + metres). */
@@ -215,6 +227,8 @@ export interface SearchPick {
   town: PlaceHit | null;
   /** (T2100) "Show all 6 places" pressed: every place found is listed, until the text changes. */
   allPlaces?: true;
+  /** (T2200) "Show all 72 lakes" pressed: the group (its biggest lake) whose lakes are listed, until the text changes. */
+  openLakes?: ItemId;
 }
 
 export const NO_PICK: SearchPick = { selected: null, town: null };
@@ -241,6 +255,8 @@ export type SearchAction =
   | { t: "go"; target: SearchTarget }
   /** (T2100) The line "Show all 6 places". */
   | { t: "places" }
+  /** (T2200) The line "Show all 72 lakes" of the group whose biggest lake is `item`. */
+  | { t: "lakes"; item: ItemId }
   /** "All results" from a town's list. */
   | { t: "back" };
 
@@ -260,7 +276,9 @@ export function searchStep(s: SearchPick, a: SearchAction):
     case "typed":
       return { pick: NO_PICK, leave: null };
     case "back":
-      return { pick: s.allPlaces ? { ...NO_PICK, allPlaces: true } : NO_PICK, leave: null };
+      return { pick: s.allPlaces || s.openLakes ? { ...NO_PICK, ...(s.allPlaces && { allPlaces: true }), ...(s.openLakes && { openLakes: s.openLakes }) } : NO_PICK, leave: null };
+    case "lakes":
+      return { pick: { ...s, openLakes: a.item }, leave: null };
     case "places":
       return { pick: { ...s, allPlaces: true }, leave: null };
     case "select":
@@ -300,7 +318,8 @@ export type ResultGroup =
   /** Group names that only point, each with its line (`seeLine`) and the waters it opens. */
   | { kind: "see"; title: string; pointers: readonly { hit: PointerHit; line: string }[] }
   | { kind: "waters"; title: string;
-      waters: readonly { hit: NameHit; dup: boolean }[] }
+      /** (T2200) `lakes`: a group of lakes as one result, the biggest (`hit`) first */
+      waters: readonly { hit: NameHit; dup: boolean; lakes?: readonly NameHit[] }[] }
   /** (T927) the book's boundary places: where a water's rules change */
   | { kind: "cuts"; title: string; cuts: readonly CutHit[] };
 
@@ -317,14 +336,15 @@ const PLACES_FIRST = 2;
  */
 export function resultGroups(r: { waters: readonly NameHit[]; places: readonly PlaceHit[];
                                   pointers?: readonly PointerHit[]; area?: AreaAsk | null; fuzzy?: boolean;
-                                  cuts?: readonly CutHit[]; exact?: ReadonlySet<string>; named?: boolean }, allPlaces = false):
+                                  cuts?: readonly CutHit[]; exact?: ReadonlySet<string>; named?: boolean }, allPlaces = false,
+                             groups: ReadonlyMap<ItemId, string> | null = null):
     ResultGroup[] {
   const out: ResultGroup[] = [];
-  const dups = duplicateNames(r.waters);
+  const dups = duplicateNames(r.waters), fold = (of: readonly NameHit[]) => foldLakes(of, (i) => groups?.get(i as ItemId) ?? null);
   const waters = (title: string, of: readonly NameHit[]) => {
-    if (of.length) out.push({ kind: "waters", title, waters: of.map((hit) => ({ hit, dup: dups.size > 0 && dups.has(nameKey(hit.name)) })) });
+    if (of.length) out.push({ kind: "waters", title, waters: fold(of).map((w) => ({ ...w, dup: dups.size > 0 && dups.has(nameKey(w.hit.name)) })) });
   };
-  const n = r.waters.length;
+  const n = fold(r.waters).length;
   // (T247) a unit or region asked for says so; a typo forgiven says so; else the count as before
   const title = r.area ? (r.area.code.endsWith("-") ? SEARCH_FIND.inUnits(r.area.code, n) : SEARCH_FIND.inArea(r.area, n))
     : r.fuzzy ? SEARCH_FIND.closeSpellings(n) : `${n} named ${n === 1 ? "water" : "waters"}`;
@@ -355,7 +375,8 @@ export function resultGroups(r: { waters: readonly NameHit[]; places: readonly P
 export function useSearchView(source: WaterSource, pick: SearchPick):
     { focus: MapFocus | null; town: Async<TownView | null> } {
   const subject = subjectOf(pick);
-  const located = useLocated(source, subject.item);
+  const lakes = pick.selected?.kind === "water" ? pick.selected.lakes : undefined;
+  const located = useLocated(source, subject.item, lakes);
   const townPlace = pick.town ?? subject.place;
   const town = useTown(source, townPlace);
   const best = located.state === "ready" ? located.value : null;
@@ -365,12 +386,12 @@ export function useSearchView(source: WaterSource, pick: SearchPick):
       town: subject.place && tv?.place.place === subject.place.place ? tv : null,
       // Only the located water that IS the current subject — a slow answer for the
       // previous keystroke must not light the wrong river.
-      best: best && best.item === subject.item ? best : null,
+      best: best && best.item === subject.item && best.lakes?.length === lakes?.length ? best : null,
       pin: subject.pin,
       spot: subject.cut ? { key: cutKey(subject.cut), point: subject.cut.point, words: subject.cut.words } : null,
       point: subject.point ?? null,
     }),
-    [subject.place, subject.item, subject.pin, subject.cut, subject.point, tv, best]);
+    [subject.place, subject.item, lakes, subject.pin, subject.cut, subject.point, tv, best]);
   // A town list reads only ITS town's answer, never a stale one for another.
   const stale = pick.town !== null && tv !== null && tv.place.place !== pick.town.place;
   const mine: Async<TownView | null> = stale ? { state: "loading", value: null, error: null }
@@ -408,6 +429,8 @@ export interface SearchSession {
   /** (T1425 pick B) the lines of the waters whose name another shares (`sameNameLinesOf`): item -> "Cariboo · near 100 Mile
    *  House"; null until read (a row then reads as before) */
   sameNames: ReadonlyMap<string, string> | null;
+  /** (T2200) the found lakes that are one result with others -> their group (`useLakeGroups`); absent or empty: none known */
+  lakeGroups?: ReadonlyMap<ItemId, string>;
   /** (T1482) the point the search text reads as ("49.0975, -121.9671", the town it is near); null: none */
   point: PointResult | null;
 }
@@ -416,7 +439,8 @@ export interface SearchSession {
  * (T48) ONE SEARCH SESSION, read by the Shell: the sheet's rows and the main map behind it come from this one value, so
  * the list and the map can never disagree about which water is lit. `open` false asks nothing (search is closed).
  */
-export function useSearchSession(source: WaterSource, memory: SearchMemory, open: boolean): SearchSession {
+const NO_ANSWERS: MapAnswers = { index: null, salmon: null };
+export function useSearchSession(source: WaterSource, memory: SearchMemory, open: boolean, map: MapAnswers = NO_ANSWERS): SearchSession {
   const { q, pick } = memory;
   // (T247) the index is built the moment search opens, so the first keystroke finds it ready
   useEffect(() => { if (open) warmSearchIndex(source); }, [open, source]);
@@ -428,6 +452,7 @@ export function useSearchSession(source: WaterSource, memory: SearchMemory, open
   // (T247) answered = the hook has answered THIS query (it waits out the debounce and, the first time, the index's build):
   // until then an older answer is on screen and "nothing found" is not yet true
   const answered = hits.state === "ready" && hits.value.query === q.trim();
+  const lakeGroups = useLakeGroups(source, results.waters, open, map);
   const { focus, town } = useSearchView(source, open ? pick : NO_PICK);
   // (T1425) read once per source, when search opens (the index it reads is being built then too)
   const same = useAsync(() => sameNameLinesOf(source), `same-names:${idOfSource(source)}`, open);
@@ -442,8 +467,8 @@ export function useSearchSession(source: WaterSource, memory: SearchMemory, open
     && !results.pointers.length && !results.cuts?.length;
   const size = searchSheet(pick), sameNames = same.value ?? null;
   // one value while nothing in it changes, so a letter typed does not draw a list of thousands again before its answer is in
-  return useMemo(() => ({ results, typed, town, focus, sameNames, point, busy, failed, none, size }),
-    [results, typed, town, focus, sameNames, point, busy, failed, none, size]);
+  return useMemo(() => ({ results, typed, town, focus, sameNames, lakeGroups, point, busy, failed, none, size }),
+    [results, typed, town, focus, sameNames, lakeGroups, point, busy, failed, none, size]);
 }
 
 const EMPTY_RESULTS: SearchResults = { waters: [], places: [], pointers: [] };

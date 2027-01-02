@@ -24,7 +24,7 @@
  * T182 holds down / climate / geo's tables in their old files and has no `item_near` / `lake_section`: each read then
  * goes the old way (`fileFor`; the two has-table checks below).
  */
-import { describeBy, nextTurn, now, shownParameter, SEARCH_SLICE_MS, SMALL_WATER_TEXT_KEY, NEAR_STEPS, type IndexCut, type IndexWater, type NearPlace, type SearchIndexData, type WaterFix, OTHER_NAME_SOURCES, type OtherName, loadOnce, loadOnceBy } from "@app/core";
+import { describeBy, nextTurn, now, shownParameter, SEARCH_SLICE_MS, SMALL_WATER_TEXT_KEY, NEAR_STEPS, type IndexCut, type IndexWater, type LakeRules, type NearPlace, type SearchIndexData, type WaterFix, OTHER_NAME_SOURCES, type OtherName, loadOnce, loadOnceBy, salmonBankLabels } from "@app/core";
 import { num, str, type Db, type Row } from "../sql/db";
 import * as BQ from "../sql/queries";
 import { boxOfGeoRows, climSeries, pointOfGeoRows, continuedOrds, gaugeWatersOf, link, nearHit, ownStations, parametersOf, placesOf, pointerHits, rankNameHits, routesOf, sid,
@@ -667,6 +667,31 @@ export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice
       await eachPage(CROSS.INDEX_ITEM_PLACE, (rows) =>
         eachSliced(rows, (r) => { points.set(str(r.item_id), parseItemPoint(r.j, `item_place ${str(r.item_id)}`)); }));
       return points;
+    },
+
+    async lakeRules(items, regions): Promise<ReadonlyMap<string, LakeRules>> {
+      const of = new Map((await chunked(items, (c) => all(CROSS.SECTIONS_BY_ITEM(c.length), ...c)))
+        .map((r) => [str(r.item_id), JSON.parse(str(r.j)) as number[]] as const));
+      const asked = [...new Set([...of.values()].flat().map((s) => s >> DOWN_BLOCK_BITS))], blocks = new Map<number, Uint8Array>();
+      for (const r of await chunked(asked, (c) => all(CROSS.AKEY_BLOCKS(c.length), ...c))) {
+        if (!(r.b instanceof Uint8Array)) throw new Error(`release ${loader.release}: section_akey ${String(r.block)} is not bytes`);
+        blocks.set(Number(r.block), r.b);
+      }
+      const akey = (s: number): number => {
+        const b = blocks.get(s >> DOWN_BLOCK_BITS), o = 2 * (s & ((1 << DOWN_BLOCK_BITS) - 1));
+        return b ? b[o]! | (b[o + 1]! << 8) : 0;
+      };
+      const notes = new Map((await get(CROSS.HAS_SECTION_NOTE) ? await all(CROSS.SECTION_NOTES) : []).map((r) => [Number(r.sid), str(r.note)]));
+      // the release's own salmon: read on the web only once asked for, and two lakes may differ in it alone (Banks Lakes, Coquihalla Lakes)
+      const salmon = await loader.shippedSalmon(regions.map((r) => r.toLowerCase()) as Parameters<typeof loader.shippedSalmon>[0]), banks = salmon && salmonBankLabels(salmon);
+      const ofSection = (s: number) => [akey(s), notes.get(s) ?? null, salmon && salmon.chainOf(s), banks?.get(s) ?? null];
+      const out = new Map<string, LakeRules>();
+      for (const [item, sections] of of) {
+        // 0: no rules are known there (outside B.C.)
+        if (sections.every((s) => akey(s) !== 0))
+          out.set(item, { sections, rules: JSON.stringify([...new Set(sections.map((s) => JSON.stringify(ofSection(s))))].sort()) });
+      }
+      return out;
     },
 
     async otherNames(item): Promise<readonly OtherName[]> {
