@@ -4,9 +4,10 @@ A FISS point near a creek's mouth can lie nearer to the line of the big river th
 the Fraser listed Seton Dam. Each point here was checked by hand against the Province's stream code, its survey and the
 drop of both streams (`tickets/T1649-files/obstacles-on-wrong-stream.csv`, one reason a row), and the owner had them taken
 out (2027-01-02, the findings page: "Yes, fix it"), with the Fraser's dam at km 11.2, which its record calls Crescent
-Slough. `barriers.read_obstacles` leaves them out of the facts, after the
-dedupe. They are not moved to their own stream. The marks on the map are another reader (`deliver.tiles.obstacles`) and
-stay: they stand at the surveyed place, which is right.
+Slough. Eight rows of that check stay in the facts, because the evidence that they are wrong is weaker (owner, 2027-01-02;
+the ticket names them). `barriers.read_obstacles` leaves the listed points out of the facts, after the dedupe. They are
+not moved to their own stream. The marks on the map are another reader (`deliver.tiles.obstacles`) and stay: they stand
+at the surveyed place, which is right.
 
 A POINT IS NAMED BY ITS KIND AND PLACE, NEVER BY ITS FISS NUMBER: the Province numbers the points again with a new
 download (the file of January 2027 has most of them one higher than the file of December 2026).
@@ -41,10 +42,8 @@ ROWS: Tuple[WrongRiver, ...] = (
     WrongRiver("Bugaboo Creek", "falls", 1669008.5, 695476.1, "Driftwood Creek", "sure"),
     WrongRiver("Bulkley River", "falls", 966311.4, 1050864.3, "Aitken Creek", "sure"),
     WrongRiver("Bulkley River", "dam", 966311.4, 1050864.3, "Aitken Creek", "sure"),
-    WrongRiver("Canyon Creek", "falls", 948113.1, 1085383.9, "unnamed creek 460-325400-73900", "likely"),
     WrongRiver("Caycuse River", "falls", 1108291.4, 421716.6, "Seven Mile Creek", "sure"),
     WrongRiver("Cedar River", "falls", 817890.7, 1109433.3, "unnamed creek 430-513000-33700", "sure"),
-    WrongRiver("Champion Creek", "falls", 1608793.1, 504046.3, "unnamed Champion Creek tributary", "likely"),
     WrongRiver("Charleston Creek", "falls", 959611.6, 1176997.3, "unnamed Charleston Creek tributary", "likely"),
     WrongRiver("Chilliwack Creek", "dam", 1293831.1, 467679.4, "Luckakuck Creek", "sure"),
     WrongRiver("Clearwater River", "falls", 1411512.8, 764607.6, "Spahats Creek", "sure"),
@@ -53,10 +52,7 @@ ROWS: Tuple[WrongRiver, ...] = (
     WrongRiver("Cranberry River", "falls", 825853.8, 1173991.0, "unnamed creek 530-076400", "sure"),
     WrongRiver("Culliton Creek", "falls", 1203870.9, 544452.5, "Conroy Creek", "likely"),
     WrongRiver("Devil Creek", "falls", 741834.7, 1351011.7, "unnamed Devil Creek tributary", "likely"),
-    WrongRiver("Doris Creek", "falls", 889384.8, 746449.4, "unnamed creek 910-151500-16600", "likely"),
     WrongRiver("Driftwood Creek", "falls", 933719.2, 1092013.6, "unnamed Morice River tributary near Houston", "sure"),
-    WrongRiver("Dunsmuir Creek", "falls", 1128030.7, 448451.6, "unnamed creek 920-384400-40200-39800-4760", "likely"),
-    WrongRiver("Eneas Creek", "dam", 1446538.1, 542216.5, "Finlay Creek", "likely"),
     WrongRiver("Fraser River", "dam", 1213949.0, 458700.7, "Crescent Slough", "sure"),
     WrongRiver("Fraser River", "dam", 1287527.9, 637907.6, "Seton River", "sure"),
     WrongRiver("Gaylard Creek", "falls", 1233461.9, 1229140.0, "Gething Creek", "likely"),
@@ -68,7 +64,6 @@ ROWS: Tuple[WrongRiver, ...] = (
     WrongRiver("Hope Slough", "dam", 1304353.3, 470640.1, "Dunville Creek", "sure"),
     WrongRiver("Jeune Creek", "falls", 900155.9, 602710.6, "Marble River", "sure"),
     WrongRiver("Jordan River", "falls", 1541287.3, 698384.0, "Kirkup Creek", "likely"),
-    WrongRiver("Keogh River", "dam", 913926.3, 614205.2, "unnamed Keogh River tributary", "likely"),
     WrongRiver("Kettle River", "dam", 1532227.1, 585732.9, "Mcintyre Creek", "sure"),
     WrongRiver("Koksilah River", "falls", 1155131.2, 413086.5, "unnamed creek 920-257700-02300-91600", "sure"),
     WrongRiver("Koksilah River", "falls", 1157538.5, 406540.9, "unnamed creek 920-257700-02300-73400", "sure"),
@@ -83,7 +78,6 @@ ROWS: Tuple[WrongRiver, ...] = (
     WrongRiver("Narcosli Creek", "falls", 1222346.5, 838749.0, "Ramsey Creek", "likely"),
     WrongRiver("Nicomekl River", "dam", 1232980.3, 455549.2, "Elgin Creek", "sure"),
     WrongRiver("Paw Creek", "falls", 807472.2, 1212422.0, "unnamed creek 500-397500-50700", "sure"),
-    WrongRiver("Pemberton Creek", "dam", 1227877.0, 593913.9, "unnamed Pemberton Creek tributary", "likely"),
     WrongRiver("Quesnel River", "falls", 1247171.6, 888591.6, "Deacon Creek", "sure"),
     WrongRiver("Saar Creek", "dam", 1279026.2, 453253.8, "Arnold Slough", "sure"),
     WrongRiver("Salmon River", "dam", 1201648.8, 1033501.8, "Merton Creek", "sure"),
@@ -98,7 +92,6 @@ ROWS: Tuple[WrongRiver, ...] = (
     WrongRiver("Sutherland River", "falls", 1059439.3, 1051409.4, "Shass Creek", "sure"),
     WrongRiver("Sutton Creek", "falls", 1130451.7, 423616.2, "unnamed creek 920-257700-70100-27700", "sure"),
     WrongRiver("Thautil River", "falls", 912651.5, 1035682.0, "unnamed creek 460-600600-50800-44600", "sure"),
-    WrongRiver("Tillicum Creek", "falls", 1627511.4, 491414.6, "unnamed creek 330-078800-72600", "likely"),
     WrongRiver("Trail Creek", "falls", 1600857.8, 486175.5, "Tiger Creek", "likely"),
 )
 

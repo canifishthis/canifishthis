@@ -1,10 +1,10 @@
 # T1649 — Check again: falls and dams of side creeks listed on the main river
 
-Status: PARTIAL — left (Claude): the Mac runs facts and deliver again and compares with expected-change.csv
+Status: PARTIAL — left (Claude): compare the last full 1.1.0 data build with expected-change.csv
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1649 | Check again: falls and dams of side creeks listed on the main river | PARTIAL | 46638babe | left (Claude): the Mac runs facts and deliver again and compares with expected-change.csv |
+| T1649 | Check again: falls and dams of side creeks listed on the main river | PARTIAL | 46638babe | left (Claude): compare the last full 1.1.0 data build with expected-change.csv |
 
 Release: this release
 Affects: data
@@ -64,19 +64,24 @@ falls. Points at a creek mouth can still get a wrong km (Seton Dam is 3.8 km up 
 
 ## The fix (owner 2027-01-02, findings page, card hunt3-screens-fraser-dam: "Yes, fix it")
 The card: "With the next data build, take out the 65 dams and falls already proven to be on the wrong river, and the Fraser's at
-km 11.2." No rule was built: `pipeline/atlas/water_facts/wrong_river.py` lists the 67 points (66 rows), and the facts stage leaves
+km 11.2." No rule was built: `pipeline/atlas/water_facts/wrong_river.py` lists 59 points (58 rows), and the facts stage leaves
 them out. They are not moved to their own creek, and the map's marks stay.
 - **Build step:** facts, then deliver. No atlas, reach or tiles.
 - **Named by kind and place, not by FISS number:** the Province numbers the points again with a new download. Most are one higher
   in the file of 2027-01-02 than in the list above. A listed place the source no longer holds stops the build.
-- **What changes:** [66 rows on 60 waters](T1649-files/expected-change.csv), made with the real builder on the Province's files of
+- **What changes:** [58 rows on 52 waters](T1649-files/expected-change.csv), made with the real builder on the Province's files of
   2027-01-02 and staging's waters (r-320ad7c78d1a). Without the list it gave all 78 `falls` and 41 `dams` rows staging has on
   these waters. OSM and the habitat model could not be read there.
 - **Two rows change instead of going:** Ksi Gingolx km 42.8 says 6 m, not 8 (another survey point of the river itself), and
   Sandcut Falls loses its 6 m.
 - **The dam sentence** goes on eight pages: Alouette, Bulkley, Chilliwack Creek, Coldwater, Fraser, Hope Slough, Saar and Salmon
-  (gnis:20525). On Pemberton Creek it goes for salmon only, so its page keeps it; the last two columns say it per fish.
-- 22 of the 65 rows were "likely" in the check, 43 "sure".
+  (gnis:20525). The last two columns say it per fish.
+- **Eight rows stay** (owner 2027-01-02, asked "is it okay to remove the 14 with good evidence and keep the 8 uncertain ones for
+  now?": "Yes for false alarm."). 22 of the 65 rows were "likely" in the check, 43 "sure". A second look found good evidence for
+  14 of the 22. The other 8 stay on their river: falls on Champion, Tillicum, Canyon, Dunsmuir and Doris creeks, dams on Keogh
+  River, Eneas Creek and Pemberton Creek.
+- **On the Mac, 2027-01-02:** facts and deliver with the longer list (66 rows, these 8 among them) changed those 66 rows and
+  nothing else. The list of 58 was not built there.
 - Not checked by anyone: the 19 others that differ from their code, Chilliwack km 9.4 (40 m falls) among them.
 
 ## Check (done, except where the result says so)

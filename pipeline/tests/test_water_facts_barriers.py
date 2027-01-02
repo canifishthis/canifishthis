@@ -451,8 +451,8 @@ def test_only_the_listed_kind_at_the_listed_place_is_left_out():
 
 
 def test_the_list_is_the_checked_rows_and_the_fraser_dam():
-    """Each point the check found on the wrong river and the app lists (T1649's table), at its place, and the Fraser's
-    dam at km 11.2; nothing else."""
+    """Each point the check found on the wrong river and the app lists (T1649's table), less the eight the owner kept, at
+    its place, and the Fraser's dam at km 11.2; nothing else."""
     import csv
     from pyproj import Transformer
     to = Transformer.from_crs(4326, 3005, always_xy=True)
@@ -465,7 +465,7 @@ def test_the_list_is_the_checked_rows_and_the_fraser_dam():
         hit = [w for w in left if (w.river, w.kind) == (r["app_river"], r["type"]) and abs(w.x - x) < 1 and abs(w.y - y) < 1]
         assert len(hit) == 1, (r["fiss_id"], r["app_river"])
         left.remove(hit[0])
-    assert len(said) == 66                                                   # 65 rows: two points are one on Ksi Gingolx
+    assert len(said) == 58                                                   # 57 rows: two points are one on Ksi Gingolx
     assert left == [W.WrongRiver("Fraser River", "dam", 1213949.0, 458700.7, "Crescent Slough", "sure")]
 
 
