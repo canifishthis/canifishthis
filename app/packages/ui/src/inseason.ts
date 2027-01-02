@@ -293,9 +293,16 @@ function useCoversState(store: Pick<RegsStore, "navRows" | "statics"> | null,
   return { covers: out, pending };
 }
 
-/** (T520) The open release's section lines, once per release: what `useInSeasonCovers` places a range on. */
+const releaseLines = new WeakMap<object, LineReads>();
+/**
+ * (T520) The open release's section lines, once per release: what `useInSeasonCovers` places a range on. Kept by the loader, not by the
+ * component: a page drawn by the website's build keeps no component memory, and a new object each time was a new question each time (T1152).
+ */
 export function useReleaseLines(loader: Pick<ReleaseLoader, "manifest" | "db"> | null): LineReads | null {
-  return useMemo(() => (loader ? openLineReads(loader) : null), [loader]);
+  if (!loader) return null;
+  let lines = releaseLines.get(loader);
+  if (!lines) releaseLines.set(loader, lines = openLineReads(loader));
+  return lines;
 }
 
 /**

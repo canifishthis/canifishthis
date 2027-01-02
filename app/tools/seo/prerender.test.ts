@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { LayoutStyles, mergeLayouts, parse } from "./layouts";
 import { ICON_LINKS } from "../web-icons.mjs";
-import { afterPaint, appDocument, asLink, CSS_AGAIN, HANDOFF, linkHeader, linkNearby, mergeThemes, shortHash, ThemeVars } from "./prerender";
+import { afterPaint, appDocument, asLink, CSS_AGAIN, dayWord, HANDOFF, keptTab, linkHeader, linkNearby, mergeThemes, withKept, shortHash, ThemeVars } from "./prerender";
 import { BARE_APP } from "./build";
 
 /** test colours made at run time: the colour gate (check-colours.mjs) keeps literals in the palette */
@@ -104,6 +104,25 @@ describe("the header's controls and the document", () => {
     expect(() => at("7")).toThrow("seo: water gnis:1 names no bundle region (7)");
     expect(() => at("7A")).toThrow("seo: water gnis:1 names no bundle region (7A)");
     expect(() => at("")).toThrow("seo: water gnis:1 names no bundle region ()");
+  });
+});
+
+describe("(T1152) the water's Facts tab, kept in its page", () => {
+  it("is all the tab holds, without the header over them, the tests' ids or the press areas", () => {
+    const html = '<div data-testid="water-frame"><h1>Vedder River</h1><div class="a" data-testid="water-frame-body"><div tabindex="0" data-hitslop="1" data-testid="water-info">Length<div>12 km</div></div></div><div>after</div></div>';
+    expect(keptTab(html)).toBe('<div class="a"><div data-scroll>Length<div>12 km</div></div></div>');
+    expect(keptTab('<div data-testid="water-frame-body"><div style="background-image:url(&quot;data:image/png;base64,iVB=&quot;);width:9px"></div><img alt="" src="data:image/png;base64,iVB="><img src="/fish.webp"></div>'))
+      .toBe('<div><div style="width:9px"></div><img alt=""><img src="/fish.webp"></div>');
+    expect(keptTab("<div>no facts</div>")).toBeNull();
+  });
+  it("says nothing that is true on one day only", () => {
+    expect(["<i>Now</i>", "<i>Coming in</i>", "<i>Last stocked</i><b>2 months ago</b>", "<i>May–Jul</i><b>20 km</b><i>Nowhere</i>"].map(dayWord)).toEqual(["Now", "Coming in", "2 months ago", null]);
+  });
+  it("stands beside the app, hidden, named by its water; a page with none has no empty box", () => {
+    const d = { head: "", critical: "", cssHref: "/c.css", preload: [], item: "gnis:1", region: "2" };
+    expect(appDocument(BARE_APP, { ...d, pane: withKept("<p>pane $&</p>", "<p>12 km</p>") }))
+      .toContain('<div id="prerender"><p>pane $&</p></div><div id="root"></div><div id="kept-info" data-item="gnis:1" hidden><p>12 km</p></div><script');
+    expect(appDocument(BARE_APP, { ...d, pane: withKept("<p>pane</p>", null) })).not.toContain('id="kept-info"');
   });
 });
 

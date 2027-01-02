@@ -54,6 +54,7 @@ import { Text } from "./Text";
 import { TYPE } from "./type";
 import type { FishImages } from "./regs/types";
 import type { MapColouring } from "./shell/useMapColouring";
+import { keptInfo } from "./keptTab";
 import { LoadingState } from "./LoadingState";
 import { ErrorState } from "./ErrorState";
 import { Again, LoadFailed } from "./LoadFailed";
@@ -523,7 +524,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
                           alert={wholeItem && wholeName && stocking?.feed ? { item: wholeItem, name: wholeName, feed: stocking.feed } : null} /> });
     // (T2172) what hatches through the year
     const hatches = hatchesRead.state === "ready" ? hatchesRead.value ?? null : null;
-    if (hatches) topics.push({ key: "hatch", title: HATCH_WORDS.title, said: hatchCard(hatches, hatchDay).label, card: <HatchFace hatches={hatches} today={today} palette={palette} />,
+    if (hatches) topics.push({ key: "hatch", title: HATCH_WORDS.title, said: isPrerendering() ? undefined : hatchCard(hatches, hatchDay).label, card: <HatchFace hatches={hatches} today={today} palette={palette} />,
       body: <HatchBody hatches={hatches} day={hatchDay} palette={palette} /> });
     if (fish) topics.push({ key: "fish", title: F.fish, aside: fish.lastSeen, body: null,
       card: <FishHere fish={fish} fishImages={fishImages} palette={palette} source={source} item={item} section={section} part={part} loader={loader} /> });
@@ -587,12 +588,14 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
     </View>
   );
   if (mapOnly) return pinMap ? <View testID="desk-facts-map" style={{ flex: 1 }}>{pinMap}</View> : null;
+  // (T1152) on the website, the tab this page came with, until this one has read its facts and knows its map (`held`: it draws no card before)
+  const kept = !failed && (waiting || held || factsRead.state === "loading") ? keptInfo(item, palette, units, desk?.side) : null;
   return (
     <WaterFrame palette={palette} face="info" name={name} title={chipped ? undefined : <WaterTitle name={name} palette={palette} />}>
       {/* (T1506) as every layer over the window onto the browse map, it lets the map's touches through */}
-      <View ref={under} collapsable={false} pointerEvents={windowed ? "box-none" : undefined} style={{ flex: 1 }} accessibilityElementsHidden={covered} importantForAccessibility={covered ? "no-hide-descendants" : "auto"}>
+      {kept ? <>{kept}<OfflineWait palette={palette} /></> : <View ref={under} collapsable={false} pointerEvents={windowed ? "box-none" : undefined} style={{ flex: 1 }} accessibilityElementsHidden={covered} importantForAccessibility={covered ? "no-hide-descendants" : "auto"}>
         {bodySwipe && !round ? <ViewSwipe swipe={bodySwipe} testId="view-swipe-info">{page}</ViewSwipe> : page}
-      </View>
+      </View>}
       {opened && <TopicPage topic={opened} palette={palette} onBack={() => setTopicFor(null)} />}
     </WaterFrame>
   );

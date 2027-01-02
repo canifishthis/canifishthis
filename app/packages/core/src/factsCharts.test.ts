@@ -52,6 +52,9 @@ it("the hatches: on or next, so many, the best part over the whole, the fly or e
   // its first and its last day, as `hatchOnDay` counts them, and the day after
   expect([89, 90, 150, 151].map((d) => yearOfHatches(h, hatchAt(d), 9).find((r) => r.key === "c")!.on)).toEqual([false, true, true, false]);
   expect(yearOfHatches(h, 100 / 365, 9).map((r) => r.key)).toEqual(["c", "b", "a"]);
+  // (T1152) for a page read on any day: from January on, and nothing is "now", said or shown
+  const any = yearOfHatches(h, null, 9);
+  expect([any.map((r) => r.key), any.some((r) => r.on || r.tag !== null || r.said.includes("Now"))]).toEqual([["a", "c", "b"], false]);
 });
 
 describe("a lake's stocking", () => {

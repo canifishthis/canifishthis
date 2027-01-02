@@ -69,13 +69,16 @@ export function yearOfRuns(t: RunsTable): readonly YearRow[] {
   }), t.day.x);
 }
 
-/** THE HATCHES: the `most` insects that are on or come next; the fly, or else the time of day, under the name. */
-export function yearOfHatches(h: Hatches, now: number, most: number): readonly YearRow[] {
+/**
+ * THE HATCHES: the `most` insects that are on or come next; the fly, or else the time of day, under the name. `now` null: a page read on any day
+ * (T1152, the website's built one) says nothing of today, its insects from January on.
+ */
+export function yearOfHatches(h: Hatches, now: number | null, most: number): readonly YearRow[] {
   const at = (n: number) => n / YEAR_DAYS;
   return inOrder(h.rows.map((r) => row({
     key: r.id, name: r.name, code: null, sub: r.fly ?? r.time,
     spans: r.spans.flatMap(([a, b, c, d]) => [{ from: at(a), to: at(d), soft: true }, ...(c > b ? [{ from: at(b), to: at(c) }] : [])]),
-  }, r.spans.some(([a, , , d]) => now >= at(a) && now <= at(d)), W.now)), now).slice(0, most);
+  }, now !== null && r.spans.some(([a, , , d]) => now >= at(a) && now <= at(d)), W.now)), now ?? 0).slice(0, most);
 }
 
 
