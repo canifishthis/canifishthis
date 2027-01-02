@@ -180,6 +180,7 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
     stamp("parts", mapRead.settled);
   }
 
+  const came = keptTab("conditions", item, palette, units);   // (T1152) on the website, what this page came with, until the app's own is read
   // where on the water, and what land: the head of the page, the app's and the one built ahead
   const head = (<>
     {where.place && <Place place={where.place} palette={palette} coach={null} />}
@@ -191,7 +192,7 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
       {section === null ? (
         failed ? <WaterInset style={{ paddingTop: SPACE.s4 }}><LoadFailed error={failed} what={NET_WORDS.part.water} palette={palette} onRetry={onRetry} /></WaterInset>
         : waiting && (<>
-          {keptTab("conditions", item, palette, units) ?? <LoadingState palette={palette} size={110} label={WATER_SCREEN_WORDS.loading}
+          {came ?? <LoadingState palette={palette} size={110} label={WATER_SCREEN_WORDS.loading}
                         style={{ flex: 1, alignItems: "center", justifyContent: "center" }} />}
           <OfflineWait palette={palette} />
         </>)
@@ -202,7 +203,7 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
               and the access tags scroll with the page, so the chart's own band and the reading are never under a tall head
               (this supersedes T1358's pinned tags on this view; Rules keeps its own) */}
           {/* (T2196) a web page built ahead says only what stays true (`LastingConditions`) */}
-          {isPrerendering() ? <LastingConditions source={source} section={section} here={here} lead={head} palette={palette} /> : <ConditionsPanel source={source} lead={head} section={section} palette={palette}
+          {isPrerendering() ? <LastingConditions source={source} section={section} here={here} lead={head} palette={palette} /> : <ConditionsPanel source={source} lead={head} came={came} section={section} palette={palette}
                            tiles={tiles} theme={theme} feed={feed}
                            parameter={parameter} onParameter={setOwn} gauge={gauge ?? null} onGauge={onGauge} onGaugePage={onGaugePage} clarity={clarity} from={here}
                            credits={credits} regsDay={regsDay} waterLine={item !== null && boxRead.state === "loading" ? undefined : line} lineBox={box} waterBox={here ? null : box}
