@@ -115,6 +115,50 @@ describe("(T2198) useConditionsMap", () => {
     act(() => result.current.note({ lat: 55, lon: -125, bounds: [-126, 54, -124, 56] }));
     await waitFor(() => expect([result.current.only, result.current.onlyGauges, result.current.line]).toEqual([false, null, null]));
   });
+  // MUTATION PIN (T2214, jasij 2027-01-02): picked, then a press on a later day: the rivers past their peak went grey, as if nobody had a forecast for them
+  it("the rivers picked keep their colour on every day, and the line stays as the way back", async () => {
+    const { result, rerender } = hook();
+    await waitFor(() => expect(result.current.line).not.toBeNull());
+    act(() => result.current.setOnly(true));
+    const now = result.current.line!.text;
+    for (const d of [2, 3, 4, 7]) {
+      rerender({ day: d });
+      expect([d, result.current.only, [...result.current.onlyGauges!], result.current.onlySections]).toEqual([d, true, ["UP", "UP2"], [1]]);
+    }
+    // their days are past: no arrow on the map or under a day, the same words on the button
+    expect([result.current.marks!.signs!.at, result.current.line!.text, result.current.line!.up.size]).toEqual([[], now, 0]);
+    act(() => result.current.setOnly(false));
+    expect([result.current.only, result.current.onlyGauges, result.current.line]).toEqual([false, null, null]);
+  });
+  // MUTATION PIN (review): "4 rivers", then "1 river", then "4 rivers" again over the same coloured rivers; and a new copy of the readings put every river back
+  it("the line counts the rivers in colour on every day, and new readings leave the pick as it is", async () => {
+    const four = ["Elk", "Bull", "Coldwater", "Tulameen"].map((n, k) => ({ station: n, name: `${n} River near Hope`, lon: -121.5 - k / 10, lat: 49.2 }));
+    const index = () => ({ stations: Object.fromEntries(four.map((p, k) => [p.station, row({ ahead: ahead(0.97, k < 3 ? 1 : 5), change: { ratio: 3, day: day(k < 3 ? 1 : 5) } })])) });
+    let asked = 0;
+    const given = { source: { ...source, gaugePoints: async () => four } as unknown as WaterSource, feed: { index: async () => { asked++; return index(); } } as unknown as PanelFeed };
+    const { result, rerender } = hook(given);
+    await waitFor(() => expect(result.current.line).not.toBeNull());
+    act(() => result.current.setOnly(true));
+    const at = (d: number, epoch = 0) => { rerender({ ...given, day: d, epoch }); return [result.current.line?.text, [...(result.current.line?.up ?? [])], result.current.onlyGauges?.size]; };
+    const text = `4 rivers rise a lot, most ${dayChip(bcToday(), 1)}`;
+    expect([at(1), at(3), at(6)]).toEqual([[text, [1, 5], 4], [text, [5], 4], [text, [], 4]]);
+    at(6, 1);
+    await waitFor(() => expect(asked).toBe(2));
+    await act(async () => { await Promise.resolve(); });
+    expect(at(6, 1)).toEqual([text, [], 4]);
+  });
+  it("picked on a later day, a river that changes sooner has its colour with its arrow again on the days before", async () => {
+    const { result, rerender } = hook({ day: 3 });
+    await waitFor(() => expect(result.current.line).not.toBeNull());
+    act(() => result.current.setOnly(true));
+    expect([...result.current.onlyGauges!]).toEqual(["UP"]);
+    rerender({ day: 0 });
+    expect([[...result.current.onlyGauges!].sort(), result.current.marks!.signs!.at.length]).toEqual([["UP", "UP2"], 2]);
+    rerender({ day: 4 });
+    expect([...result.current.onlyGauges!]).toEqual(["UP"]);
+    act(() => result.current.note({ lat: 55, lon: -125, bounds: [-126, 54, -124, 56] }));   // none of them in view
+    await waitFor(() => expect([result.current.only, result.current.line]).toEqual([false, null]));
+  });
   it("the temperatures only while Layers asks for them, in the reader's words", async () => {
     const { result, rerender } = hook({ temperature: true });
     await waitFor(() => expect(result.current.marks?.temps).toBeTruthy());
