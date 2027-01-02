@@ -323,7 +323,7 @@ def test_every_host_our_own_models_read_is_a_dataset():
     assert "dd.weather.gc.ca" in found
     # what they learned from is in no code of this repo, so the list itself is pinned (RIFFLE's and SILT's bundles)
     assert {k for k, d in R.DATASETS.items() if d.credits == ("own_models",) and d.kind == R.BUILD} == {
-        "ecmwf_hres", "noaa_gefs", "enmods", "bioterrain", "soil_survey", "bedrock", "fire_perimeters", "surficial_geology", "soilgrids",
+        "ecmwf_hres", "noaa_gefs", "enmods", "bioterrain", "soil_survey", "bedrock", "fire_perimeters", "fire_perimeters_now", "surficial_geology", "soilgrids",
         "caravan_qual", "sentinel2", "copernicus_dem", "daymet", "nasa_power", "usgs_water"}
     assert found - live - {"data-staging.canifishthis.ca"} == set()          # the app's own data
 
