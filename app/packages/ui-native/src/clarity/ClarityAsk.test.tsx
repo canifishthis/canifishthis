@@ -2,6 +2,7 @@
 /** (T2171) the question on a river's page: nowhere to send to, no question; a drop opens the menu; nothing goes before Send; the day is today until it is
  *  changed; a place only on this river; one photo, which can be taken off; a bad depth is not kept; what the reader is told for each answer. */
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import { PixelRatio } from "react-native";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CAMERA_REFUSED, CLARITY_ASK_WORDS as W, CLARITY_BACK, claritySeen, environmentError, now, type ClarityAnswer, type SectionKey } from "@app/core";
 import type { ReportSendResult } from "@app/data";
@@ -93,6 +94,13 @@ describe("ClarityAsk (T2171)", () => {
     vi.setSystemTime(Date.parse("2027-01-10T07:02:00Z"));
     await r.press("clarity-send");
     expect(r.sent.map((a) => a.seen)).toEqual(["2027-01-08"]);
+  });
+  it("lets the depth's box grow with the phone's text, so no number is cut", async () => {
+    vi.spyOn(PixelRatio, "getFontScale").mockReturnValue(2);
+    const r = await show({ kind: "sent" });
+    await r.press("clarity-pick-4", "clarity-depth");
+    const box = getComputedStyle(r.getByTestId("clarity-number"));
+    expect([box.height, box.minHeight, box.width]).toEqual(["auto", "48px", "192px"]);
   });
   it("gives the depth's page the keyboard's height as foot room", async () => {
     kb.top = 500;

@@ -21,7 +21,7 @@ import { Sheet, SHEET_BODY_CAP } from "../Sheet";
 import { cardFace, SoftSwitch } from "../Soft";
 import { ClarityDrop } from "../StandingCharts";
 import { Text } from "../Text";
-import { useStackedRows } from "../textScale";
+import { useCappedScale, useStackedRows } from "../textScale";
 import { SPACE, type Palette } from "../theme";
 import { CAPPED_SCALE, LABEL_PROPS, TYPE } from "../type";
 
@@ -144,7 +144,7 @@ export function ClarityMenu({ palette, open, picked, sender, place, takePhoto, m
   useDraft(!!typed || photo !== null || day !== (first?.day ?? null) || mark !== (first?.mark ?? null));
   // the keyboard over the depth's box: the page gets its height as foot room, and is scrolled to its end, where the box is
   const sheet = useRef<ViewInstance | null>(null), page = useRef<ScrollViewInstance | null>(null), room = useKeyboardRoom(sheet, view === "depth");
-  const under = useStackedRows(), height = useWindowDimensions().height;
+  const under = useStackedRows(), grown = useCappedScale(), height = useWindowDimensions().height;
   const add = (from: PhotoSource) => {
     if (!takePhoto || asked.current) return;
     asked.current = true; setAdding(true); setPhotoError(null);
@@ -201,7 +201,7 @@ export function ClarityMenu({ palette, open, picked, sender, place, takePhoto, m
             <Text style={{ ...TYPE.body, color: palette.ink }}>{by === "card" ? W.cardHow : W.meterHow}</Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
               <TextInput maxFontSizeMultiplier={CAPPED_SCALE} testID="clarity-number" value={typed} onChangeText={setTyped} inputMode="decimal" maxLength={6} accessibilityLabel={by === "card" ? W.cardHow : W.meterHow}
-                         style={{ ...TYPE.name, color: palette.ink, borderWidth: 1.5, borderColor: palette.ink, borderRadius: palette.r.box, paddingHorizontal: SPACE.s3, height: 48, width: 96 }} />
+                         style={{ ...TYPE.name, color: palette.ink, borderWidth: 1.5, borderColor: palette.ink, borderRadius: palette.r.box, paddingHorizontal: SPACE.s3, paddingVertical: SPACE.s1, minHeight: 48, width: 96 * grown }} />
               <Text style={{ ...TYPE.body, color: palette.ink }}>{by === "card" ? W.cm : W.ntu}</Text>
               {m === "bad" && <Text testID="clarity-bad" style={{ ...TYPE.metaBold, color: palette.ink }}>{W.bad[by]}</Text>}
             </View>
