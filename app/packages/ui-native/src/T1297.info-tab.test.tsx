@@ -9,7 +9,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { Text, View } from "react-native";
+import { Dimensions, Text, View } from "react-native";
 import { decodeLakeFacts, factsMapFrame, infoMapLock, RUN_WORDS, type LakeFacts } from "@app/core";
 import { STYLE_META } from "@app/map";
 import { DEPTH_CARD_GROUPS, DEPTH_MAP_HEIGHT } from "./InfoPanels";
@@ -255,11 +255,16 @@ describe("(T1506, T1535) a charted lake's map keeps its place from the first fra
       const [space, map] = await heights();
       expect([space! < DEPTH_MAP_HEIGHT, map! <= space!]).toEqual([true, true]);   // MUTATION: `most` dropped -> 250 and more
       page.mockReturnValue(844);
-      const room = vi.spyOn(window, "innerHeight", "get").mockReturnValue(400);
-      const [tall, tallMap] = await heights();
-      room.mockRestore();
+      Object.defineProperty(window, "visualViewport", { configurable: true, value: { width: 390, height: 400, scale: 1 } });   // the keyboard is open
+      window.dispatchEvent(new Event("resize"));
+      expect(Dimensions.get("window").height).toBe(400);
+      const [tall, tallMap] = await heights();   // MUTATION: the window's height in place of the page's -> lower
       expect([tall, tallMap! >= DEPTH_MAP_HEIGHT]).toEqual([DEPTH_MAP_HEIGHT, true]);
-    } finally { page.mockRestore(); }
+    } finally {
+      page.mockRestore();
+      delete (window as { visualViewport?: unknown }).visualViewport;
+      window.dispatchEvent(new Event("resize"));
+    }
   });
   it("a box read that ends with no box leaves no spinner standing", async () => {
     const none = { ...source("lake", [12]), waterBox: async () => null };

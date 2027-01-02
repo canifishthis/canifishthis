@@ -25,5 +25,5 @@ Source: the screens audit of 2027-01-02, the card `hunt3-screens-small-phone-fac
 ## Acceptance
 - [x] Core tests of the height, the key's rows and the whole lake in its room.
 - [x] Web export on staging's data: Okanagan and Mill Lake and Vedder River take 39 to 40% at 320x568, 360x640 (also larger text) and 375x667; at 390x844 Okanagan Lake is as before.
-- [ ] One independent review.
+- [x] One independent review, twice: its points are in (the keyboard, brown marks, wrapped words). Left: a lake file that came in after the page would lower the map by a row; not seen.
 - [ ] The Mac's look on a low screen (T1600's cloud page, line 92).
