@@ -17,6 +17,7 @@ combine it some?", "we rlwant to be able to show big changes in forecast too som
 - [x] 2027-01-02 — How should the water temperature show when it is on in Layers? → "A. Labels at the gauges" (2027-01-02)
 - [x] 2027-01-02 — How far towards the app's original style? → "D: square, hard shadow" (2027-01-02)
 - [x] 2027-01-02 — How do clear water and "not known" look? (his words: "Also it is hard to tell gin clear vs a stream not having a clarity forecast. Maybe have empty drop for clear?") → "A: empty drop, dash for not known" (2027-01-02)
+- [x] 2027-01-02 — Is a grey arrow okay where a big change is coming but not how high the river will get? → "Yes grey is fine there." (2027-01-02)
 
 ## What changed
 - **One map.** The Conditions map always shows flow, now or on a day of the next seven. Level, Temp and Change are no longer maps of their own: the level is on the gauge's page and chart, the water's
