@@ -37,8 +37,8 @@ export interface RiverClarity {
 }
 
 const NONE = 255;
-/** today and three days: a day further the estimate loses three times as much */
-const MOST_DAYS = 4;
+/** (T2193) today and eight days, as far as our flow forecast goes: the ninth still beats the usual level of the season */
+const MOST_DAYS = 9;
 /** a daily file, and six hours for a late one */
 export const CLARITY_MOST_HOURS = 30;
 const HOUR = 3_600_000;

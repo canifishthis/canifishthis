@@ -930,6 +930,8 @@ _D = (
         ("bedrock", "https://catalogue.data.gov.bc.ca/dataset/bedrock-geology", "OGL-BC", "province", "rock types, for river clarity"),
         ("fire_perimeters", "https://catalogue.data.gov.bc.ca/dataset/bc-wildfire-fire-perimeters-historical", "OGL-BC", "province",
          "burned land, for river clarity"),
+        ("fire_perimeters_now", "https://catalogue.data.gov.bc.ca/dataset/bc-wildfire-fire-perimeters-current", "OGL-BC", "province",
+         "the last summer's burned land, for river clarity"),
         ("surficial_geology", "https://open.canada.ca/data/en/dataset/317ebf06-e053-b10f-6092-bfe0c1af8703", "OGL-Canada-2.0", "nrcan",
          "river clarity"),
         ("soilgrids", "https://docs.isric.org/globaldata/soilgrids/", "CC-BY-4.0", "isric", "river clarity"),
