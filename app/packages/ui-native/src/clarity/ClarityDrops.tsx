@@ -31,7 +31,7 @@ export function ClarityDrops({ palette, picked, onPick, label, id, clears = fals
       {CLARITY_ASKED.map((c) => {
         const on = picked === c.clarity, word = CLARITY.words[c.clarity - 1]!, faint = picked !== null && !on;
         return (
-          <Pressable key={c.clarity} testID={`${id}-${c.clarity}`} onPress={onPick ? () => onPick(c.clarity) : undefined} aria-disabled={!onPick} accessibilityRole="radio" accessibilityLabel={on && clears ? SPOT_PAGE_WORDS.visit.clarityClear(c.clarity) : word} aria-checked={on} {...hitProps({ w: 50, h: 72 })}
+          <Pressable key={c.clarity} testID={`${id}-${c.clarity}`} onPress={onPick ? () => onPick(c.clarity) : undefined} disabled={!onPick} aria-disabled={!onPick} accessibilityRole="radio" accessibilityLabel={on && clears ? SPOT_PAGE_WORDS.visit.clarityClear(c.clarity) : word} aria-checked={on} {...hitProps({ w: 50, h: 72 })}
                      style={under ? { flexDirection: "row", alignItems: "center", gap: SPACE.s3, minHeight: 52, paddingHorizontal: SPACE.s2, borderLeftWidth: 4, borderLeftColor: on ? palette.accent : "transparent" }
                        : { flex: 1, minWidth: 0, alignItems: "center", gap: SPACE.s1, paddingVertical: SPACE.s2, borderBottomWidth: 4, borderBottomColor: on ? palette.accent : "transparent" }}>
             <View style={{ opacity: faint ? 0.45 : 1 }}><AnswerDrop palette={palette} clarity={c.clarity} size={under ? 36 : 44} /></View>

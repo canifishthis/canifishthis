@@ -177,6 +177,7 @@ describe.each(THEMES)("<VisitPage> %s", (_n, palette) => {
     const { unmount } = render(page());
     const five = fills(screen.getByTestId("visit-drops"));
     expect([five, screen.getByTestId("visit-drops").textContent]).toEqual([[22, 22 - 19.5 * 0.25, 22 - 19.5 * 0.5, 22 - 19.5 * 0.67, 2.5], "Gin clearFairStainedDirtyBlown out"]);
+    expect(screen.getByTestId("visit-drops").querySelectorAll('[tabindex="0"]')).toHaveLength(0);   // only shown: no stop for the keyboard
     unmount();
     render(spotPage(spot([visit(1, { clarity: 4 }), visit(2, { clarity: null })]), palette));
     expect([fills(screen.getByTestId("visit-card-drops-v1")), screen.queryByTestId("visit-card-drops-v2")]).toEqual([[22 - 19.5 * 0.25], null]);

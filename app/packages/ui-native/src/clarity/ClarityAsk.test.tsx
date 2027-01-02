@@ -204,7 +204,7 @@ describe("ClarityAsk (T2171)", () => {
     expect([title(), !!r.queryByTestId("clarity-menu")]).toEqual([W.title, true]);
     await act(async () => { vi.advanceTimersByTime(200); });
     expect([title(), r.queryByTestId("clarity-menu"), r.checked(3)]).toEqual([W.queued, null, "true"]);
-    await act(async () => { end(weak); });
+    await act(async () => { end({ ...weak, offline: false }); });   // the server is busy: it still waits
     expect(title()).toBe(W.queued);
     await act(async () => { r.sender.leave(r.sent[0]!.id); });
     expect([title(), r.sent.length]).toEqual([W.sent, 1]);
@@ -239,9 +239,9 @@ describe("ClarityAsk (T2171)", () => {
 describe("ClarityTell (T2171): a saved visit's clarity", () => {
   const spot = { item: "gnis:25671", lat: 49.795512, lon: -123.203449 }, DAY = 86_400_000;
   let visits = 0;
-  const tell = async (o: { kind?: string; clarity?: number | null; ago?: number; item?: string | null; at?: number; visit?: string } = {}) => {
-    const sent: ClarityAnswer[] = [];
-    const r = render(<ClaritySendContext.Provider value={{ sender: box({ kind: "sent" }, sent), release: "r-1", app: null, photo: async () => null }}>
+  const tell = async (o: { kind?: string; clarity?: number | null; ago?: number; item?: string | null; at?: number; visit?: string; sender?: ReturnType<typeof box> } = {}) => {
+    const sent: ClarityAnswer[] = [], sender = o.sender ?? box({ kind: "sent" }, sent);
+    const r = render(<ClaritySendContext.Provider value={{ sender, release: "r-1", app: null, photo: async () => null }}>
       <ClarityTell visit={o.visit ?? `v${++visits}`} palette={paletteFor("light")} source={{ water: async () => ({ kind: o.kind ?? "stream", name: "", sections: [] }) } as never} theme="light" tiles={{} as never} clarity={o.clarity === undefined ? 2 : o.clarity} visitedAt={o.at ?? now() - (o.ago ?? 1) * DAY} spot={{ ...spot, item: (o.item === undefined ? spot.item : o.item) as never }} /></ClaritySendContext.Provider>);
     await act(async () => {});
     return { ...r, sent };
@@ -273,6 +273,29 @@ describe("ClarityTell (T2171): a saved visit's clarity", () => {
     for (const [o, again] of [[{}, false], [{ clarity: 1 }, true], [{ at: at - DAY }, true]] as const) {
       cleanup();
       expect([o, (await tell({ visit: "turned", at, ...o })).queryByTestId("clarity-tell") !== null]).toEqual([o, again]);
+    }
+  });
+  it("is offered again after the clarity goes back to one sent before: the last answer sent counts (T2210)", async () => {
+    const at = now() - DAY, offered: boolean[] = [];
+    for (const clarity of [2, 3, 2, 2]) {
+      const r = await tell({ visit: "to and fro", at, clarity }), go = r.queryByTestId("clarity-tell") !== null;
+      offered.push(go);
+      if (go) for (const id of ["clarity-tell", "clarity-send"]) await act(async () => { fireEvent.click(r.getByTestId(id)); });
+      cleanup();
+    }
+    expect(offered).toEqual([true, true, true, false]);
+  });
+  it("opened again while its answer waits, a visit says so until it has gone, or was refused (T2210)", async () => {
+    for (const [no, words] of [[undefined, W.sent], ["bad", W.refused]] as const) {
+      const sent: ClarityAnswer[] = [], sender = box({ kind: "queued", offline: true, kept: true }, sent), o = { visit: `waits ${words}`, at: now() - DAY, sender };
+      const r = await tell(o);
+      for (const id of ["clarity-tell", "clarity-send"]) await act(async () => { fireEvent.click(r.getByTestId(id)); });
+      cleanup();
+      const again = await tell(o), said = () => again.getByTestId("clarity-thanks").textContent;
+      expect([said(), again.queryByTestId("clarity-tell")]).toEqual([W.queued, null]);
+      await act(async () => { sender.leave(sent[0]!.id, no); });
+      expect([said(), again.queryByTestId("clarity-tell") !== null]).toEqual([words, no !== undefined]);
+      cleanup();
     }
   });
   it("sends no place once it is taken off", async () => {

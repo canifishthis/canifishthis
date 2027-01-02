@@ -21,11 +21,11 @@ Source: the screens audit of 1.1.0, cards hunt3-screens-clarity-question and hun
 - "Sending…" stands for three seconds at most; then the thanks, and the outbox goes on. The thanks follows its answer: "Sent when you are online" becomes "Thank you." once it has gone,
   or "Could not be sent." if the worker refuses it for good (`ui/src/claritySend.ts`).
 - The depth's page has a wide "Done". A number out of its limits keeps the page open, also after the menu's ×.
-- "Tell us" comes back when the visit's clarity or its day is another than the one sent.
+- "Tell us" comes back when the visit's clarity or its day is another than in its last answer. A visit opened again while its answer waits says so.
 
 ## Limits
 - A second answer for a visit does not take the first away: an answer holds nothing that ties it to a visit.
-- The thanks follows its answer only while its page is open.
+- What was sent of a visit is known only until the app restarts (T2171).
 
 ## Test
 `ui-native/src/clarity/ClarityAsk.test.tsx`, `data/src/report/outbox.test.ts`, `ui-native/src/spot/SpotPages.render.test.tsx`.

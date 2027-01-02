@@ -30,12 +30,30 @@ const THANKS_MS = 3_000;
 export const clarityTold = (s: ReportSendState): string | null =>
   s.kind === "sent" ? W.sent : s.kind === "refused" ? W.refused : s.kind !== "queued" ? null : !s.kept ? W.memory : s.offline ? W.queued : W.sent;
 
-export function useClaritySend(sender: ClaritySender, place: ClarityPlace, now: () => Date = () => new Date(clockNow())): ClaritySend {
-  const [state, setState] = useState<ReportSendState>({ kind: "idle" });
+/** how an answer sent earlier stands now */
+function standing(sender: ClaritySender, id: string): ReportSendState {
+  const h = sender.held(id), no = sender.refused().find((x) => x.report.id === id);
+  return h ? { kind: "queued", offline: true, kept: h.kept } : no ? { kind: "refused", error: no.error } : { kind: "sent" };
+}
+
+/** `from`: the id of an answer sent before this page opened, to go on speaking of */
+export function useClaritySend(sender: ClaritySender, place: ClarityPlace, from: string | null = null, now: () => Date = () => new Date(clockNow())): ClaritySend {
+  const [state, setState] = useState<ReportSendState>(() => (from === null ? { kind: "idle" } : standing(sender, from)));
   /** the answer the page speaks of: an older one still goes, unseen */
   const current = useRef<string | null>(null), busy = useRef(false), off = useRef(() => {});
   const drop = useCallback(() => { current.current = null; busy.current = false; off.current(); off.current = () => {}; }, []);
-  useEffect(() => drop, [drop]);
+  /** it waits on the device: say when it has left */
+  const follow = useCallback((id: string) => {
+    const look = () => {
+      if (sender.held(id)) return;
+      off.current();
+      setState(standing(sender, id));
+    };
+    off.current = sender.subscribe(look);
+    look();
+  }, [sender]);
+  const [first] = useState(from);
+  useEffect(() => { if (first !== null) { current.current = first; follow(first); } return drop; }, [first, follow, drop]);
   const { water, section, release, app } = place;
   const send = useCallback(({ mark, ...said }: ClaritySaid) => {
     if (busy.current) return;
@@ -44,23 +62,12 @@ export function useClaritySend(sender: ClaritySender, place: ClarityPlace, now: 
     current.current = id; busy.current = true;
     const show = (s: ReportSendState, done = true) => { if (current.current === id) { busy.current = !done; setState(s); } };
     show({ kind: "sending" }, false);
-    const slow = setTimeout(() => { const h = sender.held(id); if (h) show({ kind: "queued", offline: true, kept: h.kept }); }, THANKS_MS);
-    /** it waits on the device: say when it has left */
-    const follow = () => {
-      if (current.current !== id) return;
-      const look = () => {
-        if (sender.held(id)) return;
-        off.current();
-        const no = sender.refused().find((x) => x.report.id === id);
-        show(no ? { kind: "refused", error: no.error } : { kind: "sent" });
-      };
-      off.current = sender.subscribe(look);
-      look();
-    };
+    let waits = false;   // the reader was told that it waits: only its leaving changes that, not a server that says later
+    const slow = setTimeout(() => { const h = sender.held(id); if (h) { waits = true; show({ kind: "queued", offline: true, kept: h.kept }); } }, THANKS_MS);
     sender.send(clarityAnswer({ id, created: now().toISOString(), ...said, at: mark && clarityPlace(mark.lat, mark.lon), water, section: mark ? mark.section : section, release, app })).then(
-      (r) => { show(r); if (r.kind === "queued") follow(); },
+      (r) => { show(r.kind === "queued" && waits ? { ...r, offline: true } : r); if (r.kind === "queued" && current.current === id) follow(id); },
       (e: unknown) => { reportFailure(e); show({ kind: "refused", error: e instanceof Error ? e.message : String(e) }); },
     ).finally(() => clearTimeout(slow));
-  }, [sender, now, water, section, release, app, drop]);
+  }, [sender, now, water, section, release, app, drop, follow]);
   return { state, send, reset: useCallback(() => { drop(); setState({ kind: "idle" }); }, [drop]) };
 }
