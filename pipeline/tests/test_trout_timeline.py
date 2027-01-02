@@ -395,6 +395,21 @@ def test_the_card_line_is_the_kept_fishs_end(monkeypatch):
     assert T.place_dates(over, kitimat)["card"] == "Until Oct 31, then release"
 
 
+def test_a_released_fishs_bare_until_never_stands_over_a_kept_fish(monkeypatch):
+    """T2209 (owner 2027-01-02, hunt4-small-words): the Kitimat in June. Its released wild fish may be kept from Jul 1, its 5
+    hatchery rainbow are kept all year: "Keep 5 trout and char today / Until Jun 30" read as the end of keeping.
+    MUTATION: the flag off."""
+    bare, more = "until Jun 30", "rule changes Jul 1"
+    boxes = [T.BoxRows("keep", ("RB/hatchery",), ((0, 0, "own"),)), T.BoxRows("release", ("RB/wild", "CT", "DV"))]
+    kitimat = {"RB/hatchery": more, "RB/wild": bare, "CT": bare, "DV": bare}
+    got = T.place_dates(boxes, kitimat)
+    assert (got["card"], got["box"]) == (None, {"0": more, "1": bare})
+    # no kept fish: the line stays under "Keep no trout and char today"
+    assert T.place_dates(boxes[1:], kitimat, "release")["top"] == bare
+    monkeypatch.setattr(T, "A_BARE_UNTIL_IS_NEVER_A_KEPT_FISHS", False)
+    assert T.place_dates(boxes, kitimat)["card"] == "Until Jun 30"
+
+
 def test_a_box_says_its_common_date_and_a_row_without_one_keeps_the_level_off():
     """A box whose rows mostly share a date says it once, the others their own; a row with no change keeps every level
     above it silent (a level's date would read as its change)."""

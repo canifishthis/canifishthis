@@ -612,6 +612,11 @@ def load_fwa(b: _Build) -> None:
     print("loading stream fids ...")
     fids = load_stream_fids(fwa.tree, bbox=bbox)
     print(f"  {len(fids)} fids")
+    # T2208: a lake that is gone, with a creek still drawn through it: the creek's again, before any pass reads the lake's key
+    from pipeline.atlas.splits import sea_shapes as _sea
+    from pipeline.atlas.waters import not_water as _nw
+    creeks = _nw.to_creek(fids, lake_kind, _sea.load(CURATED.waters.not_water, _nw.FORMAT, "not water"), strict=bbox is None)
+    print(f"  not water: {sum(creeks.values())} line(s) through {len(creeks)} lake(s) that are gone given to their creek: {', '.join(sorted(creeks)) or '-'}")
     from pipeline.atlas.graph.lake_lines import give_to_their_lake
     given = give_to_their_lake(fids, lake_kind, lambda wbks: get_waterbody_polys(fwa, wbks, bbox))
     print(f"  (T1848) {sum(given.values())} line(s) drawn through {len(given)} lake(s) carried another key: "
@@ -790,7 +795,8 @@ def add_waters(b: _Build) -> None:
     from pipeline.atlas.splits import sea_shapes as _sea
     from pipeline.atlas.waters import not_water as _nw
     _none = _sea.load(CURATED.waters.not_water, _nw.FORMAT, "not water")
-    _all_wbks = _nw.leave_out(_all_wbks, graph, _none, strict=bbox is None)
+    _all_wbks = _nw.leave_out(_all_wbks, graph, _none, strict=bbox is None,
+                              named=[w for e in _nv_all for w in (e.get("target") or {}).get("wbks") or ()])
     print(f"  not water: {len(_none)} polygon(s) of the Freshwater Atlas left out: {', '.join(sorted(_none)) or '-'}")
     # Load every waterbody polygon ONCE. It is needed three times over: to mint the missing
     # nodes, to give the membership passes something to test, and as the shape the tiles draw.
@@ -855,12 +861,15 @@ def prune_graph(b: _Build) -> None:
     _moved_tribs: list = []
     _nests: list = []
     _closed: dict = {}
-    from pipeline.atlas.graph.prune import prune_mainstem_loops
+    from pipeline.atlas.graph.prune import join_canal_ends, prune_mainstem_loops
+    from pipeline.atlas.reach.canal_passes import load_ends, load_own_mouth
+    canals = getattr(b, "canal_passes_path", None)     # None: the curated list (a toy graph brings its own)
     print("pruning pure braid loops off mainstems ...")
     from pipeline.atlas.graph.blk_chains import fwa_mainstem_blks
     graph, n_pruned, pruned_fids = prune_mainstem_loops(
         graph, geoms, reconnect_tributaries=args.simplify_braids,
-        moved=_moved_tribs, kept_out=_nests, fwa_main=fwa_mainstem_blks(fids), closed=_closed)
+        moved=_moved_tribs, kept_out=_nests, fwa_main=fwa_mainstem_blks(fids), closed=_closed,
+        own_mouth=load_own_mouth(canals))
     print(f"  {n_pruned} loop piece(s) removed -> {len(graph.nodes)} nodes")
     if _closed:
         # FIX "complete" (owner 2026-10-28): no surviving line may end where the water goes on.
@@ -927,6 +936,11 @@ def prune_graph(b: _Build) -> None:
         # THE RECORD SAYS SO (T1242 review): an atlas built with every loop kept never passes for one without them
         # (`graph.pkl.meta.json` `build.small_loops`; `inputs.behind` reads it)
         print("!! --keep-small-loops: every braid loop kept (the map before T1242; for comparisons only)")
+    ends = load_ends(canals)                         # LAST: no nest is made of a canal that is joined here
+    joined = join_canal_ends(graph, geoms, ends, whole=b.bbox is None)
+    print(f"  listed canals joined to the water they end on: {len(joined)} of {len(ends)}")
+    if b.bbox is None and len(joined) != len(ends):  # (T1253) a small build has only the lines inside its box
+        raise SystemExit(f"canal_passes.json: {len(ends)} canal(s) name the line they end on, {len(joined)} joined")
     b.build_facts = {**getattr(b, "build_facts", {}), "small_loops": small_loops_fact(args)}
     b.graph = graph
     b.pruned_fids = pruned_fids

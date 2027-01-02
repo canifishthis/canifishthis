@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import typing
 from collections import defaultdict
+from pipeline.deliver.bundle.read.licensing import closure_key
 from pipeline.deliver.bundle import spans as SP
 from pipeline.deliver.bundle.rules import LIFT_KEYS
 from pipeline.regs.parsing import catalogue as C
@@ -249,7 +250,7 @@ def corpus_references(doc: dict) -> list[str]:
             if ref and f"{ref['entry_id']}#{ref['id']}" not in L:
                 out.append(f"licensing {x['id']} {key} -> {ref}")
         for s in f.get("suspended_while") or []:
-            if f"{eid}::{s['rule_id']}" not in R:
+            if "::".join(closure_key(eid, s)) not in R:
                 out.append(f"licensing {x['id']} suspended_while -> {s['rule_id']}")
         for p in f.get("satisfied_by") or []:
             out += [f"licensing {x['id']} hold -> {doc_}" for doc_ in p.get("hold") or []

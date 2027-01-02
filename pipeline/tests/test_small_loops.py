@@ -272,11 +272,47 @@ def test_the_loop_pass_runs_after_the_leaf_prune(tmp_path, tail_mode):
     ex.write_text(_json.dumps(_doc([])))
     args = SimpleNamespace(simplify_braids=True, no_leaf_prune=False, drop_small_loops=100.0)
     b = SimpleNamespace(args=args, graph=g, geoms=geoms, fids=[], tick=lambda *_: None, out=tmp_path,
-                        loop_keep_paths=(ex, {}), bbox=None)
+                        loop_keep_paths=(ex, {}), bbox=None, canal_passes_path=_canals(tmp_path))
     prune_graph(b)
     assert "H1:0" in b.graph.nodes, "the creek's headwater survives: the loop pass ran after the leaf prune"
     assert "H2:0" not in b.graph.nodes
     assert b.graph.nodes["L:0"].wsc == TRIB, "and the creek took the tail"
+
+
+def _canals(tmp_path, canals=(), own_mouth=()):
+    import json as _json
+    def line(blk, **kw):
+        return {"id": blk, "blk": blk, "river": "", "why": "", "source": "", "added_by": "", "added": "", **kw}
+    p = tmp_path / "canal_passes.json"
+    p.write_text(_json.dumps({"_about": "", "canals": [line(b, into=i) for b, i in canals], "_about_side_channels": "",
+                              "side_channels": [], "_about_own_mouth": "", "own_mouth": [line(b) for b in own_mouth]}))
+    return p
+
+
+def test_the_atlas_build_applies_the_canal_list(tmp_path, monkeypatch):
+    """T2209 (RULINGS T31): `prune_graph` hands the prune the creeks that keep their own mouth, joins the listed canals last,
+    and a build of the province stops on a canal that joined nothing. MUTATION: either call dropped from `prune_graph`."""
+    from types import SimpleNamespace
+    from pipeline.atlas.build import prune_graph
+    from pipeline.atlas.graph import prune as P
+    real, seen = P.prune_mainstem_loops, []
+    monkeypatch.setattr(P, "prune_mainstem_loops", lambda *a, **kw: seen.append(kw["own_mouth"]) or real(*a, **kw))
+
+    def build(into, bbox=None):
+        g, geoms = _river()
+        g.nodes["Z:0"] = replace(_n("Z:0", "355000001", 0, 300, name="Drain"), stream_magnitude=5)
+        g.nodes["Y:0"] = replace(_n("Y:0", "355000002", 0, 900, wsc="100-0009", name="Side Creek"), stream_magnitude=5)
+        _reindex(g)
+        geoms.update({"Z:0": LineString([(90200, 0), (90200, 300)]), "Y:0": LineString([(90000, 0), (90900, 0)])})
+        args = SimpleNamespace(simplify_braids=True, no_leaf_prune=True, drop_small_loops=None)
+        b = SimpleNamespace(args=args, graph=g, geoms=geoms, fids=[], tick=lambda *_: None, out=tmp_path, bbox=bbox,
+                            canal_passes_path=_canals(tmp_path, [("355000001", into)], ["355000003"]))
+        prune_graph(b)
+        return [(e.to_node, e.at_measure) for e in b.graph.edges if e.from_node == "Z:0"]
+    assert build("355000002") == [("Y:0", 200.0)] and seen == [frozenset({"355000003"})]
+    with pytest.raises(SystemExit, match="1 canal"):
+        build("355000009")
+    assert build("355000009", bbox=(0, 0, 1, 1)) == []
 
 
 # ---- what keeps a loop: only names and structure, read in the map build (owner 2026-11-27) ------------------------

@@ -54,7 +54,6 @@
    "somass_river__somass_park_north",
    "somass_river__tidal_boundary_at_papermill_dam",
    "squamish_river__powerline_crossing_at_9_mile",
-   "st_leon_creek__st_leon_falls",
    "sustut_river__bcr_bridge_at_bear_river_mouth",
    "tahltan_river__boundary_signs_400_m_upstream_of_tahltan_river_bridge",
    "toquart_river__toquart_mainline",
@@ -6320,21 +6319,21 @@
    "splits": [
     {
      "id": "st_leon_creek__st_leon_falls",
-     "label": "St. Leon Falls",
+     "label": "falls about 1 km above the Hwy 23 bridge",
      "kind": "point",
      "anchor": {
       "type": "point",
       "coord": [
-       -117.8794,
-       50.44158
+       -117.87321,
+       50.44063
       ],
       "is_lonlat": true
      },
      "note": "",
-     "_note": "[auto-proposal L] barrier ~1 km above Hwy 23 bridge over St. Leon Creek on St. Leon Creek. No FWA coord (public road/rail bridge — map/OSM-confirmable). Verify: Locate the Hwy 23 bridge over St. Leon Creek and the barrier ~1 km upstream; map.. Reg = 'downstream of barrier ~1 km above the Hwy 23 bridge' (Arrow Lakes). Highway bridge + upstream barrier; map/OSM-confirmable (FSR hits are far up the creek). [curated 2026-08-09 verify-batch] [barrier = St. Leon Falls, OSM node 10708487445 waterway=waterfall; user pin]",
+     "_note": "Upper falls of St. Leon Creek: B.C. fish obstacle record 23542 (1974 survey), 1,051 m up the creek from the Hwy 23 bridge, which fits the book's 'barrier approximately 1 km upstream of the Hwy 23 bridge' (p.39). Moved here from St. Leon Falls (-117.8794, 50.44158; OSM node 10708487445), 531 m above the bridge: owner 2027-01-02 (findings page, hunt4-st-leon), 'The upper falls, in 1.1.0', until the Province says which falls it is. The id keeps its old name. T2209",
      "_coord": [
-      -117.8794,
-      50.44158
+      -117.87321,
+      50.44063
      ]
     }
    ]

@@ -66,6 +66,19 @@ def test_the_entry_s_own_water_is_no_place_but_another_water_is():
     assert N([{"op": "whole", "item_id": "wbk:-20"}], ()) == "Kootenay Lake, Main Body"
 
 
+def test_the_entry_s_own_water_beside_another_names_no_place(monkeypatch):
+    """T2209: the Okanagan River's row holds on the river and on two oxbows; naming the oxbows alone said the ban was theirs
+    only. MUTATION: the flag off -> the other water is named alone."""
+    from pipeline.deliver.bundle import place_names as PN
+    both = [{"op": "whole"}, {"op": "whole", "item_id": "wbk:-20"}]
+    assert N(both, ("gnis:1",)) is None
+    # Seton River: the row holds the Seton Canal whole and the river "downstream of Seton Lake": that place is the row's own, and said
+    assert N([{"op": "whole", "item_id": "wbk:-20"}, {"op": "downstream_of", "splits": ["m_d100"]}], ("gnis:1", "wbk:-20")) == (
+        "downstream of 100 m downstream of the Morrison Creek confluence")
+    monkeypatch.setattr(PN, "A_ROWS_OWN_WATER_IS_NOT_LEFT_OUT", False)
+    assert N(both, ("gnis:1",)) == "Kootenay Lake, Main Body"
+
+
 def test_areas_are_named_and_regions_are_not():
     assert N([{"op": "within", "area_id": "area:park:tweedsmuir"}], ()) == "within Tweedsmuir Park"
     assert N([{"op": "within", "area_id": "area:region:4"}], ()) is None

@@ -77,7 +77,7 @@ ATLAS_INPUTS: dict[str, str] = {
     # T678 (recorded from the promotion of the first coast-cut atlas, full_t678b, 2026-11-12, by `--backfill`)
     "curated:waters.tidal_split_authority": "cut_shores (`splits.coast.load_authority`: which splits are DFO-written)",
     "curated:waters.sea_shapes": "build_registry (`splits.sea_shapes`: the sea drawn as lakes, into the tidal record)",
-    "curated:waters.not_water": "add_waters (`waters.not_water`: polygons that are no water, left out)",
+    "curated:waters.not_water": "load_fwa + add_waters (`waters.not_water`: polygons that are no water, left out; a creek through one runs on)",
     "curated:waters.shore_held": "cut_shores (`splits.coast_held.load`: the owner's rulings on single lines)",
     # T1199 review: the owner's calls on edge water the closure cutter leaves open (cutter + area-cut gate G6)
     "curated:waters.area_edge_calls": "cut_closure_areas + mark_membership (`splits.area_edge_calls.load`)",
@@ -86,6 +86,8 @@ ATLAS_INPUTS: dict[str, str] = {
     "curated:regulations.book_name_links": "build_registry (`registry.build.pinned_by_override`)",
     # T1242 (ruling E31): the braid loops the map build keeps by name; every other creek-less loop is removed
     "curated:waters.loop_exemptions": "prune_graph (`graph.prune.loop_keeps`, the creek-less braid loop pass)",
+    # T2209 (ruling T31): where a listed canal ends, and the creeks that keep only their own mouth
+    "curated:waters.canal_passes": "prune_graph (`reach.canal_passes.load_ends`, `load_own_mouth`)",
 }
 
 def _cut_area_layers(node) -> list[str]:
@@ -123,7 +125,8 @@ ATLAS_INPUTS.update({k: v for k, v in area_source_keys().items() if k not in ATL
 
 #: (T1229) inputs listed after atlases were recorded: an atlas recorded before one says so (`behind`), never "changed"
 LISTED_AFTER: dict[str, str] = {"curated:regulations.book_name_links": "T1229, 2026-11-27",
-                                "curated:waters.loop_exemptions": "T1242, 2026-11-27"}
+                                "curated:waters.loop_exemptions": "T1242, 2026-11-27",
+                                "curated:waters.canal_passes": "T2209, 2027-01-02"}
 
 #: curated keys named in the atlas build's modules that are NOT recorded, and why
 NOT_ATLAS_INPUTS: dict[str, str] = {

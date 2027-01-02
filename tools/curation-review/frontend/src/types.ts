@@ -204,7 +204,7 @@ export interface Rule {
 export interface Ref { entry_id: string; id: string }
 export interface Quote { verbatim: string }
 export interface StampPeriod { when: When; verbatim: string }
-export interface Suspension { rule_id: string; verbatim: string }
+export interface Suspension { rule_id: string; entry_id?: string; verbatim: string }
 export interface Accompaniment { who: Who; holding?: string }
 /** One way to satisfy a requirement: exactly one of hold / accompanied_by / as. */
 export interface Path {

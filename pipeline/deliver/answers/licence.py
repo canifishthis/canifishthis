@@ -31,6 +31,7 @@ from typing import Callable, Dict, Iterable, List, Optional, Sequence, Tuple  # 
 from pipeline.deliver.answers.common import Interner, connect, dumps
 from pipeline.deliver.calendar import month_day, segments, when_vector
 from pipeline.deliver.bundle import read
+from pipeline.deliver.bundle.read.licensing import closure_key
 
 #: The profile dimensions, in the page's picker order. Index = mixed-radix over this order.
 PROFILE_DIMS: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
@@ -386,11 +387,11 @@ def change_days(db: sqlite3.Connection) -> List[int]:
             whens.append(r.get("when"))
             if r.get("steelhead_stamp_during"):
                 whens.append(r["steelhead_stamp_during"].get("when"))
-    # a designation's `suspended_while` names a rule of its own entry
+    # a designation's `suspended_while` names a rule of its own entry, or of the one it names (`closure_key`)
     for e, rec in db.execute("SELECT entry_id, record FROM designation"):
         for s in json.loads(rec).get("suspended_while") or []:
             for (w,) in db.execute("SELECT when_ FROM rule WHERE entry_id = ? AND rule_id = ?",
-                                   (e, s["rule_id"])):
+                                   closure_key(e, s)):
                 whens.append(json.loads(w) if w else None)
     runs, _ = segments([when_vector(w) for w in whens])
     return [d for d, _ in runs]

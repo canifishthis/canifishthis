@@ -547,6 +547,10 @@ def _common(got: Sequence[Optional[str]]) -> Optional[str]:
 #: kept fish share; where they end on several days (the Kitimat's 5 hatchery rainbow go on after Oct 31) no line stands
 #: there and the boxes and rows say each. False = the date of most rows, kept or not (the mutation pin).
 THE_CARD_LINE_IS_THE_KEPT_FISHS = True
+#: T2209 (owner 2027-01-02, hunt4-small-words "yes"): a bare "Until Jun 30" is a RELEASED fish's line (from the next day it
+#: may be kept); over "Keep 5 trout and char today" it reads as the end of keeping (the Kitimat in June, whose 5 hatchery
+#: rainbow are kept all year). It never stands there over a kept fish with another line. False = the mutation pin.
+A_BARE_UNTIL_IS_NEVER_A_KEPT_FISHS = True
 
 
 def _ends(text: Optional[str]) -> Optional[int]:
@@ -581,6 +585,9 @@ def place_dates(boxes: Sequence[BoxRows], dates: Mapping[str, Optional[str]], fo
         above = _common(kept)
         if _misdates(above, kept):
             above = None
+    if A_BARE_UNTIL_IS_NEVER_A_KEPT_FISHS and above is not None and W.parse_date_line(above).form == "opens" \
+            and any(x != above for x in kept):
+        above = None
     if above is not None and W.is_reopening(above):
         if len(set(every)) == 1:
             raise TimelineError("answers: trout timeline: a reopening date on an open table's card line")
