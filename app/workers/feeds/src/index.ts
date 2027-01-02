@@ -304,6 +304,10 @@ const HOURLY = (st: string) => `https://dd.weather.gc.ca/today/hydrometric/csv/B
 export const temperatureHeld = (t: { read: number; kept: number; known: number }): Held[] => t.read || !t.known ? []
   : [{ where: "water temperature", why: `Water Office sent none this run; ${t.kept} gauge(s) keep their last one, for up to ${READING_MAX_AGE_HOURS} h after it was measured` }];
 
+/** (T2201) Water Survey's marks for ice could not be read, though the same service sent temperatures: one line on /status, and the run is degraded */
+export const iceToldHeld = (t: { marked: number; unread: boolean }): Held[] => !t.unread ? []
+  : [{ where: "ice marks", why: `Water Office's table of flows could not be read this run; ${t.marked} gauge(s) keep Water Survey's last mark for ice, for up to a day` }];
+
 /** share of asked stations that may fail before the gauge feed counts as degraded */
 export const GAUGE_DEGRADED_SHARE = 0.1;
 
@@ -430,7 +434,7 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
       // share of the asked stations the feed is degraded (T513: 162 frozen CSVs counted as successes and nothing said so)
       if (s.oldReadings > GAUGE_DEGRADED_SHARE * s.asked)
         held.push({ where: "readings", why: `${s.oldReadings} of ${s.asked} stations' last reading is older than ${READING_MAX_AGE_HOURS} h: not ranked` });
-      held.push(...temperatureHeld(s.temperatures));
+      held.push(...temperatureHeld(s.temperatures), ...iceToldHeld(s.iceTold));
       // (T1836) an impossible number is out of the feed; the owner hears of it once for each gauge and day
       for (const { station, numbers } of s.refused ?? []) events.push(...refusedNumberEvents(station, numbers, at));
       if (s.forecastFailed?.length) held.push({ where: "forecast", why: `${s.forecastFailed.join(", ")} summary unavailable; last good runs carried` });

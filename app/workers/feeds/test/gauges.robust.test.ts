@@ -609,6 +609,8 @@ describe("forecast reuse: only a new issuance recomputes forecasts", () => {
       expect([said[st]!.entry.ice, said[st]!.entry.percentile, obs.ice.includes(st)], m).toEqual([true, null, true]);
     }
     expect((await run("down", 15)).said[st]!.ice).toBe(true);
+    const free = (await run("open", 20)).said[st]!.entry;                 // Water Survey takes it back
+    expect([free.ice, free.percentile]).toEqual([undefined, first.said[st]!.entry.percentile]);
     expect(asked).toContain("down");
   });
 

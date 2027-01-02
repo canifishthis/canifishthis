@@ -108,7 +108,7 @@ describe("(T2085) a gauge that sends no water temperature", () => {
 });
 
 describe("(T2201) Water Survey's own word for ice", () => {
-  const said = (over: Record<string, unknown>, day = NOW, told = true) => iceGate(entry({ discharge: 0.4, level: 0.3, ...over }) as Record<string, unknown>, null, day, [], undefined, told) as Record<string, unknown>;
+  const said = (over: Record<string, unknown>, day = NOW, told = true, before: object | null = null) => iceGate(entry({ discharge: 0.4, level: 0.3, ...over }) as Record<string, unknown>, before as never, day, [], undefined, told ? "ice" : undefined) as Record<string, unknown>;
   // MUTATION: ask the rank of a told gauge too -> a river in ice whose lifted flow looks normal is "Normal"
   it("marks a gauge whatever its rank, with cold water or none measured", () => {
     expect([said({}).ice, said({ temperatureC: 0.9 }).ice, said({ temperatureC: undefined }).ice, said({}, NOW, false).ice]).toEqual([true, true, true, undefined]);
@@ -116,6 +116,19 @@ describe("(T2201) Water Survey's own word for ice", () => {
   });
   it("marks none whose water is measured warmer than 1 °C, and none from May: a mark left on must not hide a flood", () => {
     expect([said({ temperatureC: 1.1 }).ice, said({}, Date.parse("2027-05-01T00:00:00Z")).ice, said({}, Date.parse("2027-04-30T12:00:00Z")).ice]).toEqual([undefined, undefined, true]);
+  });
+
+  // MUTATION: one limit to enter and to leave -> water (08FC003) at 0.96 to 1.01 °C is in ice and out again eight times in five days
+  it("does not flicker where the water stands near 1 °C", () => {
+    let before: object | null = null;
+    const ice = [1.01, 0.99, 1.01, 0.99, 2, 2.1, 1.01].map((temperatureC) => { before = said({ temperatureC }, NOW, true, before); return !!(before as { ice?: true }).ice; });
+    expect(ice).toEqual([false, true, true, true, true, false, false]);
+  });
+  // MUTATION: a mark that only Water Survey made stays when it takes it back -> a breakup flood in cold April water has no rank
+  it("judges a gauge anew when Water Survey takes its mark back: cold and high is still ice, the rest is free", () => {
+    const over = (o: Record<string, unknown>) => (iceGate(entry(o) as Record<string, unknown>, { ice: true }, NOW, [], undefined, "over") as { ice?: true }).ice ?? false;
+    expect([over({ discharge: 0.4, level: 0.3 }), over({ discharge: 0.95 }), over({ temperatureC: 0.9 })]).toEqual([false, true, false]);
+    expect(said({}, NOW, false, { ice: true }).ice).toBe(true); // it never spoke of it: the mark of the old rules stays
   });
 
   const HEAD = "\uFEFF ID,Date,Parameter/Paramètre,Value/Valeur,Qualifier/Qualificatif,Symbol/Symbole,Approval/Approbation,Grade/Classification,Qualifiers/Qualificatifs";
@@ -129,12 +142,15 @@ describe("(T2201) Water Survey's own word for ice", () => {
     expect([[...got.marks], [...got.answered]]).toEqual([[["A", "2026-12-23T16:00:00Z"]], ["A", "B", "C", "D"]]);
     expect(urls[0]).toMatch(/parameters\[\]=47&start_date=2026-12-23.11:00:00&end_date=2026-12-23.17:00:00$/);
   });
+  it("asks no more after two requests without an answer", async () => {
+    expect((await ask([], Array.from({ length: 400 }, (_, i) => `S${i}`))).urls.length).toBe(4);
+  });
   it("takes a table without the grade for no answer", async () => {
     expect((await ask(["ID,Date,Parameter,Value\nA,2026-12-23T16:00:00Z,47,1"])).got.answered.size).toBe(0);
   });
   it("keeps the last run's mark for a day where a request fails, and drops it where Water Survey no longer says it", async () => {
     const many = Array.from({ length: 81 }, (_, i) => `S${i}`), { got, urls } = await ask([[HEAD, row("S0", "16:00")].join("\n"), null, null], many);
-    expect([urls.length, got.answered.size]).toEqual([3, 80]);
+    expect([urls.length, got.answered.size, [...got.open]]).toEqual([3, 80, ["S0"]]);
     const at = (ms: number) => new Date(ms).toISOString(), last = { S0: at(NOW), S80: at(NOW - ICE_TOLD_KEPT_MS) };
     expect([...keepIceTold(got, last, NOW).keys()]).toEqual(["S80"]);
     expect([...keepIceTold(got, last, NOW + 1).keys()]).toEqual([]);

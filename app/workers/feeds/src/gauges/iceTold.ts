@@ -11,20 +11,25 @@ const ICE_GRADE = "10";
 const BATCH = 80;
 const TRIES = 2;
 const BACKOFF_MS = 5_000;
+/** after this many requests without an answer the rest is not asked: each can take a minute */
+const LOST_MAX = 2;
 /** how long a mark stands in while Water Office does not answer */
 export const ICE_TOLD_KEPT_MS = 24 * HOUR;
 
 export interface IceTold {
   /** station -> the time of its newest flow, where that one has the grade for ice */
   marks: Map<string, string>;
+  /** the stations whose newest flow has another grade, or none */
+  open: Set<string>;
   /** the stations of every request that was answered, with or without a flow */
   answered: Set<string>;
 }
 
 export async function fetchIceTold(get: (url: string) => Promise<string | null>, service: string, stations: string[], now: number, sleep: (ms: number) => Promise<void>): Promise<IceTold> {
   const fmt = (ms: number) => wallIso(ms).replace("T", " ");
-  const marks = new Map<string, string>(), answered = new Set<string>();
-  for (let i = 0; i < stations.length; i += BATCH) {
+  const marks = new Map<string, string>(), open = new Set<string>(), answered = new Set<string>();
+  let lost = 0;
+  for (let i = 0; i < stations.length && lost < LOST_MAX; i += BATCH) {
     const batch = stations.slice(i, i + BATCH);
     const q = urlencode([...batch.map((s) => ["stations[]", s] as [string, string]), ["parameters[]", FLOW_PARAM], ["start_date", fmt(now - READING_MAX_AGE_MS)], ["end_date", fmt(now)]]);
     let text: string | null = null;
@@ -32,7 +37,7 @@ export async function fetchIceTold(get: (url: string) => Promise<string | null>,
       if (k) await sleep(BACKOFF_MS);
       text = await get(`${service}?${q}`);
     }
-    if (!text) continue;
+    if (!text) { lost++; continue; }
     const rows = csvRows(text);
     if (!rows[0]?.[GRADE_COLUMN]?.startsWith("Grade")) continue; // not the table this reads: no answer, rather than "no ice anywhere"
     for (const s of batch) answered.add(s);
@@ -42,9 +47,9 @@ export async function fetchIceTold(get: (url: string) => Promise<string | null>,
       const st = row[0]!.trim(), at = row[1]!.trim(), had = newest.get(st);
       if (readingCurrent(at, now) && (!had || Date.parse(at) >= Date.parse(had[0]))) newest.set(st, [at, row[GRADE_COLUMN]?.trim() === ICE_GRADE]);
     }
-    for (const [st, [at, ice]] of newest) if (ice) marks.set(st, at);
+    for (const [st, [at, ice]] of newest) { if (ice) marks.set(st, at); else open.add(st); }
   }
-  return { marks, answered };
+  return { marks, open, answered };
 }
 
 /** This run's marks, and the last run's for a station in a request that got no answer: one failed request must not turn ice into high water, and ring an alert. */
