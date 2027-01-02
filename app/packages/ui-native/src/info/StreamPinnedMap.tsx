@@ -7,7 +7,7 @@
  */
 import { useContext, useMemo, useState } from "react";
 import { View } from "react-native";
-import { CHART_MAP_LOCK, factsKeyHeight, factsMapFrame, fitCameraIn, INFO_MAP_WORDS, infoMapLock, MAP_KEY } from "@app/core";
+import { CHART_MAP_LOCK, factsKeyHeight, factsMapFrame, factsMapOver, fitCameraIn, INFO_MAP_WORDS, infoMapLock, streamKeyMarks } from "@app/core";
 import { useWindowClass, type StreamMapModel } from "@app/ui";
 import { reachKeyColours } from "@app/map/colours";
 import type { MapProps, TileEndpoints } from "@app/map";
@@ -51,15 +51,14 @@ export function StreamPinnedMap({ model, tiles, theme, palette, basemap, width, 
   most?: number | null;
 }) {
   const { view, stem, box, key } = model;
-  // (T2214) the row that names closed land (T2211) has its room kept too: it comes and goes with the map, and the map's height never moves for it
   const scale = useCappedScale(), legend = view.words ? null : view.reach?.legend;
-  const keyHeight = useMemo(() => factsKeyHeight([...(legend ?? []).map((l) => ({ words: l.words, mark: 24 })), { words: MAP_KEY.land.closed, mark: 48 }], { width, edge: MAP_EDGE, scale }), [legend, width, scale]);
+  const mapMost = useMemo(() => factsMapOver(most, factsKeyHeight(streamKeyMarks((legend ?? []).map((l) => l.words)), { width, edge: MAP_EDGE, scale })), [most, legend, width, scale]);
   const frame = useMemo(() => {
     if (!box) return null;
     if (fill) return { height: paneHeight, camera: fitCameraIn(box, FRAME_MAX_ZOOM, width, paneHeight, barRoom(FRAME_PAD, low)), pad: FRAME_PAD, room: null };
-    const f = factsMapFrame(box, { width, edge: MAP_EDGE, maxZoom: FRAME_MAX_ZOOM, low, most: most && most - keyHeight });
+    const f = factsMapFrame(box, { width, edge: MAP_EDGE, maxZoom: FRAME_MAX_ZOOM, low, most: mapMost });
     return { height: f.height, camera: f.camera, pad: f.room.top, room: f.room };
-  }, [box, width, fill, low, most, keyHeight, paneHeight, name, view.reach]);
+  }, [box, width, fill, low, mapMost, paneHeight, name, view.reach]);
   // (T1536 A) each "Along the river" number is named on the map once zoomed in (`INFO_NAMES_FROM`)
   const info = useMemo(() => ({ key, box, stem, reach: view.reach, marks: view.marks, access: null,
                                 names: Object.fromEntries((view.along?.rows ?? []).map((r) => [r.n, r.words])) }), [key, box, stem, view]);

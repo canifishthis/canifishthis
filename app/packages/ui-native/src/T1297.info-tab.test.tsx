@@ -238,6 +238,29 @@ describe("(T1506, T1535) a charted lake's map keeps its place from the first fra
     expect(await screen.findByTestId("info-depth-map")).toBeTruthy();
     expect(screen.queryByTestId("info-depth-map-space")).toBeNull();
   });
+  it("(T2214) on a small phone that place and the map are lower, by the page's own height: what a keyboard leaves of the window moves nothing", async () => {
+    const page = vi.spyOn(document.documentElement, "clientHeight", "get");
+    const heights = async () => {
+      let give: (b: typeof BOX) => void = () => undefined;
+      mount({ ...source("lake", [12]), waterBox: () => new Promise<typeof BOX>((r) => { give = r; }) } as never);
+      const px = (e: HTMLElement) => Number(/height: (\d+)px/.exec(e.outerHTML)![1]);
+      const space = px(await screen.findByTestId("info-depth-map-space"));
+      give(BOX);
+      const map = px(await screen.findByTestId("info-depth-map"));
+      cleanup();
+      return [space, map];
+    };
+    try {
+      page.mockReturnValue(568);
+      const [space, map] = await heights();
+      expect([space! < DEPTH_MAP_HEIGHT, map! <= space!]).toEqual([true, true]);   // MUTATION: `most` dropped -> 250 and more
+      page.mockReturnValue(844);
+      const room = vi.spyOn(window, "innerHeight", "get").mockReturnValue(400);
+      const [tall, tallMap] = await heights();
+      room.mockRestore();
+      expect([tall, tallMap! >= DEPTH_MAP_HEIGHT]).toEqual([DEPTH_MAP_HEIGHT, true]);
+    } finally { page.mockRestore(); }
+  });
   it("a box read that ends with no box leaves no spinner standing", async () => {
     const none = { ...source("lake", [12]), waterBox: async () => null };
     mount(none as never);

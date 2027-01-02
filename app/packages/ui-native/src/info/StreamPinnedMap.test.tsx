@@ -78,7 +78,7 @@ describe("(T1332) the stream's map", () => {
     pinned(ENGLISHMAN, STEM, 227);
     const height = () => JSON.parse(screen.getByTestId("mini-map").textContent!).height;
     const before = height();
-    expect(before).toBe(179);   // 227 less a row of 48. MUTATION: leave the closed land's row out of the key's height -> 227, and 275 with the row
+    expect(before).toBe(181);   // 227 less a row of 46. MUTATION: leave the closed land's row out of the key's height -> 227, and 273 with the row
     fireEvent.click(screen.getByTestId("mini-map-closed"));
     expect(height()).toBe(before);
   });
