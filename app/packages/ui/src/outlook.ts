@@ -3,7 +3,7 @@
  * one quantity. Asks the source for two series it already serves, the 72 hours and the year, whose normal range by day places the forecast.
  */
 import { useMemo } from "react";
-import { bigChange, localDate, now as clockNow, OWN_MODEL, standing, type Band, type ClarityStep } from "@app/core";
+import { bigChange, FORECAST_ROW_DAYS, localDate, now as clockNow, OWN_MODEL, standing, type Band, type ClarityStep, type ForecastFromDay } from "@app/core";
 import { reading, type Forecast, type Horizon, type Parameter, Series, StationId, WaterSource } from "@app/data";
 import { useAsync, type Async } from "./async";
 import { useFeedVersion } from "./feedVersion";
@@ -80,12 +80,28 @@ export function yearsOf(s: Pick<Series, "at" | "values" | "priorYears"> | null):
 }
 
 const NO_RUNS: readonly Forecast[] = [];
+/** A run's seven days from tomorrow, each with the word the table gives it when that run is the one drawn. */
+export function runDays(n: Pick<Series, "at" | "values" | "band"> | null, run: Forecast | null, band: readonly (Band | null)[], nowMs: number = clockNow()): ForecastFromDay[] {
+  const rows = n && run?.series ? outlookOf({ at: n.at, values: n.values, band: n.band, forecast: run.series, bandOn: (day) => band[indexOfDay(day)] ?? null }).rows : [];
+  const noon = Date.parse(`${localDate(nowMs)}T12:00:00Z`);
+  return Array.from({ length: FORECAST_ROW_DAYS }, (_, i) => {
+    const day = new Date(noon + (i + 1) * 86_400_000).toISOString().slice(0, 10);
+    return { percentile: null, unsure: false, band: rows.find((r) => r.forecast && r.day === day)?.standing ?? null };
+  });
+}
 export function useGaugeOutlook(source: Pick<WaterSource, "gaugeSeries">, station: StationId | null, quantity: Parameter | undefined,
                                 clarityOn?: (day: string) => ClarityStep | null, enabled = true, dam: DamAbove | null = null, feed?: Partial<PanelFeed> | null): GaugeOutlook {
   const use = useModelInUse(feed?.index) ?? undefined;
   const near: Async<Series | null> = useSeries(source, station, "72h", quantity, use, enabled);
   const year: Async<Series | null> = useSeries(source, station, "year", quantity, undefined, enabled);
-  const runs = near.state === "ready" ? near.value?.forecasts ?? NO_RUNS : NO_RUNS, { from, missing } = useForecastAtGauge(source, feed, station, runs);
+  const runs = near.state === "ready" ? near.value?.forecasts ?? NO_RUNS : NO_RUNS;
+  // the year is always asked with no pick, so its run is the one a gauge draws before anybody picks
+  const first = year.state === "ready" ? year.value?.forecast?.model ?? null : null;
+  const daysOf = useMemo(() => {
+    const n = near.state === "ready" ? near.value : null, band = year.state === "ready" ? year.value?.yearBand ?? [] : [];
+    return (model: string) => runDays(n, runs.find((r) => r.model === model) ?? null, band);
+  }, [near, year, runs]);
+  const { from, missing } = useForecastAtGauge(source, feed, station, runs, first, daysOf);
   return useMemo(() => {
     const n = near.state === "ready" ? near.value : null, y = year.state === "ready" ? year.value : null;
     const band = y?.yearBand ?? [];

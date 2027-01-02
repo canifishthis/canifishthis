@@ -37,22 +37,25 @@ describe("the list", () => {
 });
 
 describe("(T2187) the forecasts of one gauge", () => {
-  const OFFERED = ["RIFFLE", "CLEVER", "COFFEE", "ELF"], own = { model: "RIFFLE", own: true as const };
-  const at = (runs: { model: string; own?: true }[], picked: string | null = null) => forecastsHere(OFFERED, runs, picked);
+  const OFFERED = ["RIFFLE", "CLEVER", "COFFEE", "ELF"], own = { model: "RIFFLE" };
+  const at = (runs: { model: string }[], picked: string | null = null) => forecastsHere(OFFERED, runs, picked, ["CLEVER", "COFFEE", "RIFFLE"].find((m) => runs.some((r) => r.model === m)) ?? null);
   it("one forecast: nothing to pick, whoever makes it", () => {
     expect([at([]), at([{ model: "CLEVER" }]), at([own])]).toEqual(Array(3).fill({ here: null, missing: null }));
   });
-  it("only those that run here, in the feed's order; with one of the Province's the blend is that one, under its name", () => {
-    expect(at([{ model: "COFFEE" }, { model: "CLEVER" }, own]).here).toEqual({ models: ["RIFFLE", "CLEVER", "COFFEE"], use: null, lone: null });
+  it("only those that run here, in the feed's order; the one a gauge draws with no pick is first, under its own name and never as the blend", () => {
+    expect(at([{ model: "COFFEE" }, { model: "CLEVER" }, own]).here).toEqual({ models: ["RIFFLE", "COFFEE"], use: null, first: "CLEVER" });
     const { here } = at([{ model: "CLEVER" }, own], "RIFFLE");
-    expect(here).toEqual({ models: ["RIFFLE"], use: "RIFFLE", lone: "CLEVER" });
-    expect(forecastFromVM(here!.models, here!.use, FRI, () => [], here!.lone).rows.map((r) => [r.name, r.model, r.on])).toEqual([["CLEVER", null, false], ["RIFFLE", "RIFFLE", true]]);
+    expect(here).toEqual({ models: ["RIFFLE"], use: "RIFFLE", first: "CLEVER" });
+    expect(forecastFromVM(here!.models, here!.use, FRI, () => [], here!.first).rows.map((r) => [r.name, r.model, r.on])).toEqual([["CLEVER", null, false], ["RIFFLE", "RIFFLE", true]]);
   });
   it("the one picked does not run here: another stands in, and the page can name what is missing", () => {
-    expect(at([{ model: "CLEVER" }, own], "COFFEE")).toEqual({ here: { models: ["RIFFLE"], use: null, lone: "CLEVER" }, missing: "COFFEE" });
+    expect(at([{ model: "CLEVER" }, own], "COFFEE")).toEqual({ here: { models: ["RIFFLE"], use: null, first: "CLEVER" }, missing: "COFFEE" });
     expect(at([{ model: "CLEVER" }], "RIFFLE")).toEqual({ here: null, missing: "RIFFLE" });
     expect(at([{ model: "CLEVER" }], "CLEVER").missing).toBeNull();
     expect(at([], "RIFFLE").missing).toBeNull();
+  });
+  it("a day the page has placed itself keeps that word", () => {
+    expect(forecastFromVM([], null, FRI, () => [{ percentile: null, unsure: false, band: "below" }], "CLEVER").rows[0]!.days[0]).toEqual({ band: "below", unsure: false });
   });
 });
 
