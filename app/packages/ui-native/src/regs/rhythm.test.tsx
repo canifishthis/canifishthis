@@ -58,18 +58,17 @@ describe("R1 — Gear and Methods close 16 px under their last line (the section
   });
 });
 
-describe("R1 — a licence document keeps the prototype's line boxes (vedder_1010, adult resident)", () => {
-  it("strut 16.22 px; name 21.3, when 17.72, price 16.22", () => {
+describe("T2205 — a licence document's row (vedder_1010, adult resident)", () => {
+  it("name 21.3 px, its yearly price 22.95, the other prices 16.22; the first row says no \"when\": its card's heading did", () => {
     const vm = (licences as unknown as Record<string, LicenceVM>)["adult|resident"]!;
     render(<LicenceTab vm={vm} who={{ age: "adult", residency: "resident" }} palette={LIGHT} actions={NO} onWho={() => {}} />);
     const basic = screen.getAllByTestId("need-item").find((e) => e.textContent!.startsWith("Basic angling licence"))!;
-    expect(lh(basic)).toBe("16.22px");
     expect([within(basic).getByTestId("need-name").textContent, lh(within(basic).getByTestId("need-name"))])
       .toEqual(["Basic angling licence", "21.3px"]);
-    expect([within(basic).getByTestId("need-when").textContent, lh(within(basic).getByTestId("need-when"))])
-      .toEqual(["\nNeeded to fish at all", "17.72px"]);
-    expect(lh(within(basic).getByTestId("need-price"))).toBe("16.22px");
-    expect(within(basic).getByTestId("need-price").textContent!.startsWith("\n$41.15 a year")).toBe(true);
+    expect(within(basic).queryByTestId("need-when")).toBeNull();
+    const main = within(basic).getByTestId("need-main-price");
+    expect([main.textContent, lh(main)]).toEqual(["$41.15\na year", "22.95px"]);
+    expect([within(basic).getByTestId("need-price").textContent, lh(within(basic).getByTestId("need-price"))]).toEqual(["$11.43 a day · $22.86 for 8 days", "16.22px"]);
   });
 });
 

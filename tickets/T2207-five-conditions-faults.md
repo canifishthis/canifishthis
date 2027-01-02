@@ -36,4 +36,4 @@ Source: the screens audit of 2027-01-02 (clogic-1, clogic-2, angler-1, cmap-1) a
 - [x] `creekDays`, `outlook`, `conditionsMap`, `GaugeOutlookCards` and `RiverPage` tests.
 - [x] Web export on staging's data: Blue River says the line; Squamish lists Sun to Sat with "Very high" on Wed and Thu; "2 rivers rise a lot on Wed" on Wed; with the file of
   the gauges' places held back 4 s, no old page on the Chilliwack or on Liumchen Creek.
-- [ ] The Mac's look on both phones (T1600's cloud page, line 86).
+- [ ] The Mac's look on both phones (T1600's cloud page, line 87).

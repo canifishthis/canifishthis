@@ -597,7 +597,11 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     Search: open it and type "lake" while the keyboard comes up, then scroll to the end: the last row stops just above the keyboard, never an empty list. Close the keyboard: the last row stops at the foot of the sheet. Again after a second opening.
     Saved reading: on a river's Conditions go to airplane mode, close and start the app, and open the river: "Reading saved on this device" shows. Airplane mode off: the line goes within about 10 seconds with no touch.
     A wide browser window, a river's Conditions beside the map: scroll down, step to the next part and back: the page stays where it stands.
-86. T2207, five faults of Conditions. BEFORE MERGE, a build of its branch's last commit on an Android phone or emulator and the iPhone simulator, on staging's data. (a) Search "Blue River", open the gauge
+86. T2205, the Licence section as two cards. Seen on both phones on 2027-01-02 (the Mac, 1a5b598d1, staging's data): all of it holds but the last line, which nobody has heard. Open Vedder River, Rules, Licence: "You need" and "Also, only if…" are two cards with a hard shadow; each price stands at the right with
+    "a year" under it, and the steelhead, sturgeon and salmon rows have a fish picture. Open "Lower price, or no licence needed" and "If you are guiding other anglers": the card grows and no word is cut. Yakoun River on a day in
+    January: the stamp's row says "Dec 1–Apr 30 (applies today)". Pick "From outside Canada", then "Under 16": each document has its price on its own line. With the largest text the prices stand under the names and nothing is cut.
+    VoiceOver or TalkBack reads a row as its name, then when, then the prices.
+87. T2207, five faults of Conditions. BEFORE MERGE, a build of its branch's last commit on an Android phone or emulator and the iPhone simulator, on staging's data. (a) Search "Blue River", open the gauge
     "Blue River Near Blue River": over the chart stands "The app is not sure of this forecast. It starts far from today's reading." If its forecast has moved closer since, take any gauge whose first
     forecast day is far from its reading. (b) Conditions map, zoom to Squamish, press the last day on which the lower Squamish is coloured, then tap that river near the harbour: its page lists that day with the
     same word. (c) Conditions map over Vancouver Island, press the day that wears an arrow: the arrows of that day stay, also on the button, and the line counts those rivers; press the day after: they go.

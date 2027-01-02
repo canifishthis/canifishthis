@@ -602,7 +602,7 @@ export const LIC = Object.freeze({
   LEN_RANGE: (a: number, b: number) => `${a}–${b} cm`, LEN_OVER: (a: number) => `over ${a} cm`, LEN_UNDER: (b: number) => `under ${b} cm`,
   // priceTxt; (T789 G10) a document with its own price, in a list of several
   WITH_PRICE: (name: string, price: string) => `${name} (${price})`,
-  PER_YEAR: (p: string) => `$${p} a year`, PER_DAY: (p: string) => `$${p} a day`, PER_8_DAYS: (p: string) => `$${p} for 8 days`, DOT: " · ",
+  AMOUNT: (p: string) => `$${p}`, A_YEAR: "a year", A_DAY: "a day", FOR_8_DAYS: "for 8 days", DOT: " · ",
   // licParts whenTxt / alsoTxt
   NEEDED_AT_ALL: "Needed to fish at all", WHATEVER: ", whatever you fish for",
   WHILE_CLASSIFIED: (period: string) => `Needed while this is a Classified Water: ${period}`,
@@ -667,6 +667,9 @@ export const LIC = Object.freeze({
   BUY_LINK: "Get a licence or see today’s prices ↗", BUY_URL: "https://www.gov.bc.ca/fish-licence",
   /** (T670 G7, RULINGS Li13) the heading over a document's p.7 terms, drawn in the book's own words */
   BOOK_TERMS: `From the ${RULE_BOOK}:`,
+  /** (T2205, owner 2027-01-02 "A: two cards") the closed lines of the cards: over the basic licence's reduced fees and who needs
+   *  none, and over the Classified Waters Licence's term that only says what it lets a resident do */
+  LOWER_FOLD: "Lower price, or no licence needed", BOOK_FOLD: `From the ${RULE_BOOK}`,
   /** (T1674, proposed words for the owner) p.5's price for people of 65 and over, said as the book says the one for disabled people */
   SENIOR_FEE: (p: string) => `If you are a resident of B.C. and 65 or over: You may buy the annual licence for $${p}.`,
   /** (T2140, owner 2026-12-29, hunt3-who-words) the book's p.5 on people registered under the Indian Act, beside the lines for others */
