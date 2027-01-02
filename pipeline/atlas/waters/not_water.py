@@ -19,10 +19,11 @@ from typing import Iterable, Mapping, MutableMapping
 FORMAT = "not_water/1"
 
 
-def to_creek(fids: Iterable, lake_kind: MutableMapping[str, str], rows: Mapping[str, Mapping]) -> dict[str, int]:
+def to_creek(fids: Iterable, lake_kind: MutableMapping[str, str], rows: Mapping[str, Mapping], *, strict: bool = True) -> dict[str, int]:
     """Gives the line through each listed lake that names its `creek` back to that creek: blanks the lake's key on those
     rows (`blk_chains.FidRow`) and drops the lake from `lake_kind`, both in place. {wbk: pieces}, for the build's log.
-    Refused: a lake that lines of another creek run through too, or none. One that is not in this box is passed over."""
+    Refused: a lake that lines of another creek run through too, or none (`strict`; a test box can hold the lake and not
+    its line). One that is not in this box is passed over."""
     want = {w: str(r["creek"]) for w, r in rows.items() if r.get("creek") and w in lake_kind}
     through: dict[str, list] = {w: [] for w in want}
     for f in fids if want else ():
@@ -30,21 +31,27 @@ def to_creek(fids: Iterable, lake_kind: MutableMapping[str, str], rows: Mapping[
             through[str(f.wbk)].append(f)
     for w, blk in sorted(want.items()):
         got = sorted({str(f.blk) for f in through[w]})
+        if not got and not strict:
+            continue
         if got != [blk]:
             raise SystemExit(f"not water: {w} ({rows[w]['place']}): its row names creek {blk}, the lines through it are of "
                              f"{', '.join(got) or 'none'}: re-read waters/not_water.json")
         for f in through[w]:
             f.wbk = ""
         del lake_kind[w]
-    return {w: len(v) for w, v in through.items()}
+    return {w: len(v) for w, v in through.items() if v}
 
 
-def leave_out(wbks: Iterable[str], graph, rows: Mapping[str, Mapping], *, strict: bool = True) -> set[str]:
-    """`wbks` without the listed polygons. Refused: one the source does not hold (`strict`; a test box holds few), and one
-    the graph has already, as a named water or on a stream line."""
+def leave_out(wbks: Iterable[str], graph, rows: Mapping[str, Mapping], *, named: Iterable[str] = (), strict: bool = True) -> set[str]:
+    """`wbks` without the listed polygons. Refused: one the source does not hold (`strict`; a test box holds few), one
+    the graph has already, as a named water or on a stream line, and one a curated name stands on (`named`: the lakes of
+    `name_variants.json`): that name would stay in search with no water under it."""
     out = set(wbks)
     crossed = {str(m) for n in graph.nodes.values() for m in n.member_wbks} if rows else set()   # a wetland a line crosses has no node
+    named = {str(w) for w in named}
     for w in sorted(rows):
+        if w in named:
+            raise SystemExit(f"not water: {w} ({rows[w]['place']}) still has a name in waters/name_variants.json: take it off there")
         if graph.nodes.get(f"lake:{w}") is not None or w in crossed:
             raise SystemExit(f"not water: lake:{w} ({rows[w]['place']}) has a name or a stream line through it: only a "
                              "nameless polygon that stands alone is left out here")

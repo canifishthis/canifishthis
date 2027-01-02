@@ -214,6 +214,7 @@
   {"item": "wbk:328989174", "water": "Sowerby Lake", "names": [{"name": "Grundy Lake", "sources": ["regulation", "stocking"]}]},
   {"item": "wbk:328971673", "water": "Spectacle Lake", "names": [{"name": "Balkwill Lake", "sources": ["bathymetry"], "chart": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00262701.pdf"}]},
   {"item": "wbk:329663973", "water": "Spectrum Lake", "names": [{"name": "Rainbow Lake", "sources": ["stocking"]}]},
+  {"item": "wbk:329321011", "water": "Spooney Lakes", "names": [{"name": "West Badger Lake", "sources": ["stocking"]}]},
   {"item": "wbk:329354753", "water": "Squirrel Lake", "names": [{"name": "Paddy Lake", "sources": ["regulation", "stocking"]}]},
   {"item": "gnis:2637", "water": "Suskwa River", "names": [{"name": "Bear River", "sources": ["regulation"]}]},
   {"item": "wbk:329069255", "water": "Suzanne Lake", "names": [{"name": "Manistee Lake", "sources": ["stocking", "bathymetry"], "chart": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00209501.pdf"}]},

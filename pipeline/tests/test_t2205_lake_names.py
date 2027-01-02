@@ -37,7 +37,7 @@ def test_a_name_is_shown_on_its_own_lake_and_gone_from_the_other(name, was_on, l
 
 
 @pytest.mark.parametrize("lake, name", [("329042086", "Grey Jay Lake"), ("328973433", "Bartok Lake"), ("329216738", "Nonie Lake"),
-                                        ("329534275", "Tom Campbell Lake"), ("329069342", "Fisher Lake"), ("329246334", "Wooden Shoe Lake")])
+                                        ("329534275", "Tom Campbell Lake"), ("329069342", "Fisher Lake"), ("329246334", "Wooden Shoe Lake"), ("329321011", "Spooney Lakes")])
 def test_a_lake_shows_its_real_name(lake, name):
     assert [_display_case(n["name"]) for n in _names()[lake] if n.get("display")] == [name]
 
@@ -78,6 +78,10 @@ def test_a_lake_shows_its_real_name_and_the_books_label_beside_it(lake, shown, l
 def test_another_lakes_name_is_neither_said_nor_searched(lake, other):
     assert f"wbk:{lake}" not in _listed()
     assert other.casefold() not in {n["name"].casefold() for n in _names()[lake]}
+
+
+def test_west_badger_is_the_other_name_of_spooney_lakes():
+    assert [(n["name"], n["sources"]) for n in _listed()["wbk:329321011"]["names"]] == [("West Badger Lake", ["stocking"])]
 
 
 def test_heal_lake_is_no_longer_offered():

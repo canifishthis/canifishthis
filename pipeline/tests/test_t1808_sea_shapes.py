@@ -201,6 +201,13 @@ def test_a_lake_that_is_gone_gives_its_line_back_to_the_creek_it_names():
     for through, said in (([_fid("77", "5"), _fid("88", "5")], "77, 88"), ([], "none")):
         with pytest.raises(SystemExit, match=f"5 .a drained lake.: its row names creek 77, the lines through it are of {said}"):
             W.to_creek(through, {"5": "lake"}, rows)
+    kind = {"5": "lake"}                                                    # a test box that holds the lake and not its line
+    assert W.to_creek([], kind, rows, strict=False) == {} and kind == {"5": "lake"}
+
+
+def test_a_lake_that_is_gone_keeps_no_curated_name():
+    with pytest.raises(SystemExit, match="9 .a pool. still has a name in waters/name_variants.json: take it off there"):
+        W.leave_out({"1", "9"}, _g(), {"9": {**ROW, "wbk": "9", "place": "a pool"}}, named=["9"])
 
 
 def test_the_real_atlas_build_runs_the_creek_on_through_a_lake_that_is_gone(tmp_path, monkeypatch):
@@ -231,6 +238,13 @@ def test_the_real_atlas_build_runs_the_creek_on_through_a_lake_that_is_gone(tmp_
     assert here == {"900000003:0": 1500, "900000003:1500": 1500}            # whole again, but for the cut at 1,500 m the world has
     assert {a for a, _b in edges} >= set(here)                              # and it still joins its creek
     assert "lake:800000099" not in polys and "800000099" not in reg
+    names = tree / "waters" / "name_variants.json"
+    doc = json.loads(names.read_text())
+    (doc if isinstance(doc, list) else doc["entries"]).append({"target": {"wbks": ["800000099"]}, "names": [{"name": "Gone Lake", "source": "override"}]})
+    names.write_text(json.dumps(doc))
+    with pytest.raises(SystemExit):
+        built("c")
+    assert "still has a name in waters/name_variants.json" in (tmp_path / "c" / "logs" / "atlas.log").read_text()
 
 
 def test_the_real_atlas_build_writes_it_in_its_tidal_record(tmp_path, monkeypatch):

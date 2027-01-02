@@ -38,13 +38,14 @@ placed by the lake number alone.
 | 329534275 | Bleeker L. No.3 L. Roche Lake Group | Tom Campbell Lake |
 | 329069342 | Surveyors Lakes | Fisher Lake |
 | 329246334 | Shelly Lake | Wooden Shoe Lake |
-| 329676412 | Heal Lake | no name |
+| 329321011 | West Badger Lake | Spooney Lakes (the official name; owner 2027-01-02, shown pictures: "1. Spooney Lakes first") |
+| 329676412 | Heal Lake | gone from the app |
 
 Worked out from the name file with the build's own name rules, before and after; no other lake's shown name changes.
 
 ## The rest
 - **"Also called"**: the other lake's name goes from 15 pages. New: the book's label beside the eight lakes of maps A and B and beside Hart Lake,
-  "Unnamed Kispiox #1" beside Bartok Lake, Madeley Lake (Powell Lake), Little Brown Lake (Little Bishop Lake), Shelly Lake (Wooden Shoe Lake).
+  "Unnamed Kispiox #1" beside Bartok Lake, Madeley Lake (Powell Lake), West Badger Lake (Spooney Lakes), Little Brown Lake (Little Bishop Lake), Shelly Lake (Wooden Shoe Lake).
 - **Search**: about 125 names come off lakes they do not belong to, or were no names; 12 are put right. "Cedar Creek" comes off Partington Creek and
   "Cedar River" off the Sumallo River. The cut for De Boville Slough stays.
 - **Stocking list**: Coquihalla, Dairy, Brennan and Boot move to their own lakes; Five O'Clock, Norman, Kernaghan #2 and Clark #1 are proven, so the
@@ -65,7 +66,6 @@ the Province leaves the name out. A lake with no name has no page of its own, so
 and 329676412 go, with a spot saved on them or an address that leads to them (as in T2204).
 
 ## Left
-- **Spooney Lakes** is only a search name of West Badger Lake. "Also called" says where a name is written, and has no words for an official name.
 - The old chart titles of Nonie, Tom Campbell and Fisher Lake are only search names: `other_names.json` leaves chart titles out.
 - Chuck Lake (on Little Dum Lake, 329321212; should be 329321043) and Horeb Lake #2 (on Climax Lake; should be 328966146): the right lake has no page.
 - Six names come off a wrong lake while their right lake has no page, so search finds nothing for them there: North Fork (329106564), Quarrie (329123671),

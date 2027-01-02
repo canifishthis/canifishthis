@@ -615,7 +615,7 @@ def load_fwa(b: _Build) -> None:
     # T2205: a lake that is gone, with a creek still drawn through it: the creek's again, before any pass reads the lake's key
     from pipeline.atlas.splits import sea_shapes as _sea
     from pipeline.atlas.waters import not_water as _nw
-    creeks = _nw.to_creek(fids, lake_kind, _sea.load(CURATED.waters.not_water, _nw.FORMAT, "not water"))
+    creeks = _nw.to_creek(fids, lake_kind, _sea.load(CURATED.waters.not_water, _nw.FORMAT, "not water"), strict=bbox is None)
     print(f"  not water: {sum(creeks.values())} line(s) through {len(creeks)} lake(s) that are gone given to their creek: {', '.join(sorted(creeks)) or '-'}")
     from pipeline.atlas.graph.lake_lines import give_to_their_lake
     given = give_to_their_lake(fids, lake_kind, lambda wbks: get_waterbody_polys(fwa, wbks, bbox))
@@ -795,7 +795,8 @@ def add_waters(b: _Build) -> None:
     from pipeline.atlas.splits import sea_shapes as _sea
     from pipeline.atlas.waters import not_water as _nw
     _none = _sea.load(CURATED.waters.not_water, _nw.FORMAT, "not water")
-    _all_wbks = _nw.leave_out(_all_wbks, graph, _none, strict=bbox is None)
+    _all_wbks = _nw.leave_out(_all_wbks, graph, _none, strict=bbox is None,
+                              named=[w for e in _nv_all for w in (e.get("target") or {}).get("wbks") or ()])
     print(f"  not water: {len(_none)} polygon(s) of the Freshwater Atlas left out: {', '.join(sorted(_none)) or '-'}")
     # Load every waterbody polygon ONCE. It is needed three times over: to mint the missing
     # nodes, to give the membership passes something to test, and as the shape the tiles draw.
