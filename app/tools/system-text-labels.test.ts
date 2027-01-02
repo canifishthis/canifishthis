@@ -20,7 +20,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 const SCALE = vi.hoisted(() => ({ v: 1 }));
 /** (T1211 review) the window width components read (`useWindowDimensions`): jsdom's is 0, so a page is drawn for the width it is laid out at */
-const WIN = vi.hoisted(() => ({ w: 1024 }));
+const WIN = vi.hoisted(() => ({ w: 1024, h: 915 }));
 vi.mock("react-native", async (importOriginal) => {
   const rn = await importOriginal<typeof import("react-native")>();
   type P = React.ComponentProps<typeof rn.Text>;
@@ -33,7 +33,7 @@ vi.mock("react-native", async (importOriginal) => {
     }];
     return h(rn.Text as never, { ...p, ref, style: scaled });
   });
-  return { ...rn, Text, useWindowDimensions: () => ({ width: WIN.w, height: 915, scale: 1, fontScale: SCALE.v }) };
+  return { ...rn, Text, useWindowDimensions: () => ({ width: WIN.w, height: WIN.h, scale: 1, fontScale: SCALE.v }) };
 });
 const { PixelRatio, View } = await import("react-native");
 vi.spyOn(PixelRatio, "getFontScale").mockImplementation(() => SCALE.v);
@@ -168,14 +168,14 @@ describe("T1401 the water card's picker", () => {
 writeFileSync(join(dir, "cond.js"), `JSON.stringify((() => { const q = (id) => document.querySelector('[data-testid="' + id + '"]'), box = (e) => e.getBoundingClientRect();
   const c = box(q("the-foot")), corner = box(q("map-key-chip")), popup = q("map-popup"), cards = [q("rules-map-card") ?? q("conditions-card") ?? q("facts-map-card"), popup].filter(Boolean);
   const words = cards.flatMap((k) => [...k.querySelectorAll("[dir=auto]")].filter((e) => e.textContent.trim()).map((e) => [e, box(k)]));
-  return { w: innerWidth, cards: cards.map((k) => ({ l: box(k).left, r: box(k).right })), key: [corner.left, corner.top, corner.width, corner.height].map(Math.round).join(),
+  return { w: innerWidth, tall: Math.round(box(cards[0]).height), cards: cards.map((k) => ({ l: box(k).left, r: box(k).right })), key: [corner.left, corner.top, corner.width, corner.height].map(Math.round).join(),
     cut: words.filter(([e]) => e.scrollWidth > e.clientWidth + 0.5).map(([e]) => e.textContent),
     out: words.filter(([e, k]) => box(e).left < k.left - 0.5 || box(e).right > k.right + 0.5).map(([e]) => e.textContent),
     broken: words.flatMap(([e]) => { const out = [], walk = document.createTreeWalker(e, 4); for (let n; (n = walk.nextNode());) for (const m of n.data.matchAll(/[^ -]+/g)) {
       const g = document.createRange(); g.setStart(n, m.index); g.setEnd(n, m.index + m[0].length); if (new Set([...g.getClientRects()].map((b) => Math.round(b.top))).size > 1) out.push(m[0]); } return out; }),
     low: cards.flatMap((k) => [...k.querySelectorAll("[role=radio],[role=button]")]).filter((e) => box(e).height < 43.5).map((e) => e.dataset.testid + " " + box(e).height),
     days: q("conditions-days") ? [...q("conditions-days").children].map((e) => e.textContent) : null }; })())`);
-interface CardLaid { w: number; cards: { l: number; r: number }[]; key: string; cut: string[]; broken: string[]; out: string[]; low: string[]; days: string[] | null }
+interface CardLaid { w: number; /** the card alone */ tall: number; cards: { l: number; r: number }[]; key: string; cut: string[]; broken: string[]; out: string[]; low: string[]; days: string[] | null }
 const TO = () => {};
 const SHARED = { obstaclesFar: false, landFar: false, regsLayer: "standard", layers: { water: { drawn: "regulations" }, effective: { groups: { obstacles: true }, layers: { gauges: true, temperature: true } } } };
 const rulesCol = (isolated: string | null) => ({ ...SHARED, mm: { onConditions: false }, gearMarked: true, salmonOffered: true, statusOk: true, salmonFacts: null, setRegsLayer: TO, isolated, isolate: TO });
@@ -194,10 +194,10 @@ const MAPS = {
   stocked: () => h(InfoFoot, { col: factsCol("stocked") as never, palette: LIGHT, theme: "light" }),
   depth: () => h(InfoFoot, { col: factsCol("depth") as never, palette: LIGHT, theme: "light" }),
 } as const;
-function cardLaid(open: boolean): Record<string, CardLaid & { map: string; at: string }> {
+function cardLaid(open: boolean, widths: readonly number[] = [320, 360, 390], tall = 915): Record<string, CardLaid & { map: string; at: string }> {
   const jobs: { page: string; size: [number, number]; measure: string; shot?: string }[] = [], keys: { map: string; at: string }[] = [];
-  for (const map of Object.keys(MAPS) as (keyof typeof MAPS)[]) for (const scale of [...SCALES, 2]) for (const w of [320, 360, 390]) {
-    SCALE.v = scale; WIN.w = w;
+  for (const map of Object.keys(MAPS) as (keyof typeof MAPS)[]) for (const scale of [...SCALES, 2]) for (const w of widths) {
+    SCALE.v = scale; WIN.w = w; WIN.h = tall;
     const r = render(h(LayoutWidthContext.Provider, { value: w }, h(View, { testID: "the-foot", style: { flex: 1, width: w, justifyContent: "flex-end" } }, MAPS[map]())));
     if (open) fireEvent.click(r.getByTestId("map-key-chip"));
     const name = `map-${map.replace(/\W+/g, "-")}-${open}-${w}-${scale}`, file = join(dir, `${name}.html`);
@@ -206,7 +206,7 @@ function cardLaid(open: boolean): Record<string, CardLaid & { map: string; at: s
     jobs.push({ page: file, size: [w, 900], measure: join(dir, "cond.js"), ...(process.env.T1201_SHOTS ? { shot: join(process.env.T1201_SHOTS, `${name}.png`) } : {}) });
     keys.push({ map, at: `${w} wide, text ${scale}x` });
   }
-  SCALE.v = 1; WIN.w = 1024;
+  SCALE.v = 1; WIN.w = 1024; WIN.h = 915;
   const res = JSON.parse(execFileSync(process.execPath, [join(process.cwd(), "tools", "wide-measure.mjs"), JSON.stringify({ jobs })], { encoding: "utf8", timeout: 120_000 })) as CardLaid[];
   return Object.fromEntries(keys.map((k, i) => [`${k.map}, ${k.at}`, { ...res[i]!, ...k }]));
 }
@@ -298,6 +298,11 @@ describe("the cards at the foot of the maps (T1201's rule)", () => {
     // MUTATION: a wider Key button on one map ("for conditions the key button is bigger then rules or facts")
     expect([...chip].filter(([, boxes]) => boxes.size > 1).map(([at, boxes]) => `${at}: ${[...boxes].join(" / ")}`)).toEqual([]);
   }, 120_000);
+
+  it("(T2197) on the smallest phone (320 x 569) the Rules and Facts cards do not reach up to the map's buttons, at any text size", () => {
+    // 451 from under the clock to the tabs; the buttons end at 158, the card stands 10 over the tabs
+    expect(Object.entries(cardLaid(false, [320], 569)).filter(([, r]) => r.map !== "conditions" && r.tall > 451 - 158 - 10).map(([k, r]) => `${k}: ${r.tall} tall`)).toEqual([]);
+  }, 60_000);
 
   it("(T1408, T1343) the forecast row's key slot never grows: the hint and the pale line are one line with 4 px to spare at 1x, the slot is its reserved height at every text size", () => {
     const m = paleSlot();

@@ -79,7 +79,7 @@ export function MapRail({ palette, onLayers, top = 0, me, below, onBox }: {
    * (T303) My location, above Layers (under the zoom): the dot is `on` once asked, the map `following` it; the line says why
    * it could not be shown (drawn by the shell, over the map's card: `shell/LocationNotice.tsx`). Absent: no button (no location on this platform).
    */
-  me?: { on: boolean; following: boolean; busy: boolean; notice: string | null; offered?: boolean; press: () => void; dismiss: () => void } | null;
+  me?: { on: boolean; following: boolean; busy: boolean; notice: string | null; offered?: boolean; press: () => void } | null;
 }) {
   // (T2000) while the phone looks for the place the fish swims round the bullseye, and not for a quick answer (`SPINNER_TIMING`)
   const finding = useDelayedShow(!!me?.busy);
