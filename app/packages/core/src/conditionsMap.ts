@@ -90,7 +90,7 @@ export const riverOfGauge = (name: string): string =>
 
 /** Two gauges further apart than this are two rivers of one name (B.C. has three Salmon Rivers), or so far along a long one that each says its own. */
 const ONE_RIVER_KM = 100;
-const size = (c: RiverChange): number => (c.percentile === null ? 0 : Math.abs(c.percentile - 0.5));
+const size = (c: RiverChange): number => Math.abs((c.percentile ?? 0.5) - 0.5);
 const bySize = (a: RiverChange, b: RiverChange): number => size(b) - size(a) || (a.station < b.station ? -1 : 1);
 const sameRiver = (a: RiverChange, b: RiverChange): boolean => a.river === b.river && a.dir === b.dir && distanceKm(a, b) <= ONE_RIVER_KM;
 

@@ -98,7 +98,7 @@ function KeyRow({ col, palette, theme, small, open, toggle }: { col: MapColourin
       <View style={{ flexDirection: "row", alignItems: "center", columnGap: SPACE.s2 }}>
         <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: small ? SPACE.s2 : SPACE.s4, rowGap: SPACE.s1, minHeight: 20 }}>
           {clarity === "shown" ? <>
-            {(["clear", "stained", "dirty"] as const).map((s) => <Entry key={s} palette={palette} mark={<WaterDrop step={s} paper={colour(theme, "color.outside")} {...dropColours(theme)} />}>{W[s]}</Entry>)}
+            {(["clear", "stained", "dirty"] as const).map((s) => <Entry key={s} palette={palette} mark={<WaterDrop step={s} {...dropColours(theme)} />}>{W[s]}</Entry>)}
             <Entry palette={palette} mark={<RiverLine w={16} width={4} dashed colour={palette.band.normal} />}>{W.unknown}</Entry>
           </> : <>
             <Entry palette={palette} mark={<RiverLine w={16} width={4} colour={ungaugedColour(theme)} />}>{col.dayAhead > 0 ? W.noForecast : W.noEstimate}</Entry>

@@ -112,7 +112,7 @@ describe("one colouring engine", () => {
     // the refused keys are the channels' own, plus the removed pushed path's `status` — never restated
     // — the lake facts' `stocked` / `survey` included: a pushed lake value would be a second path to the same labels
     // (T211) and the salmon's: its chain label, and the removed pushed `salmon`
-    expect(ENGINE_KEYS).toEqual([KEYS.status, KEYS.standing, KEYS.temp, "status", KEYS.stocked, KEYS.survey, KEYS.salmon, "salmon", KEYS.method, KEYS.runs, KEYS.issue, KEYS.bank, KEYS.half]);
+    expect(ENGINE_KEYS).toEqual([KEYS.status, KEYS.standing, KEYS.temp, "status", KEYS.stocked, KEYS.survey, KEYS.salmon, "salmon", KEYS.method, KEYS.runs, KEYS.known, KEYS.issue, KEYS.bank, KEYS.half]);
     const why: string[] = [];
     expect(withoutEngineKeys({ stream: { 1: { p: "p0", standing: 3, status: "open", other: 2 }, 2: { standing: 4 } },
                                basin: { CHWK: { standing: 5 } },
