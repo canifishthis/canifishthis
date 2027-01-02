@@ -1,4 +1,5 @@
 /** (T2169) "Forecast from" by the real hooks: no control without models, the list with each forecast's days, a pick kept and told, a lost file said. */
+import { Dimensions } from "react-native";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -7,6 +8,12 @@ import type { SectionId, WaterSource } from "@app/data";
 import { clearAnswers, createForecastModelSetting, feedMoved, ForecastModelRoot, resetFeedVersions, useForecastFrom, useModelInUse, type ForecastModelSetting, type PanelFeed } from "@app/ui";
 import { ForecastFromLine, OwnForecastNote } from "./ForecastFrom";
 import { LIGHT } from "./theme";
+
+/** each text's own limit of growth, which no browser draws */
+vi.mock("./Text", async (real) => {
+  const { Text: Real, ...rest } = await real<typeof import("./Text")>();
+  return { ...rest, Text: (p: Parameters<typeof Real>[0]) => <Real {...p} {...{ dataSet: { cap: p.maxFontSizeMultiplier } }} /> };
+});
 
 const S = 7 as SectionId;
 const index = (p: number | null, model?: string) => ({ stations: { G: { percentile: 0.5, discharge: 0.5, parameter: "discharge", observedAt: new Date().toISOString(),
@@ -46,6 +53,28 @@ it("a kept pick counts only while the feed offers it: else the chart opens as it
   const there = at("RIFFLE");
   await act(async () => { await Promise.resolve(); });
   expect(there.textContent).toBe("RIFFLE");
+});
+
+// MUTATION PIN (T2214): at the largest text the names left each day 20 px, and the days' letters ran into each other ("SMTWTFS" cut in half)
+it("with large text the names stop growing where a label does, so the seven days keep their room", async () => {
+  const wide = async (fontScale: number, width = 1024, own?: number) => {
+    const spy = vi.spyOn(Dimensions, "get").mockReturnValue({ ...Dimensions.get("window"), fontScale, width });
+    draw();
+    fireEvent.click(await screen.findByTestId("forecast-from"));
+    const list = await screen.findByTestId("forecast-from-list");
+    // react-native-web's own way in: jsdom lays nothing out
+    if (own) act(() => (list as unknown as { __reactLayoutHandler: (e: object) => void }).__reactLayoutHandler({ nativeEvent: { layout: { width: own } } }));
+    const w = parseFloat(getComputedStyle(screen.getByText("CLEVER").parentElement!).width);
+    const caps = new Set([...list.querySelectorAll("[data-cap]")].filter((t) => !/^beta$/i.test(t.textContent!)).map((t) => t.getAttribute("data-cap")));
+    cleanup(); clearAnswers(); spy.mockRestore();
+    return [w, ...caps].map(Number);
+  };
+  expect([await wide(1), await wide(1.3), await wide(2)]).toEqual([[124, 1.3], [161, 1.3], [161, 1.3]]);
+  // and in a narrow list (337: the map card's on a phone 360 wide, 297 on one 320 wide) every word of the list a little sooner, so that "We", the widest (17.2 px), is whole in its seventh of the row
+  for (const width of [360, 337, 297]) {
+    const [name, cap, ...more] = await wide(2, width === 360 ? width : 1024, width);
+    expect([more, (width - 24 - name! - 12) / 7 >= 17.2 * cap!], String(width)).toEqual([[], true]);
+  }
 });
 
 it("closed it names the blend; opened, a row for each with its days; a pick is kept, told to the feed, named, and closes the list", async () => {

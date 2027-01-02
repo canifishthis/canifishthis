@@ -30,7 +30,7 @@ const ROWS: readonly { key: keyof Lab; label: string; hint: string; on: Lab[keyo
   { key: "paintDefault", label: "Paint against the default", hint: "label tests list only what differs (same look; T903)", on: true, off: false },
   { key: "labelMatch", label: "Label tests hashed", hint: "with the default: a lookup, not a scan (same look; T903)", on: true, off: false },
   { key: "lookWait", label: "River labels wait for a new look", hint: "on opening Temp, until the map is drawn (today: on; T2151)", on: true, off: false },
-  { key: "lookAgain", label: "Temp colours written again", hint: "after river labels land; off shows the old fault (today: on; T2151)", on: true, off: false },
+  { key: "lookAgain", label: "River colours written again", hint: "Temp, and a map with a few rivers in colour: after river labels land; off shows the old fault (today: on; T2151, T2214)", on: true, off: false },
 ];
 
 export function MapLab({ chrome }: { chrome: MapChrome }) {

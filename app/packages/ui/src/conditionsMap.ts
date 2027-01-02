@@ -68,10 +68,10 @@ export interface ConditionsMapVM {
   readonly line: ChangeLine | null;
   /** (T2211) the longest that line gets on any day: the room the card keeps for it on every day, so its day buttons never move. null: no day has one */
   readonly room: Pick<ChangeLine, "text" | "short"> | null;
-  /** only the rivers of those changes are in colour */
+  /** only the rivers of those changes are in colour: the ones picked at the press, on every day (T2214), and any other with a change ahead of the day shown */
   readonly only: boolean;
   readonly setOnly: (on: boolean) => void;
-  /** while `only`: the gauges that wear an arrow, and the sections of their rivers; null: all */
+  /** while `only`: the gauges picked and those that wear an arrow, and the sections of their rivers; null: all */
   readonly onlyGauges: ReadonlySet<string> | null;
   readonly onlySections: readonly SectionId[] | null;
   /** how clear the water is: not known at all (no file), shown for the day, known but not shown while only some rivers are in colour, or the last day it is known for, as its chip */
@@ -82,7 +82,7 @@ export interface ConditionsMapVM {
 
 /** what the map's line says of a river's own gauge and of its clarity (@app/map `KNOWN`) */
 const OWN_GAUGE = 1, UNCLEAR = 2;
-const NONE: readonly RiverChange[] = [];
+const NONE: readonly RiverChange[] = [], NO_DAYS: ReadonlySet<number> = new Set();
 /** its colour on the scale; -1: not known */
 const bandOf = (percentile: number | null): number => percentile === null ? -1 : BAND_SHORT_ORDER.indexOf(standing(percentile) as (typeof BAND_SHORT_ORDER)[number]);
 
@@ -99,7 +99,8 @@ export function useConditionsMap(i: {
   initial: MapView; cover: ViewCover;
 }): ConditionsMapVM {
   const { source, feed, paired, on, day, epoch, cover } = i;
-  const [only, setOnly] = useState(false);
+  // (T2214) the gauges whose rivers were picked by the press on the line; null: every river in its colour
+  const [picked, setPicked] = useState<ReadonlySet<string> | null>(null), only = picked !== null;
   const units = useUnits(), today = useBcToday(), todayIso = wallIso(today);
   const live = paired && on && feed !== undefined;
   const ask = useAskAgain(), came = useFeedVersion("gauges"), tick = usePoll(FEED_POLL_MS, live), of = `conditions-map:${sourceKey(source)}`;
@@ -140,6 +141,8 @@ export function useConditionsMap(i: {
   const ahead = useMemo(() => (now ? changesAfter(now.changes, day) : []), [now, day]);
   const [seenAll, setInView] = useState<readonly RiverChange[]>([]);
   const inView = useMemo(() => seenAll.filter((c) => ahead.includes(c)), [seenAll, ahead]);
+  const setOnly = useCallback((on: boolean) => setPicked(on ? new Set(ahead.map((c) => c.station)) : null), [ahead]);
+  const onlyGauges = useMemo(() => (picked ? new Set([...picked, ...ahead.map((c) => c.station)]) : null), [picked, ahead]);
   const signs = useMemo(() => {
     if (!now) return null;
     const { all, first } = signOrder(ahead, inView);
@@ -162,7 +165,12 @@ export function useConditionsMap(i: {
   }, []);
   useEffect(look, [look, changes, cover.top, cover.bottom, cover.width, cover.height]);
   const note = useCallback((v: MapView) => { at.current = v; look(); }, [look]);
-  const line = useMemo(() => bigChangeLine(inView, (d) => dayChip(today, d)), [inView, today]);
+  // while only some rivers are in colour the line counts those, on every day: it is the button that puts the others back. The arrows under the days are of what is ahead
+  const line = useMemo(() => {
+    const of = (cs: readonly RiverChange[]) => bigChangeLine(cs, (d) => dayChip(today, d)), coming = of(inView);
+    const all = onlyGauges && of(seenAll.filter((c) => onlyGauges.has(c.station)));
+    return all ? { ...all, up: coming?.up ?? NO_DAYS, down: coming?.down ?? NO_DAYS } : coming;
+  }, [inView, seenAll, onlyGauges, today]);
   const room = useMemo(() => {
     const all = ROW_HORIZONS.flatMap((day) => bigChangeLine(changesAfter(seenAll, day as number), (d) => dayChip(today, d)) ?? []);
     const long = (of: "text" | "short") => all.reduce((a, l) => (l[of].length > a.length ? l[of] : a), "");
@@ -170,9 +178,8 @@ export function useConditionsMap(i: {
   }, [seenAll, today]);
   // with none in view there is no button to put the colours back with, so they come back by themselves
   const none = line === null;
-  useEffect(() => { if (none) setOnly(false); }, [none]);
+  useEffect(() => { if (none) setPicked(null); }, [none]);
 
-  const onlyGauges = useMemo(() => (only ? new Set(ahead.map((c) => c.station)) : null), [only, ahead]);
   const onlySections = useMemo(() => (onlyGauges && rivers ? [...new Set([...onlyGauges].flatMap((s) => rivers.sectionsOf(s as StationId)))] as unknown as SectionId[] : null), [onlyGauges, rivers]);
   const lastDay = file?.days.at(-1);
   const ends = lastDay === undefined || covered || !clarity?.places ? null : ROW_HORIZONS.find((d) => wallIso(shiftDay(today, d as number)) === lastDay) ?? null;
