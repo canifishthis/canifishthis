@@ -3,6 +3,7 @@ import "./globals";
 import { afterEach, describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
+import { monthAbbr } from "@app/core";
 import type { Panel, SectionId, WaterSource } from "@app/data";
 import { setPrerenderAnswers, type Async } from "@app/ui";
 import { WaterConditions } from "../../packages/ui-native/src/WaterViews";
@@ -41,7 +42,7 @@ describe("the Conditions tab built ahead", () => {
   it("its own gauge: the gauge, how far, and its normal flow by month; nothing of any day", async () => {
     const { text, html } = await built(source());
     expect(text).toBe("|River gauge|Lead Creek near Town|About 3.2 km upstream|Normal flow at this gauge, by month|" +
-      ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].map((m) => `${m}|20 to 70 m³/s|`).join(""));
+      Array.from({ length: 12 }, (_, m) => monthAbbr(m)).map((m) => `${m}|20 to 70 m³/s|`).join(""));
     expect(html).toContain('href="/gauge/G/lead-creek-near-town"');
     // no date, reading or forecast; the live cards are empty boxes
     expect(text).not.toMatch(/\b(19|20)\d\d\b|today|now|measured|forecast|estimate|CLEVER|normal for/i);
