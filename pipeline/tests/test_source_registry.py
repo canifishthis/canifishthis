@@ -146,7 +146,7 @@ def test_every_notice_section_names_and_prints_its_licences():
 #: until step 3b emits the TypeScript from the registry
 ROW_ORDER = ("synopsis", "bclaw", "inseason", "dfo", "fwa", "gnis", "osm", "osmland", "protomaps", "abbotsford", "burnaby",
              "portmoody", "squamish", "chilliwack", "terrain", "access", "wildlife_areas", "obstacles", "fishobs", "lakesurveys", "recsites", "bcparks",
-             "fwaobstructions", "habitataccess", "thermalscapes", "cabd", "stocking", "depth", "river_places", "hydat", "forecast",
+             "fwaobstructions", "habitataccess", "thermalscapes", "cabd", "stocking", "depth", "river_places", "hatches", "hydat", "forecast",
              "own_models", "runs", "weather", "imagery", "imagery_mapbox", "icons", "access_icons", "switch_fish")
 
 

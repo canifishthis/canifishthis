@@ -1,7 +1,7 @@
 /** (T2195) What the Conditions map draws over its rivers and what its card says: one read of the gauges and the feed, so the arrows, the count and the rivers in colour agree. */
 import { afterEach, describe, expect, it } from "vitest";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { bcToday, dayChip, shiftDay, wallIso, type ClarityPlaces, type RiverClarity } from "@app/core";
+import { bcToday, dayChip, shiftDay, wallIso, zoomForMagnitude, type ClarityPlaces, type RiverClarity } from "@app/core";
 import { buildTemperatureClasses, type StationId, type WaterSource } from "@app/data";
 import { gaugesNow, useConditionsMap } from "./conditionsMap";
 import type { PanelFeed } from "./panel";
@@ -9,7 +9,7 @@ import type { PanelFeed } from "./panel";
 afterEach(cleanup);
 
 const POINTS = [
-  { station: "UP", name: "Chilliwack River at Vedder Crossing", lon: -121.9, lat: 49.1 },
+  { station: "UP", mag: 500, name: "Chilliwack River at Vedder Crossing", lon: -121.9, lat: 49.1 },
   { station: "UP2", name: "Chilliwack River above Slesse Creek", lon: -121.7, lat: 49.1 },
   { station: "CALM", name: "Coquihalla River near Hope", lon: -121.4, lat: 49.4 },
   { station: "LEVEL", name: "Fraser River at Hope", lon: -121.45, lat: 49.38 },
@@ -40,7 +40,7 @@ describe("(T2195) gaugesNow", () => {
   it("the changes with their river's name, the temperatures, and the gauges with a flow", () => {
     const now = gaugesNow(POINTS, IDX, bcToday());
     expect(now.changes.map((c) => [c.station, c.river, c.dir, c.day])).toEqual([["UP", "Chilliwack", "up", 3], ["UP2", "Chilliwack", "up", 2]]);
-    expect([now.temps.map((t) => t.c), [...now.flow]]).toEqual([[18.4, 6.6], ["UP", "UP2", "CALM"]]);
+    expect([now.temps.map((t) => [t.c, t.minz]), [...now.flow]]).toEqual([[[18.4, zoomForMagnitude(500)], [6.6, zoomForMagnitude(null)]], ["UP", "UP2", "CALM"]]);
   });
 });
 

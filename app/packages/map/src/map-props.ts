@@ -59,7 +59,7 @@ export interface MapSign {
 /** `only`: the reader asked for those rivers alone, so each arrow says its river's name and its day */
 export interface MapSigns { readonly at: readonly MapSign[]; readonly only: boolean }
 /** (T2195) A gauge's water temperature as its label says it; `warm`: 0 no warning, 1 from 18 °C, 2 from 20 °C */
-export interface MapTemperature { readonly lon: number; readonly lat: number; readonly c: number; readonly text: string; readonly warm: 0 | 1 | 2 }
+export interface MapTemperature { readonly lon: number; readonly lat: number; readonly c: number; readonly minz: number; readonly text: string; readonly warm: 0 | 1 | 2 }
 /** (T2195) Points along the rivers and how clear the water is at each on the day shown (`ClarityPlaces`, `clarityAlong`). */
 export interface MapDrops {
   readonly lon: ArrayLike<number>; readonly lat: ArrayLike<number>; readonly stretch: ArrayLike<number>;

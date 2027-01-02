@@ -1,6 +1,7 @@
 /** (T2195) What stands over the rivers on the Conditions map: far out one arrow a river and no words, close up its day; the drops by how clear the water is. */
 import { describe, expect, it } from "vitest";
-import { dropData, dropImages, SIGN_FAR, SIGN_NAME, SIGN_NEAR, signData, signImages, signLayers, signTap, warmthData, warmthImages } from "./conditions-marks";
+import { dropData, dropImages, SIGN_FAR, SIGN_NAME, SIGN_NEAR, signData, signImages, signLayers, signTap, warmthData, warmthImages, warmthLayers } from "./conditions-marks";
+import { gaugeLayers } from "./gaugeDots";
 import type { MapSigns } from "./map-props";
 import { STYLE_META } from "./style";
 
@@ -37,8 +38,13 @@ describe("(T2195) the round arrows", () => {
 });
 
 describe("(T2195) the water's temperature", () => {
+  it("a label is drawn from the zoom its gauge's own dot is drawn from, never alone", () => {
+    const got = warmthData([{ lon: 0, lat: 0, c: 2, minz: 9, text: "2°", warm: 0 }], "light").features as F[];
+    expect([got[0]!.properties.minz, (warmthLayers("light")[0] as { filter?: unknown }).filter, (gaugeLayers("light", {}, "paper") as { id: string; filter?: unknown }[]).find((l) => l.id === "gauge-dot")!.filter])
+      .toEqual([9, ["<=", ["get", "minz"], ["zoom"]], ["<=", ["get", "minz"], ["zoom"]]]);
+  });
   it("the warmest takes the room first, and its ground says how warm", () => {
-    const got = warmthData([{ lon: 0, lat: 0, c: 7.2, text: "7°", warm: 0 }, { lon: 1, lat: 1, c: 21, text: "21°", warm: 2 }], "light").features as F[];
+    const got = warmthData([{ lon: 0, lat: 0, c: 7.2, minz: 7, text: "7°", warm: 0 }, { lon: 1, lat: 1, c: 21, minz: 9, text: "21°", warm: 2 }], "light").features as F[];
     expect(got.map((f) => [f.properties.text, f.properties.warm, f.properties.icon])).toEqual([["7°", 0, "t2195-light-warmth-0-2"], ["21°", 2, "t2195-light-warmth-2-3"]]);
     expect(got[1]!.properties.order as number).toBeLessThan(got[0]!.properties.order as number);
     expect(warmthData(null, "light").features).toEqual([]);
@@ -65,7 +71,7 @@ describe("(T2195) the images", () => {
       const have = made(theme);
       const named = [
         ...signs([-1, 0, 1, 2, 3, 4].flatMap((band) => (["up", "down"] as const).map((dir) => sign({ band, dir }))), false, theme).flatMap((f) => [f.properties.near, f.properties.far]),
-        ...(warmthData(["7°", "18°", "-1°", "104°"].flatMap((text) => ([0, 1, 2] as const).map((warm) => ({ lon: 0, lat: 0, c: 1, text, warm }))), theme).features as F[]).map((f) => f.properties.icon),
+        ...(warmthData(["7°", "18°", "-1°", "104°"].flatMap((text) => ([0, 1, 2] as const).map((warm) => ({ lon: 0, lat: 0, c: 1, minz: 4, text, warm }))), theme).features as F[]).map((f) => f.properties.icon),
         ...(dropData({ lon: [0, 0, 0], lat: [0, 0, 0], stretch: [0, 0, 0], z: null, steps: Uint8Array.of(1, 2, 3) }, theme).features as F[]).map((f) => f.properties.icon)];
       expect(named.filter((id) => !have.has(id as string))).toEqual([]);
       const looks = [...signImages(theme), ...dropImages(theme)].map((i) => `${i.width}:${Array.from(i.data).join()}`);
