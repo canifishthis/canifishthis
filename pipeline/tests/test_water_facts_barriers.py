@@ -456,9 +456,9 @@ def test_the_list_is_the_checked_rows_and_the_fraser_dam():
     import csv
     from pyproj import Transformer
     to = Transformer.from_crs(4326, 3005, always_xy=True)
-    table = Path(__file__).resolve().parents[2] / "tickets/T1649-files/obstacles-on-wrong-stream.csv"
+    table = Path(__file__).parent / "fixtures" / "wrong_river_checked.csv"       # cut from the ticket's table
     with open(table, encoding="utf-8", newline="") as f:
-        said = [r for r in csv.DictReader(f) if r["verdict"].startswith("wrong-river") and not r["reason"].startswith("NOT LISTED")]
+        said = list(csv.DictReader(f))
     left = list(W.ROWS)
     for r in said:
         x, y = to.transform(float(r["lon"]), float(r["lat"]))
