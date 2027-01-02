@@ -36,9 +36,13 @@ it("\"Depth chart\" opens the menu on the card's own map, and Done gives the win
   expect([store.claimed(), screen.queryByTestId("mini-map")]).toEqual([true, null]);
   const ask = { key: "x", box: [0, 0, 1, 1], maxZoom: 15, windowY: 0, height: 1, room: { top: 0, right: 0, bottom: 0, left: 0 }, info: null } as const;
   act(() => { store.set(ask); store.reveal("x"); });
+  // (T2211) the one chart is laid at once, on the card's own map; the menu is a second press
+  await act(async () => { fireEvent.click(screen.getByTestId("facts-map-chart")); });
+  expect([screen.queryByTestId("depth-charts-menu"), store.claimed()]).toEqual([null, false]);
   await act(async () => { fireEvent.click(screen.getByTestId("facts-map-chart")); });
   expect(screen.queryByTestId("depth-charts-menu")).not.toBeNull();
   expect([store.claimed(), store.get(), store.revealed(), !!screen.queryByTestId("mini-map")]).toEqual([false, null, false, true]);
+  await act(async () => { fireEvent.click(screen.getByTestId("depth-charts-none")); });
   await act(async () => { fireEvent.click(screen.getByTestId("depth-charts-done")); });
   expect([store.claimed(), store.revealed(), screen.queryByTestId("mini-map"), !!screen.queryByTestId("info-depth-map-window-cover")]).toEqual([true, false, null, true]);
 });
@@ -53,7 +57,7 @@ it("a part of a lake shows the whole lake's chart, its pictures asked by the lak
                lakes={{ file: "ready", facts: FACTS }} depthCharts={{ ...depthCharts, url } as never} tiles={{} as never} lakeFeed={{ facts: FACTS } as never} onView={() => undefined} />
   </FactsWindowContext.Provider></WaterViewsContext.Provider></LayoutWidthContext.Provider>);
   await screen.findByTestId("facts-map-chart");
-  await act(async () => { fireEvent.click(screen.getByTestId("facts-map-chart")); });
+  for (let i = 0; i < 2; i++) await act(async () => { fireEvent.click(screen.getByTestId("facts-map-chart")); });
   const files = url.mock.calls.map(([f]) => f);
   expect(files).toContain(depthChartFile.thumb("00000001", LAKE));
   expect(files.filter((f) => f.includes("-23"))).toEqual([]);

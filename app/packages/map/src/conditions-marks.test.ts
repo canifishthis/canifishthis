@@ -1,6 +1,6 @@
 /** (T2198) What stands over the rivers on the Conditions map: far out one arrow a river and no words, close up its day; the drops by how clear the water is. */
 import { describe, expect, it } from "vitest";
-import { dropData, dropImages, SIGN_FAR, SIGN_NAME, SIGN_NEAR, signData, signImages, signLayers, signTap, warmthData, warmthImages, warmthLayers } from "./conditions-marks";
+import { dropData, dropImages, SIGN_FAR, SIGN_NEAR, SIGN_NAME_UNTIL, signData, signImages, signLayers, signTap, warmthData, warmthImages, warmthLayers } from "./conditions-marks";
 import { gaugeLayers } from "./gaugeDots";
 import type { MapSigns } from "./map-props";
 import { STYLE_META } from "./style";
@@ -15,10 +15,13 @@ const drops = (steps: number[], z: number[] | null = steps.map(() => 7)) =>
 const made = (theme: string) => new Set([...signImages(theme), ...warmthImages(theme), ...dropImages(theme)].map((i) => i.id));
 
 describe("(T2198) the round arrows", () => {
-  it("close up each gauge says its day and the river's first one its name; far out nothing is said", () => {
+  it("close up each gauge says its day, and the river's first one its name in the same label until the map names the rivers; far out nothing is said", () => {
     const [one, two] = signs([sign(), sign({ station: "B", first: false, day: "Sat" })]);
-    expect([one!.properties.text, one!.properties.farText, one!.properties.name, one!.properties.order]).toEqual(["Fri", "", "Chilliwack", 0]);
-    expect([two!.properties.text, two!.properties.farText, "name" in two!.properties, two!.properties.order]).toEqual(["Sat", "", false, 1]);
+    expect([one!.properties.text, one!.properties.farText, one!.properties.named, one!.properties.order]).toEqual(["Fri", "", "Chilliwack Fri", 0]);
+    expect([two!.properties.text, two!.properties.farText, two!.properties.named, two!.properties.order]).toEqual(["Sat", "", "Sat", 1]);
+    // (T2211) a name is part of its own arrow's label: no layer writes one alone, which stood under another river's arrow
+    expect(signLayers("light").map((l) => [l.id, l.layout["text-field"]])).toEqual([
+      [SIGN_NEAR, ["step", ["zoom"], ["get", "named"], SIGN_NAME_UNTIL, ["get", "text"]]], [SIGN_FAR, ["get", "farText"]]]);
   });
   it("alone, one arrow a river with its name and day, near and far", () => {
     const got = signs([sign(), sign({ station: "B", first: false })], true);
@@ -33,7 +36,6 @@ describe("(T2198) the round arrows", () => {
   it("far and near never stand together, and far out it is the first of a river alone", () => {
     const by = Object.fromEntries(signLayers("light").map((l) => [l.id, l])) as Record<string, { minzoom?: number; maxzoom?: number; filter?: unknown }>;
     expect([by[SIGN_FAR]!.maxzoom, by[SIGN_FAR]!.filter]).toEqual([by[SIGN_NEAR]!.minzoom, ["==", ["get", "first"], true]]);
-    expect(by[SIGN_NAME]!.minzoom).toBe(by[SIGN_NEAR]!.minzoom);
   });
 });
 

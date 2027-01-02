@@ -1,14 +1,14 @@
 /** (T2198) THE CONDITIONS MAP'S ARROWS, TEMPERATURE LABELS AND DROPS on the web map (`../conditions-marks.ts`); the phone's: `../native/mapbox/View.tsx`. */
 import type * as maplibregl from "maplibre-gl";
-import { DROP, DROP_BEFORE, DROP_SOURCE, SIGN_FAR, SIGN_NAME, SIGN_NEAR, SIGN_SOURCE, WARMTH, WARMTH_SOURCE, dropData, dropImages, dropLayers, signData, signImages, signLayers, signTap,
+import { DROP, DROP_BEFORE, DROP_SOURCE, SIGN_FAR, SIGN_NEAR, SIGN_SOURCE, WARMTH, WARMTH_SOURCE, dropData, dropImages, dropLayers, signData, signImages, signLayers, signTap,
          warmthData, warmthImages, warmthLayers } from "../conditions-marks";
 import type { MapDrops, MapProps, MapSigns, MapTemperature } from "../map-props";
 import { tapBox } from "../sections";
 import type { WebMapRefs } from "./refs";
 import { useMarks, type Kind } from "./useStockedMarks";
 
-const SIGNS: Kind<MapSigns> = { images: signImages, sources: [{ id: SIGN_SOURCE, data: signData }], layers: signLayers, ids: [SIGN_NAME, SIGN_NEAR, SIGN_FAR] };
-const WARMTHS: Kind<readonly MapTemperature[]> = { images: warmthImages, sources: [{ id: WARMTH_SOURCE, data: warmthData }], layers: warmthLayers, ids: [WARMTH], before: SIGN_NAME };   // under the arrows, whichever came first: the top one takes the room
+const SIGNS: Kind<MapSigns> = { images: signImages, sources: [{ id: SIGN_SOURCE, data: signData }], layers: signLayers, ids: [SIGN_NEAR, SIGN_FAR] };
+const WARMTHS: Kind<readonly MapTemperature[]> = { images: warmthImages, sources: [{ id: WARMTH_SOURCE, data: warmthData }], layers: warmthLayers, ids: [WARMTH], before: SIGN_NEAR };   // under the arrows, whichever came first: the top one takes the room
 const DROPS: Kind<MapDrops> = { images: dropImages, sources: [{ id: DROP_SOURCE, data: dropData }], layers: dropLayers, ids: [DROP], before: DROP_BEFORE };
 
 export function useConditionsMarks(refs: WebMapRefs, c: MapProps["conditions"], theme: string) {

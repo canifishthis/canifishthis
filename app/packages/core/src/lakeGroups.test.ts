@@ -69,13 +69,13 @@ describe("(T2200) the words", () => {
       sub: "2 lakes · Skeena · 126 km W of Lower Post · MU 6-25", spoken: "Jennings Lakes, 2 lakes, Skeena, 126 km W of Lower Post, MU 6-25" });
     expect(lakeGroupWords(two, "Skeena · 126.27 km W of Lower Post", ["Skeena · 126.4 km W of Lower Post"]).sub)
       .toBe("2 lakes · Skeena · 126.27 km W of Lower Post · MU 6-25");
-    expect(lakeGroupWords([lake(5, { name: "Atlin", km: 7.9 }), lake(1)], null, []).sub).toBe("2 lakes · Region 6 · near Atlin · 8 km away · MU 6-25");
+    expect(lakeGroupWords([lake(5, { name: "Atlin", km: 7.9 }), lake(1)], null, []).sub).toBe("2 lakes · Region 6 · 8 km from Atlin · MU 6-25");
   });
   it("one lake of it: its size and where", () => {
     expect(lakeOfGroupWords(lake(897), "Skeena · 126.27 km W of Lower Post")).toEqual({
       name: "897 ha", sub: "126.27 km W of Lower Post", spoken: "Jennings Lakes, 897 ha, 126.27 km W of Lower Post" });
     expect(lakeOfGroupWords(lake(0.05), "Skeena").name).toBe("under 0.1 ha");
-    expect(lakeOfGroupWords(lake(null, { name: "Atlin", km: 7.9 }), null)).toEqual({ name: "Jennings Lakes", sub: "near Atlin · 8 km away", spoken: "Jennings Lakes, near Atlin, 8 km away" });
+    expect(lakeOfGroupWords(lake(null, { name: "Atlin", km: 7.9 }), null)).toEqual({ name: "Jennings Lakes", sub: "8 km from Atlin", spoken: "Jennings Lakes, 8 km from Atlin" });
   });
   it("the lines that list them", () => {
     expect([LAKE_GROUP_WORDS.all(72), LAKE_GROUP_WORDS.allOf("Jennings Lakes", 72)]).toEqual(["Show all 72 lakes", "Show all 72 lakes, Jennings Lakes"]);

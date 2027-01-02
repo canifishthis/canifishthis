@@ -33,8 +33,9 @@ const PAGE_KEYS = ["tab", "sheet", "scroll", "age", "res", "whole"] as const;
 /** (T1038) the keys only a water's link opens (its view, part and theme) */
 const WATER_KEYS = ["view", "part", "theme"] as const;
 /** the keys the phone opens from a link; (T1698) `here` / `tap`: the point the sender had tapped on that water, which opens
- *  nothing of its own (the water and its part are named beside it) */
-const READ_KEYS = new Set<string>(["regs", "view", "part", "theme", "fit", "gauge", "blk", "m", "here", "tap", "browse", ...DAY_KEYS, ...PAGE_KEYS, ...SPOT_KEYS]);
+ *  nothing of its own (the water and its part are named beside it); (T2211) `facts`: the Facts tab or map that `view` or `browse` names
+ *  opens, and the page or the map chosen on it is one press away */
+const READ_KEYS = new Set<string>(["regs", "view", "part", "theme", "fit", "gauge", "blk", "m", "here", "tap", "browse", "facts", ...DAY_KEYS, ...PAGE_KEYS, ...SPOT_KEYS]);
 /** (T1698) the keys our own addresses carry: every other one is somebody else's */
 const SITE_KEYS = new Set<string>([...ROUTE_KEYS, ...READ_KEYS]);
 

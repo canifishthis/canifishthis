@@ -5,7 +5,7 @@
  * Nothing here decides (AGENTS 25): the map is `@app/ui` `useStreamMap`'s model (core `streamMapView` over the water's facts and main stem); its marks are `@app/map` `info-marks.ts`'s.
  * A stream with nothing to draw on a map (the model's `view.map` false) has no map (AGENTS 32).
  */
-import { useContext, useMemo } from "react";
+import { useContext, useMemo, useState } from "react";
 import { View } from "react-native";
 import { CHART_MAP_LOCK, factsMapFrame, fitCameraIn, INFO_MAP_WORDS, infoMapLock } from "@app/core";
 import { useWindowClass, type StreamMapModel } from "@app/ui";
@@ -18,6 +18,7 @@ import { MiniMap } from "../MiniMap";
 import { FactsWindowContext } from "../shell/factsWindow";
 import { FactsWindowCover } from "../shell/FactsWindowCover";
 import { useFactsWindowSlot } from "../shell/useFactsWindowSlot";
+import { ClosedLandKey } from "../shell/KeyBody";
 import { MAP_EDGE, type Palette } from "../theme";
 import { BigMapOver, useBigMap, useStreamPlaces, type GoTo } from "./BigMap";
 import { BarKey, barRoom, GroundSwitch, MapKeys } from "./FactsMapBar";
@@ -64,17 +65,21 @@ export function StreamPinnedMap({ model, tiles, theme, palette, basemap, width, 
   const grown = useBigMap({ places, box, rest: frame, page: low ? null : page, fill, go }), { height } = grown;
   // (T1506) a window onto the browse map kept under the card (`shell/factsWindow.ts`): this slot draws no map of its own
   const store = useContext(FactsWindowContext);
+  // (T2211) the red hatching is named while it is in view: this map's height is its own, so the row under it moves no edge of it
+  const [closedLand, setClosedLand] = useState(false);
   // (T1570, owner 2026-12-14 "A: grey others") the other waters grey, this stream lit and plain, its reach line over it
   const slot = useFactsWindowSlot(store, store && !fill && !grown.big && frame?.room && box && view.map
-    ? { key: `stream:${box.join(",")}`, box, maxZoom: FRAME_MAX_ZOOM, room: frame.room, info,
+    ? { key: `stream:${box.join(",")}`, box, maxZoom: FRAME_MAX_ZOOM, room: frame.room, info, onClosedLand: setClosedLand,
         look: { modes: STREAM_CARD_MODES, groups: STREAM_CARD_GROUPS, sections: sections as never } } : null, height);
   // (T1687) the window's class, as the lake's map: a desktop's card is as narrow as a phone, its window is not
   const windowClass = useWindowClass(), zoomControls = (fill && !name) || zoomButtonsShown(windowClass);
   if (!view.map || !frame) return null;
   // under the small map the river's own card says how far the fish swim, in the same colour
-  const bar = view.reach && view.reach.legend.length > 0 && (fill || grown.big || !view.words) && (
+  const reach = view.reach && view.reach.legend.length > 0 && (fill || grown.big || !view.words) ? view.reach.legend : [];
+  const bar = (reach.length > 0 || closedLand) && (
     <MapKeys palette={palette} floating={fill && !low}>
-      {view.reach.legend.map((l) => <BarKey key={l.shade} palette={palette} word={l.words} swatch={<Swatch colour={l.shade === "dark" ? shade.dark : shade.light} dashed={l.shade === "light"} />} />)}
+      {reach.map((l) => <BarKey key={l.shade} palette={palette} word={l.words} swatch={<Swatch colour={l.shade === "dark" ? shade.dark : shade.light} dashed={l.shade === "light"} />} />)}
+      {closedLand && <ClosedLandKey palette={palette} theme={theme} />}
     </MapKeys>
   );
   return (
@@ -84,7 +89,7 @@ export function StreamPinnedMap({ model, tiles, theme, palette, basemap, width, 
         {!slot.on && (
         <MiniMap at={tiles} palette={palette} theme={theme} camera={frame.camera} height={height} style={fill ? { flex: 1 } : undefined} bare creditsChip creditsBottom={grown.foot}
                  zoomControls={zoomControls} view="plain" basemap={basemap} waterLine={{ sections: sections as never, box }} info={info} onError={onError} onWhole={onWhole} lockTo={grown.moving ? CHART_MAP_LOCK : lock} fit={grown.fit}
-                 modes={STREAM_CARD_MODES} groups={STREAM_CARD_GROUPS} highlight={sections as never} focus selection="dim" />
+                 modes={STREAM_CARD_MODES} groups={STREAM_CARD_GROUPS} highlight={sections as never} focus selection="dim" onClosedLand={setClosedLand} />
         )}
         {/* (T1629) the window covered until the browse map has drawn its fit */}
         {slot.covered && <FactsWindowCover palette={palette} testID={`${testID}-window-cover`} />}

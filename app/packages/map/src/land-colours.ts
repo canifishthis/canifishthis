@@ -31,3 +31,10 @@ export function landKeyColours(theme: string): Readonly<Record<LandKind, LandLoo
     permit: hatched("color.status.restricted", "single"),
   };
 }
+
+/** (T2211) Private land's: a pale tint with a thin line round every lot, each at its own strength. */
+export interface LotsLook { readonly ground: string; readonly colour: string; readonly opacity: number; readonly line: { readonly width: number; readonly opacity: number } }
+export function privateLandKeyColours(theme: string): LotsLook {
+  return { ground: colour(theme, "color.ui.basemap.ground"), colour: colour(theme, "color.parcel.private"), opacity: amount(theme, "opacity.parcel"),
+           line: { width: amount(theme, "width.parcel.edge"), opacity: amount(theme, "opacity.parcel.edge") } };
+}

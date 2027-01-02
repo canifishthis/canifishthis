@@ -15,7 +15,7 @@ import { LIGHT } from "../theme";
 afterEach(cleanup);
 describe("the Info foot's body", () => {
   const info = (picked: "runs" | "depth") => ({
-    runsOffered: true, infoDepth: picked === "depth", chooseInfo: () => {}, mm: { onConditions: false },
+    runsOffered: true, stocking: { feed: null, loading: false, lost: false, again: () => {} }, infoDepth: picked === "depth", chooseInfo: () => {}, mm: { onConditions: false },
     depthSegment: { has: true, file: "ready", sheets: 0 }, layers: { effective: { water: "regulations", groups: {} } }, onChooseLayer: () => {},
     runs: { species: [], chosen: [], facts: null, loading: false, problem: null, pentad: 0, today: 0, year: 2026,
             toggle: () => {}, only: () => {}, all: () => {}, setPentad: () => {} },
@@ -39,7 +39,7 @@ describe("the Info foot's body", () => {
     // MUTATION: the line drawn whatever is in view; the button without its press
     const showNearest = vi.fn();
     const draw = (picked: "runs" | "stocked", noStocked: boolean) => {
-      render(at(<InfoFoot col={{ ...(info("runs") as object), infoStocked: picked === "stocked", stocking: { data: null, state: "ready" }, stockedSegment: "ready", noStocked, showNearest } as never} palette={LIGHT} theme="light" />));
+      render(at(<InfoFoot col={{ ...(info("runs") as object), infoStocked: picked === "stocked", noStocked, showNearest } as never} palette={LIGHT} theme="light" />));
       const said = screen.queryByTestId("info-stocked-none")?.textContent ?? null;
       if (said) fireEvent.click(screen.getByTestId("info-stocked-nearest"));
       cleanup();
@@ -47,6 +47,17 @@ describe("the Info foot's body", () => {
     };
     expect([draw("stocked", true), draw("stocked", false), draw("runs", true)]).toEqual(["No stocked lakes on this screen.Show the nearest", null, null]);
     expect(showNearest).toHaveBeenCalledTimes(1);
+  });
+
+  it("(T2211) the stocked fish that could not be read are said, with Try again, and the Stocked button stays; no key of a map that draws none", () => {
+    const again = vi.fn(), lost = { feed: null, loading: false, lost: true, again };
+    render(at(<InfoFoot col={{ ...(info("runs") as object), hasStocked: true, infoStocked: true, stocking: lost } as never} palette={LIGHT} theme="light" />));
+    expect([screen.getByTestId("info-stocked-fault").textContent, !!screen.getByTestId("info-show-stocked"), screen.queryByTestId("map-key-chip")]).toEqual(["The app could not load the stocked fish", true, null]);
+    fireEvent.click(screen.getByTestId("info-stocked-again"));
+    expect(again).toHaveBeenCalledTimes(1);
+    cleanup();
+    render(at(<InfoFoot col={{ ...(info("runs") as object), hasStocked: true, stocking: lost } as never} palette={LIGHT} theme="light" />));   // on Runs nothing of it
+    expect(screen.queryByTestId("info-stocked-fault")).toBeNull();
   });
 
   it("(T1294, T1307) the Depth key says the chart can pass the Atlas shore, and its no-chart swatch is the map's grey", () => {

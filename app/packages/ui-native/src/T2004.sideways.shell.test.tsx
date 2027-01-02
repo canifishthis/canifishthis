@@ -91,7 +91,7 @@ describe("the panel beside the map", () => {
     size(740, 360);
     await mount(740);
     await tab("Conditions");
-    act(() => { fireEvent.focus(screen.getByTestId("top-bar").querySelector("input")!); });
+    act(() => { fireEvent.click(screen.getByTestId("top-bar").querySelector("input")!); });
     await waitFor(() => expect(layout()).toMatchObject({ panel: false, beside: false, field: "0px" }));
   }, 20_000);
 });

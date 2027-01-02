@@ -12,13 +12,14 @@ import { LIGHT } from "../theme";
 import { MapGroundProvider } from "../shell/MapGround";
 
 vi.mock("../MiniMap", () => ({
-  MiniMap: (p: { info?: unknown; waterLine?: { sections: readonly number[]; box?: unknown }; height?: number; bare?: boolean; creditsChip?: boolean; onError?: (e: Error, asksAgain?: boolean) => void; onWhole?: () => void; lockTo?: unknown; zoomControls?: boolean }) => (
+  MiniMap: (p: { info?: unknown; waterLine?: { sections: readonly number[]; box?: unknown }; height?: number; bare?: boolean; creditsChip?: boolean; onError?: (e: Error, asksAgain?: boolean) => void; onWhole?: () => void; onClosedLand?: (d: boolean) => void; lockTo?: unknown; zoomControls?: boolean }) => (
     <View><Text testID="mini-map">{JSON.stringify({ info: p.info, water: p.waterLine?.sections, box: p.waterLine?.box, height: p.height, bare: p.bare, chip: p.creditsChip })}</Text>
       <Text testID="mini-map-lock">{JSON.stringify(p.lockTo ?? null)}</Text>
       <Text testID="mini-map-zoom">{String(p.zoomControls)}</Text>
       <Text testID="mini-map-fail" onPress={() => p.onError?.(new Error("info marks: lines refused"))}>fail</Text>
       <Text testID="mini-map-lost" onPress={() => p.onError?.(new Error("a tile did not come"), true)}>lost</Text>
-      <Text testID="mini-map-whole" onPress={() => p.onWhole?.()}>whole</Text></View>
+      <Text testID="mini-map-whole" onPress={() => p.onWhole?.()}>whole</Text>
+      <Text testID="mini-map-closed" onPress={() => p.onClosedLand?.(true)}>closed</Text><Text testID="mini-map-clear" onPress={() => p.onClosedLand?.(false)}>clear</Text></View>
   ),
 }));
 // (W46) the card's map failures are REPORTED (`mapError`, recorded here) and said
@@ -65,6 +66,14 @@ describe("the pinned map's own bar (jasij 2027-01-02)", () => {
 const pinned = (f = ENGLISHMAN, stem = STEM) => render(<StreamPinnedMap model={model(f, stem)} tiles={{} as never} theme="light" palette={LIGHT} width={360} page={700} />);
 
 describe("(T1332) the stream's map", () => {
+  it("(T2211) red hatched land is named under the map while some is in view, and only then", () => {
+    pinned();
+    expect(screen.queryByTestId("closed-land-key")).toBeNull();
+    fireEvent.click(screen.getByTestId("mini-map-closed"));
+    expect(screen.getByTestId("facts-map-keys").textContent).toBe("No entry or no fishing");
+    fireEvent.click(screen.getByTestId("mini-map-clear"));
+    expect(screen.queryByTestId("facts-map-keys")).toBeNull();
+  });
   it("Englishman River: the map handed the reach and the numbers, and held to its water", () => {
     pinned();
     const map = JSON.parse(screen.getByTestId("mini-map").textContent!);

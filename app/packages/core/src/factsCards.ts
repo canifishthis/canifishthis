@@ -32,7 +32,7 @@ export const FACTS_CARD_WORDS = {
   fishOnMap: "Fish on the map", month: "Month", now: "Now", key: "Key", fishPick: "Fish",
   allFish: "All fish",
   /** over the run chart: in how much of the province the fish are */
-  areasWith: (fish: string | null) => `Areas with ${(fish ?? "fish").toLowerCase()}`,
+  areasWith: (fish: string | null) => `Areas in B.C. with ${(fish ?? "fish").toLowerCase()}`,
   mostIn: (month: string) => `Most in ${month}`,
 } as const;
 const W = FACTS_CARD_WORDS;

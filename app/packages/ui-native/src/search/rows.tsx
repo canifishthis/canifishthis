@@ -4,7 +4,7 @@ import { lakeGroupWords, nameKey, POINT_WORDS, RECENT_MAX, SEARCH_BAR, SEARCH_FI
 import type { ItemId, NameHit, NearHit, PlaceHit } from "@app/data";
 import type { StreamPlace } from "@app/data/regs/place";
 import type { FromTown } from "@app/ui/searchPart";
-import { isSelected, resultGroups, type CutHit, type GaugeHit, type SearchPick, type SearchSession, type SearchTarget } from "@app/ui";
+import { GAUGES_FOUND, isSelected, resultGroups, type CutHit, type GaugeHit, type SearchPick, type SearchSession, type SearchTarget } from "@app/ui";
 
 export type Row =
   | { t: "head"; key: string; label: string; right?: string; back?: boolean; place?: boolean;
@@ -29,8 +29,8 @@ export type Row =
   /** A group name that only points: its line (`seeLine`) and a way to open each water it names. */
   | { t: "see"; key: string; line: string; see: readonly { name: string; item: ItemId | null }[] }
   | { t: "note"; key: string; text: string }
-  /** (T2100) the line that lists every place found */
-  | { t: "more"; key: string; text: string }
+  /** (T2100) the line that lists every place found, or (T2211) every gauge */
+  | { t: "more"; key: string; text: string; of: "places" | "gauges" }
   /** (T368) a read that failed: the one failure face (`ErrorState`), never a plain note */
   | { t: "failed"; key: string; text: string }
   /** (T247) the recent searches, (T730) as ONE compact block: its heading with Clear, then a small tag per search that
@@ -69,13 +69,15 @@ export function sheetRows(pick: SearchPick, s: SearchSession, recents: readonly 
       if (told) return;
       told = true;
       rows.push({ t: "head", key: "gh", label: SEARCH_FIND.gaugesHead(s.gauges.length) });
-      for (const g of s.gauges) rows.push({ t: "gauge", key: `g:${g.station}`, gauge: g });
+      const all = pick.allGauges || s.gauges.length <= GAUGES_FOUND;
+      for (const g of all ? s.gauges : s.gauges.slice(0, GAUGES_FOUND)) rows.push({ t: "gauge", key: `gauge:${g.station}`, gauge: g });
+      if (!all) rows.push({ t: "more", key: "more-gauges", text: SEARCH_BAR.allGauges(s.gauges.length), of: "gauges" });
     };
     for (const g of resultGroups(s.results, pick.allPlaces, s.lakeGroups)) {
       if (g.kind === "places") {
         if (g.places.length) rows.push({ t: "head", key: "ph", label: g.title, right: g.note, place: true, band: true });
         for (const p of g.places) rows.push({ t: "place", key: `p:${p.place}`, place: p });
-        if (g.more !== null) rows.push({ t: "more", key: "more", text: g.more });
+        if (g.more !== null) rows.push({ t: "more", key: "more", text: g.more, of: "places" });
       } else if (g.kind === "cuts") {
         rows.push({ t: "head", key: "ch", label: g.title });
         for (const c of g.cuts) rows.push({ t: "cut", key: `c:${c.item}:${c.at.blk}:${c.at.m}`, cut: c });
@@ -84,10 +86,17 @@ export function sheetRows(pick: SearchPick, s: SearchSession, recents: readonly 
         for (const p of g.pointers) rows.push({ t: "see", key: `s:${p.hit.entry}`, line: p.line, see: p.hit.see });
       } else {
         const many = g.waters.length > FEW_WATERS;
-        if (many) gauges();
+        // (T2211) a water of the very name typed stands above its gauges
+        const named = many && !told ? g.waters.filter((w) => s.results.exact?.has(w.hit.item)) : [];
+        if (many && !named.length) gauges();
         rows.push({ t: "head", key: `wh:${g.title}`, label: g.title });
         const same = (h: NameHit) => s.sameNames?.get(h.item) ?? null;
-        for (const w of g.waters) {
+        const rest = named.length ? g.waters.filter((w) => !named.includes(w)) : g.waters;
+        for (const w of [...named, ...rest]) {
+          if (named.length && w === rest[0]) {
+            gauges();
+            rows.push({ t: "head", key: `wh:${SEARCH_BAR.otherWaters}`, label: SEARCH_BAR.otherWaters });
+          }
           const row = { t: "water", key: `w:${w.hit.item}`, hit: w.hit, dup: w.dup, same: same(w.hit) } as const;
           if (!w.lakes) { rows.push(row); continue; }
           const others = g.waters.filter((o) => o !== w && nameKey(o.hit.name) === nameKey(w.hit.name)).map((o) => same(o.hit));
@@ -100,7 +109,7 @@ export function sheetRows(pick: SearchPick, s: SearchSession, recents: readonly 
           else if (isSelected(pick, waterTarget(group)))
             rows.push({ t: "lakes", key: `lakes:${w.hit.item}`, item: w.hit.item, name: w.hit.name, n: w.lakes.length });
         }
-        if (!many) gauges();
+        if (!many || named.length) gauges();
       }
     }
     gauges();

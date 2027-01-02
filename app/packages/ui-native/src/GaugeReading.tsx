@@ -65,6 +65,7 @@ export function GaugeReading({ source, station, palette, theme, feed, notes, tid
           </View>
           {r.mean && !noRecord && <Text testID="gauge-mean" style={{ ...TYPE.body, color: palette.ink }}>{r.mean}</Text>}
           {(noRecord ?? r.standing) && <Text testID={noRecord ? "reading-no-record" : "gauge-standing"} style={{ ...TYPE.bodyStrong, color: palette.ink }}>{noRecord ?? r.standing}</Text>}
+          {r.ice && <Text testID="gauge-ice" style={{ ...TYPE.body, color: palette.ink }}>{r.ice}</Text>}
         </View>
       )}
       {r?.ranked && !noRecord && (

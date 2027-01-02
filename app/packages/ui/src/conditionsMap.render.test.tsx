@@ -2,8 +2,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { bcToday, dayChip, shiftDay, wallIso, zoomForMagnitude, type ClarityPlaces, type RiverClarity } from "@app/core";
-import { buildTemperatureClasses, type StationId, type WaterSource } from "@app/data";
+import { buildStandingClasses, buildTemperatureClasses, type StationId, type WaterSource } from "@app/data";
 import { gaugesNow, useConditionsMap } from "./conditionsMap";
+import { viewBasinAsk } from "./basinDays";
+import { useForecastRow } from "./forecastRow";
 import type { PanelFeed } from "./panel";
 
 afterEach(cleanup);
@@ -91,6 +93,19 @@ describe("(T2198) useConditionsMap", () => {
     expect(on.current.marks!.signs!.at.map((s) => s.station)).toEqual(["UP"]);
     expect(on.current.line!.up).toEqual(new Set([3]));
     expect([after.current.marks!.signs!.at, after.current.line]).toEqual([[], null]);
+    expect(after.current.room).toEqual({ text: on.current.line!.text, short: on.current.line!.short });   // (T2211) its room stays
+  });
+  // MUTATION PIN (T2211): after a start with no signal the days came on Try again, and every river stayed grey
+  it("Try again on the days has the map ask for its readings too", async () => {
+    let up = false;
+    const f = { index: async () => (up ? IDX : null) } as unknown as PanelFeed, map = hook({ feed: f }).result;
+    const days = { ...source, standingClasses: async () => buildStandingClasses("r", [], new Map(), new Map(), new Map([["C", []]])) } as unknown as WaterSource;
+    const row = renderHook(() => useForecastRow({ source: days, feed: f, basin: viewBasinAsk({ id: "C", name: "Chilliwack" }, null), quantity: "discharge", horizon: 0, enabled: true })).result;
+    await waitFor(() => expect([row.current.state, map.current.known !== null]).toEqual(["ready", true]));
+    expect(map.current.line).toBeNull();
+    up = true;
+    act(() => { (row.current as { again: () => void }).again(); });
+    await waitFor(() => expect(map.current.line).not.toBeNull());
   });
   it("only those rivers, and back again; with none in view the colours come back by themselves", async () => {
     const { result } = hook();
@@ -118,7 +133,7 @@ describe("(T2198) useConditionsMap", () => {
     const { result } = hook({ feed: withClarity });
     await waitFor(() => expect(result.current.marks?.drops).toBeTruthy());
     act(() => result.current.setOnly(true));
-    expect([result.current.marks!.drops, result.current.clarity, result.current.known!.at(2)]).toEqual([null, "none", 1]);
+    expect([result.current.marks!.drops, result.current.clarity, result.current.known!.at(2)]).toEqual([null, "held", 1]);
   });
   it("not a proven pair, or another tab in front: nothing", async () => {
     for (const given of [{ paired: false }, { on: false }]) {

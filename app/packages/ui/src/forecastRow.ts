@@ -12,22 +12,22 @@
  * (T417) NO FLICKER BETWEEN GROUPS: when the view moves to another group the last group's row STAYS up, under its own name,
  * until the new group's days are in, then swaps in one render; only a first ask or another quantity draws `loading`.
  */
-import { useMemo, useRef } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import { BASIN_DAYS_WORDS, bcNow, forecastRowVM, FORECAST_ROW_DAYS, type ForecastRowVM, type GroupChange, type GroupForecastDay,
          type Horizon, wallIso } from "@app/core";
 import { basinChange, basinForecastDays, type Basin, type Parameter, type WaterSource } from "@app/data";
 import { useAskAgain, useRetried } from "./askAgain";
 import { useAsync, type Async } from "./async";
 import { sourceKey } from "./conditionsColour";
-import { useFeedVersion } from "./feedVersion";
+import { askGaugesAgain, useFeedVersion } from "./feedVersion";
 import type { PanelFeed } from "./panel";
 import { useBcToday } from "./today";
 
 export type ForecastRowState =
-  | { readonly state: "loading" }
+  | { readonly state: "loading"; /** (T2211) what sends the gauges' files again where they hang (`GaugeFeed.stuck`) */ readonly stuck?: PanelFeed["stuck"] }
   | { readonly state: "failed"; readonly error: Error; /** (T2005) read the days again now */ readonly again?: () => void }
   | { readonly state: "none"; readonly line: string }
-  | { readonly state: "ready"; readonly basin: Basin; readonly vm: ForecastRowVM };
+  | { readonly state: "ready"; readonly basin: Basin; readonly vm: ForecastRowVM; /** (T2211) read the feed again now, where it is not here (`vm.offline`) */ readonly again?: () => void };
 
 export function useForecastRow(i: {
   source: WaterSource; feed: PanelFeed | undefined;
@@ -58,7 +58,8 @@ export function useForecastRow(i: {
   }, `forecast-row:${sourceKey(source)}:${id}:${quantity}:${i.epoch ?? 0}:${feed ? 1 : 0}#${v}:${today}${ask.n ? `#${ask.n}` : ""}`, asks,
      `forecast-row:${sourceKey(source)}:${id}:${quantity}`);
   useRetried(ask, days.state, id);
-  const again = ask.again;
+  // (T2211) a request that hangs is given up first: the new ask would only join it. The colours and the dots on the map ask with the days
+  const askAgain = ask.again, again = useCallback(() => { feed?.stuck?.()?.(); askGaugesAgain(); askAgain(); }, [feed, askAgain]);
   const now = i.now;
   const shown = useRef<{ src: number; basin: Basin; quantity: Parameter; from: Date; days: GroupForecastDay[] | null; change: GroupChange | null } | null>(null);
   return useMemo((): ForecastRowState => {
@@ -70,11 +71,11 @@ export function useForecastRow(i: {
     if (days.state === "failed" && group !== null && basin.state === "ready") return { state: "failed", error: days.error, again };
     if (group !== null && days.state === "ready" && days.value.id === group.id && days.value.quantity === quantity) {
       shown.current = { src: sourceKey(source), basin: group, quantity, from: days.value.from, days: days.value.days, change: days.value.change };
-      return { state: "ready", basin: group, vm: forecastRowVM(group.name, days.value.days, horizon, quantity, now ?? days.value.from, days.value.change) };
+      return { state: "ready", again, basin: group, vm: forecastRowVM(group.name, days.value.days, horizon, quantity, now ?? days.value.from, days.value.change) };
     }
     const held = shown.current;
     if (held && held.quantity === quantity && held.src === sourceKey(source))
-      return { state: "ready", basin: held.basin, vm: forecastRowVM(held.basin.name, held.days, horizon, quantity, now ?? held.from, held.change) };
-    return { state: "loading" };
-  }, [source, basin, group, days, horizon, quantity, now, again]);
+      return { state: "ready", again, basin: held.basin, vm: forecastRowVM(held.basin.name, held.days, horizon, quantity, now ?? held.from, held.change) };
+    return { state: "loading", stuck: feed?.stuck };
+  }, [source, feed, basin, group, days, horizon, quantity, now, again]);
 }

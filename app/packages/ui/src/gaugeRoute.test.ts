@@ -19,6 +19,11 @@ describe("(T1194) ?gauge=<station>", () => {
   it("leaving the page drops the address (back on the map says no gauge)", () => {
     expect(routeSearch(reduce(tapped("08MH024"), { type: "back" }), "?gauge=08MH024")).toBe("?browse=conditions");
   });
+  it("(T2211) one picked from search's list keeps the list under it; a dot tapped beside the list ends the search", () => {
+    const searching = reduce(HOME, { type: "search", open: true });
+    expect(reduce(reduce(searching, openGauge("08MH024" as StationId, { found: true })), { type: "back" })).toEqual(searching);
+    expect(reduce(reduce(searching, openGauge("08MH024" as StationId)), { type: "back" })).toEqual(HOME);
+  });
   it("a malformed station, or a gauge beside another place, is refused by name", () => {
     expect(() => parseStartLink("?gauge=../x")).toThrow(/gauge=/);
     expect(() => parseStartLink("?gauge=08MH024&show=gnis:1")).toThrow(/gauge=/);

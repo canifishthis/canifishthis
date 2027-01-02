@@ -616,6 +616,23 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     (10 or more, on a river with many places, e.g. Fraser River) both numbers are inside the dot. (d) Vedder River > Facts > "Insect hatches": each row ends with its months and the bars have full colours. (e) Reginald Lake > Facts:
     "Years stocked, by month" over the bars; open it: "All sizes" is chosen; under "Fish here" the rainbow trout says "stocked 2026". (f) Conditions map: the eight days stand in one row. A gauge's page: "Chart | Table" and the year buttons stand in one row, no word cut. With VoiceOver or TalkBack an insect's row says its months.
 
+89. T2211, seven fixes of the screens audit. BEFORE MERGE, a build of its branch's last commit on an Android phone or emulator and the iPhone simulator, on staging's data.
+    (a) Conditions, over the Fraser Valley: press each day in turn. The day buttons never move up or down. River names with arrows read as one label ("Chehalis Wed"). Press "rivers rise a lot": the grey patch says "Other rivers".
+    (b) Layers > Private land on, then Key on Conditions: the private land sample looks like the land on the map, and the key names Gauge and Not fishable. Facts > Runs: lakes are as strong as rivers.
+    (c) Open Vedder River > Facts, and then > Map: "No entry or no fishing" stands under the small map, and at the foot of the Map tab; it goes when you zoom in where no such land is in view. Open the small map to full size: same. The map never swings or closes the app (iPhone).
+    (d) Cultus Lake > Facts: one press on Chart lays the chart on the map. A second press opens the list where a lake has more than one.
+    (e) Search "fraser river gauge": "Show all 19 gauges" (the number may differ), open one, go back with the phone's Back and with the page's own: both return to the list.
+    (f) No signal after a clean start: Conditions says "Could not load the river readings" with Try again; Facts > Stocked says "The app could not load the stocked fish". Largest text: no word is cut in (a) to (f).
+    Seen on both phones on 2027-01-02 (the Mac, a build that holds 1f45206c83): (a) to (e), and (f) on Android. On 8918185529 (the Mac, the same day): (g) on Android, (h) on both, (i) on both without the
+    framing below, (j) on Android without the chart list. Left, on 11af2abae3 or later: the framing in (i), and the chart list in (j).
+    (g) Android: start with no saved readings and no signal, open Conditions, give the signal back, press "Try again": rivers and gauge dots have their colours for "Now" within seconds.
+    (h) Search "fraser river", "Show all", scroll far down, open a gauge, Back: the same rows. Both phones.
+    (i) Small phone, largest text: Vedder River and Cultus Lake > Map: "No entry or no fishing" is whole, near the map's foot, over the Mapbox logo. On a low map the river stands above it. On 360 x 640
+        points at twice the text size the river is framed as before, partly under it, and never zooms out to the coast (it did on 11af2abae3). Move
+        the map: it stays where you put it, and never swings or closes the app (iPhone).
+    (j) On a slow line, if it is easy: Conditions says "Still loading" in the card after 5 seconds (the days go up once by that line, about 44 points: known, left as it is); Cultus Lake > Facts > Chart opens the list with "opening", and the list stays open
+        when the chart is there, until Done.
+
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).
 The tests for deliberate breaks (T1041, new test files only): their logic ran in the cloud.

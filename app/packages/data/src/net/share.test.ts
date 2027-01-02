@@ -65,6 +65,16 @@ describe("shareFetch", () => {
     g.go(); await f(U);
     expect(g.calls).toHaveLength(2);
   });
+  it("(T2211) an ask after one asker gave up is a new request, though another still waits on the old one", async () => {
+    const g = gated(), f = shareFetch(g.fn), c1 = new AbortController();
+    const a = f(U, { signal: c1.signal }), b = f(U);
+    c1.abort();
+    await expect(a).rejects.toMatchObject({ name: "AbortError" });
+    const again = f(U);
+    expect([g.calls.length, g.calls[0]!.init!.signal!.aborted]).toEqual([2, false]);
+    g.go();
+    expect([(await b).ok, (await again).ok]).toEqual([true, true]);
+  });
   /** a request whose body sends 8 bytes and then stalls for ever; `cancelled` counts the cancels that reached it */
   function stalling() {
     const at = { cancelled: 0, calls: [] as (string | null)[] };

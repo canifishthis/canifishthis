@@ -122,6 +122,9 @@ export const VISIBLE_LAYERS: readonly string[] = ["stream", "lake", "lake_flowin
  *  whether the map DRAWS any of it on screen (`MapProps.onDepthFine`), never the lake file, so the key says what the map shows. */
 export const DEPTH_FINE_LAYERS: readonly string[] = ["depth_band_fine"];
 
+/** (T2211) The land drawn with the red hatching, "No entry or no fishing": a river's own small map names it only while it draws some (`MapProps.onClosedLand`). */
+export const CLOSED_LAND_LAYERS: readonly string[] = ["no_access", "eco_reserve", "park_closed"];
+
 export { sectionIdOf };
 
 /** The first ATLAS feature that names a section, as its handle (`tile-keys.ts`). */

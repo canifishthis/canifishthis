@@ -98,7 +98,7 @@ describe("the forecast row over the 2026-11-28 feed", () => {
   it("an absent feed is offline, not 'no reading'", () => {
     const none = basinForecastDays(fx.groups.COWN!.members, null as never, "discharge", FORECAST_ROW_DAYS);
     expect(none).toBeNull();
-    expect(forecastRowVM("X", none, 0, "discharge", TODAY)).toMatchObject({ offline: true, sentence: "X: no live gauge data" });
+    expect(forecastRowVM("X", none, 0, "discharge", TODAY)).toMatchObject({ offline: true, sentence: "Could not load the river readings" });
   });
 });
 

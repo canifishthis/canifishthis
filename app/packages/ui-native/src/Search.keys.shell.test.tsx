@@ -85,7 +85,7 @@ const RIVER = "Show Chilliwack River";
 describe("(T858) ↓ / ↑ move a highlight through the results, from the field and back", () => {
   it("the focus stays in the field, the key is taken, and the field names the highlighted row", async () => {
     mount();
-    act(() => { field().focus(); });
+    act(() => { field().focus(); fireEvent.click(field()); });
     await typeIn("chilliwack");
     const combo = [field().getAttribute("role"), field().getAttribute("aria-expanded"),
                    !!document.getElementById(field().getAttribute("aria-controls") ?? "")];
@@ -104,7 +104,7 @@ describe("(T858) ↓ / ↑ move a highlight through the results, from the field 
 
   it("↓ at the last stop stays there; Escape with a highlight still closes search; closed, the field says so", async () => {
     mount();
-    act(() => { field().focus(); });
+    act(() => { field().focus(); fireEvent.click(field()); });
     await typeIn("chilliwack river");
     for (let i = 0; i < 40; i++) key("ArrowDown");
     const last = lit();
@@ -118,7 +118,7 @@ describe("(T858) ↓ / ↑ move a highlight through the results, from the field 
 
   it("typing forgets the highlight", async () => {
     mount();
-    act(() => { field().focus(); });
+    act(() => { field().focus(); fireEvent.click(field()); });
     await typeIn("chilliwack");
     key("ArrowDown");
     const before = lit();
@@ -131,7 +131,7 @@ describe("(T858) Enter presses the highlighted stop, by the same path as a click
   it("a water row: framed, the sheet at half, the focus kept in the field; its Open is the next stop, and Enter opens " +
      "the water", async () => {
     mount();
-    act(() => { field().focus(); });
+    act(() => { field().focus(); fireEvent.click(field()); });
     await typeIn("chilliwack");
     key("ArrowDown"); key("ArrowDown");
     const onRow = lit();
@@ -149,7 +149,7 @@ describe("(T858) Enter presses the highlighted stop, by the same path as a click
   // MUTATION: judge the stop by its name alone (`leavesSearch`) -> the focus is pulled back into a field that is gone
   it("(T2100) Enter twice on a water's row, as two taps: framed, then opened, its page keeping the focus", async () => {
     mount();
-    act(() => { field().focus(); });
+    act(() => { field().focus(); fireEvent.click(field()); });
     await typeIn("chilliwack river");
     key("ArrowDown"); key("Enter");
     await settle();
@@ -162,7 +162,7 @@ describe("(T858) Enter presses the highlighted stop, by the same path as a click
   it("a town: its waters are listed, the highlight starts again from the field, and ↓ reaches ← All results first",
      async () => {
     mount();
-    act(() => { field().focus(); });
+    act(() => { field().focus(); fireEvent.click(field()); });
     await typeIn("chilliwack");
     key("ArrowDown");
     key("Enter");
@@ -183,7 +183,7 @@ describe("(T858) Enter presses the highlighted stop, by the same path as a click
   it("Enter with nothing highlighted shows the water of that name, else the first row; a second Enter opens it", async () => {
     const enterOn = async (q: string) => {
       mount();
-      act(() => { field().focus(); });
+      act(() => { field().focus(); fireEvent.click(field()); });
       await typeIn(q);
       const free = key("Enter");
       await settle();
@@ -199,7 +199,7 @@ describe("(T858) Enter presses the highlighted stop, by the same path as a click
 
   it("Enter before the answer is in waits for it, and shows one result only; with nothing typed, or on a phone, it is the field's", async () => {
     mount();
-    act(() => { field().focus(); });
+    act(() => { field().focus(); fireEvent.click(field()); });
     const empty = key("Enter");
     fireEvent.change(field(), { target: { value: "chilliwack river" } });
     const early = [key("Enter"), key("Enter"), sheet()];
@@ -216,7 +216,7 @@ describe("(T858) review fixes: a stale highlight, modifier keys", () => {
   it("a highlight whose row went away is forgotten: a town picked, then ← All results, starts again from the field",
      async () => {
     mount();
-    act(() => { field().focus(); });
+    act(() => { field().focus(); fireEvent.click(field()); });
     await typeIn("chilliwack");
     key("ArrowDown");
     const town = lit();
@@ -231,7 +231,7 @@ describe("(T858) review fixes: a stale highlight, modifier keys", () => {
   it("an arrow or Enter with Shift, Cmd, Ctrl or Alt held is the field's (select to the start, jump to the end)",
      async () => {
     mount();
-    act(() => { field().focus(); });
+    act(() => { field().focus(); fireEvent.click(field()); });
     await typeIn("chilliwack");
     const fromField = (["shiftKey", "metaKey", "ctrlKey", "altKey"] as const).map((m) => [key("ArrowDown", { [m]: true }), lit()]);
     key("ArrowDown"); key("ArrowDown");

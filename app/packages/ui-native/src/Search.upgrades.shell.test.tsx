@@ -52,7 +52,7 @@ describe("search upgrades (T247)", () => {
     await typeIn("2-8");
     expect(heads()).toContain("2 waters in MU 2-8");
     expect(rows().map((r) => r.includes("Region 2, MU 2-8"))).toEqual([true, true]);
-    expect(screen.getAllByText(/Stream · Region 2 · MU 2-8 · near Chilliwack/).length).toBe(2);
+    expect(screen.getAllByText(/Stream · Region 2 · MU 2-8 · \d+ km from Chilliwack/).length).toBe(2);
   });
 
   it("a region, written as typed, lists its waters", async () => {
@@ -77,7 +77,7 @@ describe("search upgrades (T247)", () => {
 
   it("recents survive a restart (they are read from the store) and clear with one tap", async () => {
     const store = mount(memory(JSON.stringify(["elk river", "hope"])));
-    fireEvent.focus(field());
+    fireEvent.click(field());
     await settle();
     expect(screen.getAllByTestId(/^search-recent-/).map((e) => e.textContent)).toEqual(["elk river", "hope"]);
     fireEvent.click(screen.getByLabelText(SEARCH_FIND.clearLabel));
@@ -86,7 +86,7 @@ describe("search upgrades (T247)", () => {
 
   it("the start sheet says what else the field understands", async () => {
     mount();
-    fireEvent.focus(field());
+    fireEvent.click(field());
     await settle();
     expect(screen.getByText(SEARCH_FIND.hint)).toBeTruthy();
   });

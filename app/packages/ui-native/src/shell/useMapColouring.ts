@@ -45,13 +45,15 @@ export const overMap = (c: ViewCover): MapCover | undefined =>
 
 export function useMapColouring({ source, feed, status, pairing, tiles, layerStore, attribution, mapTab, mapDay,
                                   epoch, settled = true, gearSettled = settled, salmonOnDemand = false,
-                                  runTiming = null, stocking: stockingSource = null, depthCharts: chartSource = null, runSpeciesStore = null, initialHorizon = 0, infoAsked = false, frontMap = "browse", searching = false, startsAt = HOME, cover = BARE }: {
+                                  runTiming = null, stocking: stockingSource = null, depthCharts: chartSource = null, runSpeciesStore = null, initialHorizon = 0, initialInfo = "runs", infoAsked = false, frontMap = "browse", searching = false, startsAt = HOME, cover = BARE }: {
   /** (T1852) Where the browse map starts (the address's place, a kept camera): read once, until the map first comes to rest. */
   startsAt?: Camera;
   /** (T1934) what stands over the browse map (`useViewBasin`) */
   cover?: ViewCover;
   /** (T369 D10) the Conditions horizon it opens on (the address's, a recreated activity's); Now when absent. */
   initialHorizon?: Horizon;
+  /** (T2211) The Facts map it opens on (the address's). */
+  initialInfo?: InfoSegment;
   source: WaterSource; feed?: GaugeFeed; status: StatusSource | null; pairing: PairingInput | null;
   tiles: TileEndpoints; layerStore?: LayerStore; attribution?: readonly string[];
   /** Which browse map's questions are asked (a water's map view asks the Map tab's). */
@@ -176,14 +178,15 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   const [depthFineDrawn, noteDepthFine] = useState(false);
   /*
    * (T1288, owner 2026-11-28: "Depth will only be on the info map") THE INFO MAP'S OWN PICK (Runs | Depth): memory for the session,
-   * never the saved layer choice (`saveLayers`) and never read by the Rules or Conditions map. It starts on Runs at every launch.
+   * never the saved layer choice (`saveLayers`) and never read by the Rules or Conditions map. It starts on Runs at every launch; (T2211) a reload in a browser comes back to it.
    * Depth is drawn only while the release carries the tint (`hasDepth`): a pick that has no data to draw is Runs in the picker too.
    */
-  const [infoPick, setInfoPick] = useState<InfoSegment>("runs");
+  const [infoPick, setInfoPick] = useState<InfoSegment>(initialInfo);
   const infoDepth = hasDepth && infoPick === "depth";
   // (T200) the stocked fish: one read for the Facts tab and the Facts map; the Stocked segment is drawn only from a feed that lists lakes
   const stocking = useStocking({ source: stockingSource, wanted: mapTab === "runs" || infoAsked, epoch });
-  const hasStocked = stocking.feed !== null && Object.keys(stocking.feed.lakes).length > 0;
+  // (T2211) or while it could not be read: its button stays, and the foot says why
+  const hasStocked = stocking.lost || (stocking.feed !== null && Object.keys(stocking.feed.lakes).length > 0);
   const infoStocked = hasStocked && infoPick === "stocked";
   const stocked = useStockedMap({ source, feed: stocking.feed, paired, today, on: infoStocked, lakes: lakeFeed });
   const stockedMarks = infoStocked && mapTab === "runs" ? stocked.marks : null;
@@ -343,7 +346,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   const forecastFrom = useForecastFrom(source, feed, useMemo(() => (basinId === null ? null : { basin: basinId }), [basinId]));
   // (T2005) one lost file takes the days, the group they are of and the map's colours: the foot's one Try again asks for all three
   const { again: viewAgain } = view, { again: colourAgain } = cond;
-  const forecastRow = useMemo((): ForecastRowState => (days.state === "failed"
+  const forecastRow = useMemo((): ForecastRowState => (days.state === "failed" || (days.state === "ready" && days.vm.offline)
     ? { ...days, again: () => { days.again?.(); viewAgain(); colourAgain(); } } : days), [days, viewAgain, colourAgain]);
   /*
    * THE DAY'S STATUS, ONLY on a proven pair with an index that matched (`statusOk`) (`statusFeed`): the map is handed
@@ -388,7 +391,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   const halvesFeed = useBookHalves({ head: salmonHead, paired, mapTab: mapTab === "map" });
   const closedPartsFeed = useClosedParts({ head: salmonHead, paired, mapTab: mapTab === "map" });
   // (T1038) `setHorizon`: the horizon set as a start sets it (`initialHorizon`), not a chip's pick (which may move the quantity)
-  return { pickedHorizon: hz.horizon, epoch, setHorizon: setHorizonInRow, noteVisible, noteDepthFine, setZoomedOut, zoomedOut, fieldOn: mm.fieldOn, landFar, setLandFar, obstaclesFar, setObstaclesFar, riverPlacesFar, setRiverPlacesFar, stockedFar, setStockedFar, stockedAll, setStockedAll, chartsFar, setChartsFar, chartMarks, vintage, mixedPair, unproven, statusIndex, statusOk, lakeFeed: stocked.lakes, depthSegment, infoDepth, infoStocked, hasStocked, stockedState: stocked.state, stockedMarks, noStocked: inView.none, noteStocked: inView.note, showNearest, stockedGo, dropStockedGo: useCallback(() => setStockedGo(null), []), chooseInfo: setInfoPick, imagery, layers, sheetLayers, waterLayers, groundLayers,
+  return { pickedHorizon: hz.horizon, epoch, setHorizon: setHorizonInRow, noteVisible, noteDepthFine, setZoomedOut, zoomedOut, fieldOn: mm.fieldOn, landFar, setLandFar, obstaclesFar, setObstaclesFar, riverPlacesFar, setRiverPlacesFar, stockedFar, setStockedFar, stockedAll, setStockedAll, chartsFar, setChartsFar, chartMarks, vintage, mixedPair, unproven, statusIndex, statusOk, lakeFeed: stocked.lakes, depthSegment, infoDepth, infoStocked, hasStocked, stockedState: stocked.state, stockedMarks, noStocked: inView.none, noteStocked: inView.note, showNearest, stockedGo, dropStockedGo: useCallback(() => setStockedGo(null), []), chooseInfo: setInfoPick, infoPick, imagery, layers, sheetLayers, waterLayers, groundLayers,
            flowParam, horizon, dayAhead, setFlowParam, pickDay, onChooseLayer, mm, credits, cond, over, gauges,
            mapStatus, salmonFeed, salmonOffered, salmonLoading, methodFeed, issueFeed, halvesFeed, closedPartsFeed, parked: paired ? PARKED[mapTab] : NONE_PARKED, gearMarked,
            // (T1748, T1820) what the map draws without: DFO's closures, the gear marks, the run timing

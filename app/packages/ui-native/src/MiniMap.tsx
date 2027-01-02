@@ -34,7 +34,7 @@ const OWN_TOUCHES = (Platform.OS === "web" ? { touchAction: "none" } : {}) as ob
 
 export function MiniMap({ at, palette, theme, camera, height = 190, view = "plain",
                           hint, standing, highlight, marker, pins, bare, groups,
-                          basemap, style, trace, zoomControls, waterLine, modes, lakes, creditsChip, creditsBottom, info, lockTo, focus, selection, scan, fit, onPressFeature, onError = mapError, onWhole }: {
+                          basemap, style, trace, zoomControls, waterLine, modes, lakes, creditsChip, creditsBottom, info, lockTo, focus, selection, scan, fit, onPressFeature, onClosedLand, onError = mapError, onWhole }: {
   at: TileEndpoints; palette: Palette; theme: string; camera: Camera;
   height?: number; view?: string; hint?: string;
   /** Standings through the colouring engine's channel (the route map) — see MapProps.standing. */
@@ -80,6 +80,8 @@ export function MiniMap({ at, palette, theme, camera, height = 190, view = "plai
   fit?: MapProps["fit"];
   /** (T2171) a tap on a water of this map, and where: the clarity question's "where" — see MapProps.onPressFeature. Absent: a small map takes no taps */
   onPressFeature?: MapProps["onPressFeature"];
+  /** (T2211) told whether land of "No entry or no fishing" is drawn on it — see MapProps.onClosedLand */
+  onClosedLand?: MapProps["onClosedLand"];
   /** Replaces the fixed height — e.g. `{ flexGrow: 1 }` to take what the list leaves. */
   style?: object;
 }) {
@@ -117,7 +119,7 @@ export function MiniMap({ at, palette, theme, camera, height = 190, view = "plai
       {held ? <PausedMap palette={palette} step={held} compact /> : <Map at={at} theme={theme} view={view} initial={camera} standing={standing}
            highlight={highlight} marker={marker} pins={pins} bare={bare} groups={groups}
            basemap={basemap} trace={trace} zoomControls={zoomControls} waterLine={waterLine} modes={modes} lakes={lakes} creditsChip={creditsChip} creditsBottom={creditsBottom} info={info}
-           onDrawn={drawnProp} onError={onError} onWhole={onWhole} lockTo={lockTo} focus={focus} selection={selection} scan={scan} fit={fit} onPressFeature={onPressFeature} />}
+           onDrawn={drawnProp} onError={onError} onWhole={onWhole} lockTo={lockTo} focus={focus} selection={selection} scan={scan} fit={fit} onPressFeature={onPressFeature} onClosedLand={onClosedLand} />}
       {hint && (
         <View style={{ position: "absolute", left: 12, bottom: 12, borderRadius: palette.r.pill,
                        paddingVertical: 7, paddingHorizontal: 13,

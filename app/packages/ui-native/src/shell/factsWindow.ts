@@ -31,6 +31,8 @@ export interface FactsWindowSpec {
   info: MapProps["info"];
   /** the Facts map's look over the browse map: the Depth modes and groups, this water lit and every other water grey (`focus`, as the Map tab draws it): a lake's card with its depth chart, a stream's with its reach line (T1570) */
   look?: { modes: MapProps["modes"]; groups: MapProps["groups"]; sections: readonly SectionKey[] };
+  /** (T2211) told whether land of "No entry or no fishing" is drawn in the slot (one function for the slot's life) */
+  onClosedLand?: MapProps["onClosedLand"];
 }
 
 export interface FactsWindowStore {
