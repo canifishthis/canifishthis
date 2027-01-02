@@ -442,7 +442,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
               sections={sheet.value!.sections as readonly SectionKey[]} basemap={basemap} lakes={lakeFeed} access={access}
               box={box} lockTo={mapLock} fill={!!splitMap} low={sideways} height={frame?.height}
               name={chipped ? name ?? "" : null}
-              onMap={frame && box ? { box, room: frame.room, maxZoom: PIN_FIT.maxZoom, key: `lake:${item}` } : null} />
+              onMap={frame && box ? { box, room: frame.room, maxZoom: PIN_FIT.maxZoom, key: `lake:${item}`, wait: item !== null && factsRead.state === "loading" } : null} />
   );
   const streamPinMap = streamPinned && (
     <StreamPinnedMap key={item} model={streamMap.value!} tiles={tiles!} theme={theme ?? "light"} palette={palette} basemap={basemap}
