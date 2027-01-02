@@ -53,8 +53,9 @@ Worked out from the name file with the build's own name rules, before and after;
 
 ## Rules
 **One lake changes: Fowl Creek Lake No. 2 (329303472, 24 ha), which Fowl Creek (`gnis:11887`) runs through.** Nameless, it counts as the
-creek; named, it is a lake of its own (T679, T2204 the other way round). Region 2's rules for streams then end there: trout and char go from
-2 a day, hatchery only, to 4 a day; the single barbless hook and the bait ban of streams do not apply. Its depth chart (00270001) moves from the
+creek; named, it is a lake of its own (T679, T2204 the other way round). The creek's rules then end there. Region 2's for streams: trout and
+char go from 2 a day, hatchery only, to 4 a day; kokanee from none to 5; no single barbless hook. The bait ban is the Birkenhead River row's
+"Incl. Tribs" (page 22), which means streams only. Its depth chart (00270001) moves from the
 creek's page to its own, in `placings.json`. Owner 2027-01-02, shown the map and both rules, on a card: "Yes, lake rules".
 
 No other lake that gains or loses a name lies on a named stream: read along the whole of each stream line, not only inside the lake, where
