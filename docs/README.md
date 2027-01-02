@@ -12,6 +12,7 @@ skip them. Tickets are in `../tickets/` (`../tickets/README.md`). Rules for work
 | `runbooks/release-gates-explained.md` | why a release stopped: every gate, in plain words |
 | `runbooks/annual-synopsis.md` | a new synopsis book: from the PDF to a staging release |
 | `runbooks/refresh-sources.md` | get newer source files, pin them, and keep their storage small |
+| `runbooks/cloud-sessions.md`, `runbooks/cloud-environment.md` | Claude in the cloud: its rules, and how its machine is set up |
 | `runbooks/secrets.md` | what the secrets are, where they live, how to replace them (names and places only) |
 | `release/PRODUCTION.md` | production releases: the site, the data bucket, the feeds worker, the Play app |
 
@@ -27,7 +28,9 @@ skip them. Tickets are in `../tickets/` (`../tickets/README.md`). Rules for work
 | page | what |
 |---|---|
 | `../pipeline/docs/RULINGS.md` | every owner ruling on how the book is read; it wins over any other note |
-| `OWNER-RULINGS.md` | the owner's standing rulings, in his words |
+| `OWNER-RULINGS.md` | the owner's standing rulings: how the work runs, and where each other one is |
+| `owner-rulings/` | those rulings in his words, by subject |
+| `rules/` | the rules of `../AGENTS.md` in full, one page per kind of work |
 | `app-integration/decisions.md` | the decision log, by subject |
 | `app-integration/README.md` | the folder's guide; most of it is ticket pictures (`T*-shots/`) and working files |
 | `COMPETITORS.md` | other apps and sites that show BC fishing waters, rules or maps |
