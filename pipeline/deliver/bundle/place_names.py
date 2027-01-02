@@ -433,6 +433,11 @@ def _between(a: str, b: str) -> str:
 A_ROWS_OWN_WATER_IS_NOT_LEFT_OUT = True
 
 
+def _off_the_row(x: dict, matched) -> bool:
+    """Whether the extent names a water the row does not hold."""
+    return bool(set(x.get("item_ids") or ([x["item_id"]] if x.get("item_id") else ())) - set(matched))
+
+
 class PlaceNamer:
     """`namer(extents, matched=()) -> str | None`: the place a rule's extents draw, or `None` when
     they draw none worth naming (the whole of the entry's own water, a region) or cannot be named
@@ -596,8 +601,10 @@ class PlaceNamer:
         if not got or any(g is None for g in got):
             return None
         # (T2207) THE ROW'S OWN WHOLE WATER BESIDE ANOTHER PLACE: naming the other one alone says the rule holds only there
-        # ("No powered boats — Nemes Oxbow and Lougheed Oxbow", the Okanagan River's own row). No place is named.
-        if A_ROWS_OWN_WATER_IS_NOT_LEFT_OUT and any(g is False for g in got):
+        # ("No powered boats — Nemes Oxbow and Lougheed Oxbow", the Okanagan River's own row). No place is named. A place ON the
+        # row's own water stays ("downstream of Seton Lake", whose row holds the lake whole and the river below it).
+        if A_ROWS_OWN_WATER_IS_NOT_LEFT_OUT and any(g is False for g in got) and any(
+                g and _off_the_row(x, matched) for g, x in zip(got, (x for x in extents if isinstance(x, dict)))):
             return None
         words = list(dict.fromkeys(g for g in got if g))
         if not words:

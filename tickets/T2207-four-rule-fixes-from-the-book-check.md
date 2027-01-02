@@ -16,7 +16,7 @@ Source: release r-320ad7c78d1a read against the December book (round 4). Owner 2
 - **Salmon River, Region 3 (p.32)**: 24 unnamed creeks above Falkland, 28 km, close July 30 to September 15 as the river does "including
   tributaries". The drain (355997046) had no way out in the graph, because it carries the river's own code and ends on a side creek.
 - **Kootenay River (p.37)**: burbot are released on Wynndel Creek (`gnis:3073`) and on three unnamed side creeks of Porthill Creek. Wynndel Creek also
-  gets the bass and perch limits of Duck Lake's tributaries.
+  gets the rules Duck Lake's row gives its tributaries (bass 3 a day, released May 15 to June 15; yellow perch 20; no powered boats).
 - **North Alouette (p.25)**: one unnamed creek (356341809) opens May 1 to June 30. It flows into Blaney Creek, below 216th Street; the
   atlas had also joined it to the river above the street, through a ditch it took away.
 - Never on the list: the Quinsam Diversion (354089001), which would close a creek all year.
@@ -32,9 +32,12 @@ licence (T28), and the licence now also sleeps under the Atnarko row's steelhead
 
 ## 4. Words beside right rules
 - **Okanagan River**: "No powered boats", without the two oxbows; the same for the titles of its other five rules and of one rule of
-  Upper Arrow Lake's tributaries. A place is no longer named when the row's own whole water is left out of it.
+  Upper Arrow Lake's tributaries. A place on another water is no longer named alone when the rule also holds on the row's own whole
+  water. Two more rows have the same shape and lose their place too: Koocanusa Reservoir's five rules ("Kootenay River, between …", though
+  they hold on the reservoir) and one rule of the Fraser upstream of Mission (its row's name says where).
 - **Kitimat River** above the Highway 37 bridge and 23 creeks, June: no "Until Jun 30" under "Keep 5 trout and char today".
 - **Sowerby Lake**: "only 1" on the rainbow trout, as on Whitetail Lake.
 
 ## What the answers diff should show
-Only the waters above. Anything else is read before the release.
+Only the waters above. Read with care: the old channel of the Kootenay at Creston (line 356457399), which the East Branch's walk now
+reaches through Wynndel's ditch and which the burbot release already covers from the other side. Anything else is read before the release.

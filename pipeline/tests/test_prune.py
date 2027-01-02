@@ -803,6 +803,8 @@ def test_a_ditch_end_that_is_wrong_is_refused_and_one_outside_the_build_is_left_
     assert join_canal_ends(g, geoms, {"8": "5", "9": "4"}) == []
     with pytest.raises(SystemExit, match="not on it"):
         join_canal_ends(g, {**geoms, "5:0": LineString([(0, 9), (900, 9)])}, {"9": "5"})
+    # a small build whose box cut the receiving line short has no end to join: left out
+    assert join_canal_ends(g, {**geoms, "5:0": LineString([(600, 0), (900, 0)])}, {"9": "5"}, whole=False) == []
     join_canal_ends(g, geoms, {"9": "5"})
     with pytest.raises(SystemExit, match="already flows"):
         join_canal_ends(g, geoms, {"9": "5"})

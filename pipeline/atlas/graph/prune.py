@@ -634,14 +634,16 @@ def prune_mainstem_loops(graph: StreamGraph, geoms: dict | None = None,
 CANAL_END_M = 1.0
 
 
-def join_canal_ends(graph: StreamGraph, geoms: dict, ends: dict[str, str]) -> list[tuple[str, str, float]]:
+def join_canal_ends(graph: StreamGraph, geoms: dict, ends: dict[str, str], *,
+                    whole: bool = True) -> list[tuple[str, str, float]]:
     """(T2207, RULINGS T31) JOIN A LISTED CANAL TO THE WATER IT ENDS ON where the Atlas's codes hide it: a ditch that
     carries its river's own code but empties into a side creek is dropped by `build_stream_graph`'s code filter and flows
     nowhere, so a walk never meets it. ``ends`` is {canal blue line: receiving blue line} (`canal_passes.load_ends`). Run
     LAST in the prune, so no nest is made of it. Returns the joins (canal piece, receiving piece, measure).
 
     REFUSED, never skipped: a canal the graph already drains, and a canal whose end is not on the named line. A line the
-    graph does not hold (a small build) is left out."""
+    graph does not hold is left out, and so is, in a small build (``whole`` False), one that holds only a part of the named
+    line, away from the canal's end."""
     done = []
     for canal, into in sorted(ends.items()):
         mine = [n for n in graph.nodes.values() if n.blk == canal]
@@ -656,6 +658,8 @@ def join_canal_ends(graph: StreamGraph, geoms: dict, ends: dict[str, str]) -> li
         pts = [Point(line.coords[0][:2]), Point(line.coords[-1][:2])]
         gap, pt, dst = min(((geoms[t.node_id].distance(p), p, t) for p in pts for t in theirs), key=lambda x: x[0])
         if gap > CANAL_END_M:
+            if not whole:
+                continue
             raise SystemExit(f"canal_passes.json: {canal} ends {gap:.0f} m from {into}, not on it")
         m = min(dst.down_m + geoms[dst.node_id].project(pt), dst.up_m)
         graph.edges.append(FlowEdge(from_node=low.node_id, to_node=dst.node_id, at_measure=m, x=pt.x, y=pt.y,
