@@ -623,7 +623,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     framing below, (j) on Android without the chart list. Left, on 11af2abae3 or later: the framing in (i), and the chart list in (j).
     (g) Android: start with no saved readings and no signal, open Conditions, give the signal back, press "Try again": rivers and gauge dots have their colours for "Now" within seconds.
     (h) Search "fraser river", "Show all", scroll far down, open a gauge, Back: the same rows. Both phones.
-    (i) Small phone, largest text: Vedder River and Cultus Lake > Map: "No entry or no fishing" is whole, near the map's foot, over the Mapbox logo. On a low map the river stands above it. Move
+    (i) Small phone, largest text: Vedder River and Cultus Lake > Map: "No entry or no fishing" is whole, near the map's foot, over the Mapbox logo. On a low map the river stands above it. On 360 x 640
+        points at twice the text size the river is framed as before, partly under it, and never zooms out to the coast (it did on 11af2abae3). Move
         the map: it stays where you put it, and never swings or closes the app (iPhone).
     (j) On a slow line, if it is easy: Conditions says "Still loading" in the card after 5 seconds (the days go up once by that line, about 44 points: known, left as it is); Cultus Lake > Facts > Chart opens the list with "opening", and the list stays open
         when the chart is there, until Done.

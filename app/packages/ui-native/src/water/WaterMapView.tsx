@@ -76,6 +76,8 @@ const GROWN_MAP = "34%";
 const LOW_MAP = "56%";
 /** (T2211) the "No entry" line covering more of the map than this leaves the river too little room */
 const LOW_SHARE = 0.25;
+/** …and more than this leaves no room over it: a fit into a few px zoomed out to the whole coast (the Mac, Android at twice the text size), so the river keeps its plain frame */
+const MOST_SHARE = 0.45;
 /** (T2024) the map's share of a computer's map pane over an open list, and what its bar holds beside the list (px) */
 const PANE_MAP = 0.4, PANE_BAR = 240;
 
@@ -286,7 +288,7 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
   // on a low map that line lies over the river, so the river is framed above it: from its first showing on, or the two would take turns
   const [noted, setNoted] = useState<string | null>(null), [noteShare, setNoteShare] = useState(0), named = closedLand && !flow && !save.panel, fitKey = fit?.key ?? null;
   useEffect(() => { if (named) setNoted(fitKey); }, [named, fitKey]);
-  const noteRoom = (f: MapProps["fit"]): MapProps["fit"] => (f && f.key === noted && noteShare > LOW_SHARE ? { ...f, cover: { top: 0, sheet: noteShare } } : f);
+  const noteRoom = (f: MapProps["fit"]): MapProps["fit"] => (f && f.key === noted && noteShare > LOW_SHARE && noteShare <= MOST_SHARE ? { ...f, cover: { top: 0, sheet: noteShare } } : f);
   const mapPane = (
       <View style={split ? { flex: 1, minWidth: 0, minHeight: 0 } : { flex: 1 }}>
         {!unplaced && <MapScreen palette={palette} {...map} onDrawn={onDrawn} compact onClosedLand={flow ? undefined : setClosedLand}
