@@ -189,7 +189,7 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
                      // (T221, a try) the Keep tab's at-a-glance table, in the app (a screen mounted alone keeps the cards)
                      glance
                      // (T1152) on top of this water, as a flow into another one: Back returns here
-                     onOpenWater={(id) => void opener.flow(id, (group) => openWater({ item: id, view: "regs", group }))}
+                     onOpenWater={(id, p) => void opener.flow(id, (group) => openWater({ item: id, part: p, view: "regs", group }))}
                      onBack={back} />}</OtherNamesContext.Provider></WaterWhereContext.Provider>;
 }
 

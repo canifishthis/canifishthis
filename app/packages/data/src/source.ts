@@ -80,7 +80,7 @@ export interface WaterSource {
   waterPlaces(items: readonly string[]): Promise<ReadonlyMap<string, WaterPlace>>;
   /**
    * (T1152) THE WATERS NEAR ONE PART OF A WATER, with the water's regions ("2", "7a"), for the foot of its Rules page: every named water
-   * with a part whose middle is within `NEARBY.km`, in no order (core `nearbyWaters` picks). Null: no such water, or a release with no
+   * of those regions with a part whose middle is within `NEARBY.km`, in no order (core `nearbyWaters` picks). Null: no such water, or a release with no
    * geometry. Absent on a source that has none.
    */
   nearbyWaters?(item: ItemId, part: number): Promise<{ readonly name: string; readonly whole: string; readonly hits: readonly NearbyHit[]; readonly regions: readonly string[] } | null>;

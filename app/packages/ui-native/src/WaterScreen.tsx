@@ -94,7 +94,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
   /** (T221, a try) the Keep tab's at-a-glance table: the quota groups and Salmon folded into the species list. */
   glance?: boolean;
   /** (T1152) another water, from the box of nearby ones; absent (a screen drawn alone): no box */
-  onOpenWater?: (item: ItemId) => void;
+  onOpenWater?: (item: ItemId, part: number) => void;
   /** (T254) ask the whole page again (the wrapper remounts it) */
   onRetry?: () => void;
 }) {
@@ -134,8 +134,8 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
   const pageItem = inputs.value?.item ?? null;
   const subject = usePageSubject(inputs.value ?? null);
   const access = useAccessNotices(loader, store.value ?? null, subject, entries);
-  // (T1191, owner P3) the page's place chips, after the access tags: the same entry the tags are of
   const nearby = useNearbyWaters(source, onOpenWater && pageItem ? pageItem.id as ItemId : null, inputs.value?.partIx ?? 0);
+  // (T1191, owner P3) the page's place chips, after the access tags: the same entry the tags are of
   const placeChips = usePlaceChips(source, inputs.value ?? null, entries);
   // (T211) the Salmon card: DFO's salmon for (T387) the page's part, on THE day — the same card for every tap on it
   // (T692, owner 2026-11-12 "tidal card only") a TIDAL page asks no salmon: DFO's tidal rules are not in this feed, so the

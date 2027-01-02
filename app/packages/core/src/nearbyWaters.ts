@@ -18,8 +18,8 @@ export const REGIONS_PATH = "/regions";
 /** A region's page on the website: `/region/2`; the book's two halves of Region 7 share one. */
 export const regionPath = (n: number): string => `/region/${n}`;
 
-/** One water the box may name. `whole`: the lake it is a part of, or itself. */
-export interface NearbyHit { readonly item: string; readonly name: string; readonly kind: string; readonly km: number; readonly whole: string; readonly signals: WaterSignals }
+/** One water the box may name. `whole`: the lake it is a part of, or itself; `part`: the part of it that is near, which a press opens. */
+export interface NearbyHit { readonly item: string; readonly name: string; readonly kind: string; readonly km: number; readonly whole: string; readonly part: number; readonly signals: WaterSignals }
 
 /**
  * The waters named, most worth a visit first (`rankNear`, the order search lists a town's waters in). Never two of one name, nor one of the

@@ -1,6 +1,6 @@
 /**
  * (T1152, owner 2027-01-01 "B: nearby waters") THE BOX AT THE FOOT OF A WATER'S RULES PAGE: four waters near it, and on the website "All of
- * Region 2". Each water opens on its Rules, on top of this one (Back returns). In the page Google reads, each is a link to that water's own
+ * Region 2". Each water opens on the Rules of its part that is near, on top of this one (Back returns). In the page Google reads, each is a link to that water's own
  * page (tools/seo `linkNearby`, by the test id). Core `nearbyWaters` picks them; nothing is drawn until they are read.
  */
 import { View } from "react-native";
@@ -18,8 +18,8 @@ import { RegsPress } from "./RegsPress";
 const ROW = { minHeight: MIN_HIT, flexDirection: "row", alignItems: "center", gap: SPACE.s1, maxWidth: "100%" } as const;
 
 export function NearbyWaters({ near, palette, onOpen }: {
-  near: { readonly waters: readonly { readonly item: ItemId; readonly name: string }[]; readonly regions: readonly number[] };
-  palette: Palette; onOpen: (item: ItemId) => void;
+  near: { readonly waters: readonly { readonly item: ItemId; readonly name: string; readonly part: number }[]; readonly regions: readonly number[] };
+  palette: Palette; onOpen: (item: ItemId, part: number) => void;
 }) {
   const regions = near.regions.flatMap((n) => { const link = siteHref(regionPath(n)); return link ? [{ n, link }] : []; });
   if (!near.waters.length && !regions.length) return null;
@@ -35,7 +35,7 @@ export function NearbyWaters({ near, palette, onOpen }: {
         <Text accessibilityRole="header" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{NEARBY_WORDS.title}</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: SPACE.s4 }}>
           {near.waters.map((w) => (
-            <RegsPress key={w.item} testID={`nearby-${w.item}`} accessibilityRole="link" onPress={() => onOpen(w.item)} box={{ w: MIN_HIT, h: MIN_HIT }} style={ROW}>
+            <RegsPress key={w.item} testID={`nearby-${w.item}`} accessibilityRole="link" onPress={() => onOpen(w.item, w.part)} box={{ w: MIN_HIT, h: MIN_HIT }} style={ROW}>
               {words(w.name)}
             </RegsPress>
           ))}

@@ -105,10 +105,16 @@ export const CROSS = {
     `SELECT ord, w, s, e, n, mid_lon, mid_lat, mid_sid FROM part_geo WHERE ord IN (${ids(n)})` }),
   /** (T1152) the parts whose middle lies in a box (integer microdegrees): a scan of geo, some 21,000 small rows */
   PARTS_IN_BOX: { file: "geo", sql:
-    "SELECT ord, mid_lon, mid_lat FROM part_geo WHERE mid_lat BETWEEN ? AND ? AND mid_lon BETWEEN ? AND ?" },
+    "SELECT ord, part_ix, mid_lon, mid_lat FROM part_geo WHERE mid_lat BETWEEN ? AND ? AND mid_lon BETWEEN ? AND ?" },
   PART_MID: { file: "geo", sql: "SELECT mid_lon, mid_lat FROM part_geo WHERE ord = ? AND part_ix = ?" },
-  NEARBY_FOR_ORDS: (n: number) => ({ file: "core", sql:
-    `SELECT ord, item_id, name, kind, area_ha, size, pieces, gauged, has_rows, COALESCE(part_of, item_id) AS whole FROM item WHERE ord IN (${ids(n)})` }),
+  /**
+   * The page's own water, then those near it that share a region with it. Its own ord leads the WHERE on purpose: a region's slice of core that
+   * holds the page's water answers (`focus.ts` `sliceKeys`), and it is complete for that region, so the box reads alike from a slice and from
+   * the whole file, and no page reads the whole file (1.5 MB) to name a water over the region's line. `own`: 1 on the water's own row.
+   */
+  NEARBY_FOR_ORDS: (n: number) => { const of = (own: 0 | 1) => "SELECT i.ord, i.item_id, i.name, i.kind, i.area_ha, i.size, i.pieces, i.gauged, i.has_rows, " +
+    `COALESCE(i.part_of, i.item_id) AS whole, a.regions, ${own} AS own FROM item i LEFT JOIN item_area a ON a.ord = i.ord WHERE i.ord`;
+    return { file: "core" as const, sql: `${of(1)} = ? UNION ALL ${of(0)} IN (${ids(n)})` }; },
   ORDS_FOR_ITEMS: (n: number) => ({ file: "core", sql: `SELECT ord, item_id FROM item WHERE item_id IN (${ids(n)})` }),
   ITEMS_FOR_ORDS: (n: number) => ({ file: "core", sql:
     "SELECT ord, item_id, name, kind, area_ha, size, pieces, gauged, has_rows FROM item " +

@@ -164,10 +164,10 @@ export function useOtherNames(source: WaterSource, item: ItemId | null): readonl
                   `other-names:${idOfSource(source)}:${item ?? ""}`, item !== null).value ?? NO_NAMES;
 }
 /** (T1152) The waters named at the foot of a water's Rules page, and the region pages it is in; null: none to name, or not read yet. */
-export function useNearbyWaters(source: WaterSource, item: ItemId | null, part: number): { readonly waters: readonly { readonly item: ItemId; readonly name: string }[]; readonly regions: readonly number[] } | null {
+export function useNearbyWaters(source: WaterSource, item: ItemId | null, part: number): { readonly waters: readonly { readonly item: ItemId; readonly name: string; readonly part: number }[]; readonly regions: readonly number[] } | null {
   return useAsync(async () => {
     const near = item && source.nearbyWaters ? await source.nearbyWaters(item, part) : null;
-    return near && { waters: nearbyWaters(near, near.hits).map((h) => ({ item: h.item as ItemId, name: h.name })), regions: regionNumbers(near.regions) };
+    return near && { waters: nearbyWaters(near, near.hits).map((h) => ({ item: h.item as ItemId, name: h.name, part: h.part })), regions: regionNumbers(near.regions) };
   }, `nearby:${idOfSource(source)}:${item ?? ""}:${part}`, item !== null).value ?? null;
 }
 const NO_NAMES: readonly OtherName[] = [];

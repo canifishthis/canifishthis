@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { nearbyWaters, NEARBY, NEARBY_WORDS, regionNumbers, regionPath, REGIONS_PATH } from "./nearbyWaters";
 
 const hit = (item: string, name: string, km: number, mag = 100, whole = item) =>
-  ({ item, name, kind: "stream", km, whole, signals: { mag, areaHa: null, pieces: 1, towns: 0, gauged: false, stocked: false, listed: false } });
+  ({ item, name, kind: "stream", km, whole, part: 0, signals: { mag, areaHa: null, pieces: 1, towns: 0, gauged: false, stocked: false, listed: false } });
 
 describe("(T1152) the waters near a water, at the foot of its Rules page", () => {
   it("names four, the biggest and nearest first", () => {

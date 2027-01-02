@@ -721,19 +721,18 @@ export function makeReleaseSource(loader: ReleaseLoader & Partial<SalmonOnDevice
       const lon = Number(mid.mid_lon) / 1e6, lat = Number(mid.mid_lat) / 1e6, kmLat = 111.2, kmLon = kmLat * Math.cos(lat * Math.PI / 180);
       const micro = (v: number) => Math.round(v * 1e6);
       const parts = await all(CROSS.PARTS_IN_BOX, micro(lat - NEARBY.km / kmLat), micro(lat + NEARBY.km / kmLat), micro(lon - NEARBY.km / kmLon), micro(lon + NEARBY.km / kmLon));
-      const km = new Map<number, number>();
+      const near = new Map<number, { km: number; part: number }>();   // each water at its nearest part
       for (const p of parts) {
         const d = Math.hypot((Number(p.mid_lon) / 1e6 - lon) * kmLon, (Number(p.mid_lat) / 1e6 - lat) * kmLat), o = Number(p.ord);
-        if (d <= NEARBY.km && d < (km.get(o) ?? Infinity)) km.set(o, d);
+        if (o !== ord && d <= NEARBY.km && d < (near.get(o)?.km ?? Infinity)) near.set(o, { km: d, part: Number(p.part_ix) });
       }
-      const [rows, area] = await Promise.all([
-        chunked([...new Set([ord, ...km.keys()])], (c) => all(CROSS.NEARBY_FOR_ORDS(c.length), ...c)),
-        hasItemArea().then((h) => (h ? all(CROSS.AREA_FOR_ORDS(1), ord) : [])),
-      ]);
-      const me = rows.find((x) => Number(x.ord) === ord)!;
+      if (!(await hasItemArea())) return null;   // a release from before the regions were in core
+      const rows = near.size ? await chunked([...near.keys()], (c) => all(CROSS.NEARBY_FOR_ORDS(c.length), ord, ...c)) : await all(CROSS.NEARBY_FOR_ORDS(1), ord, ord);
+      const regionsOf = (x: Row) => (x.regions === null ? [] : str(x.regions).split(",").filter(Boolean));
+      const me = rows.find((x) => Number(x.own) === 1)!, regions = regionsOf(me);
       // `towns` is left out: counting them reads the near file (0.9 MB), for one of six signals
-      const hits = rows.filter((x) => x !== me && str(x.name)).map((x) => ({ ...nearHit({ ...x, km: km.get(Number(x.ord))!, mag: x.size, towns: 0, stocked: 0, listed: x.has_rows }), whole: str(x.whole) }));
-      return { name: str(me.name), whole: str(me.whole), hits, regions: area.length ? str(area[0]!.regions).split(",").filter(Boolean) : [] };
+      const hits = rows.filter((x) => Number(x.own) === 0 && Number(x.ord) !== ord && x.name && regionsOf(x).some((r) => regions.includes(r))).map((x) => ({ ...nearHit({ ...x, km: near.get(Number(x.ord))!.km, mag: x.size, towns: 0, stocked: 0, listed: x.has_rows }), whole: str(x.whole), part: near.get(Number(x.ord))!.part }));
+      return { name: str(me.name), whole: str(me.whole), hits, regions };
     },
 
     async searchPointers(q, limit): Promise<readonly PointerHit[]> {
