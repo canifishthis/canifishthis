@@ -138,6 +138,7 @@ export const INFO_ACCESS_SIZE = ["interpolate", ["linear"], ["zoom"], 7, 0.9, 10
 export const INFO_NAMES_FROM = 13;
 /** Text sizes, px: the owner reads the card with bad eyes in mind, so never under 12. */
 export const INFO_NUMBER_TEXT = Math.round(13 * INFO_NUMBER_SCALE);
+const INFO_WIDE_TEXT = 12;
 export const INFO_NAME_TEXT = 14;
 const NUMBER_DOT = Math.round(11 * INFO_NUMBER_SCALE), NUMBER_CLUSTER_DOT = Math.round(16 * INFO_NUMBER_SCALE);
 
@@ -184,7 +185,8 @@ export function infoLayers(theme: string, images = "", accessScale = 1): InfoLoo
       { id: "t1332-info-number-cluster", type: "circle", source: INFO_NUMBER_SOURCE, filter: isCluster,
         paint: { "circle-radius": NUMBER_CLUSTER_DOT, "circle-color": ink, "circle-stroke-color": paper, "circle-stroke-width": 2 } },
       { id: "t1332-info-number-cluster-text", type: "symbol", source: INFO_NUMBER_SOURCE, filter: isCluster,
-        layout: { "text-field": streamMarkClusterText(), "text-font": FONT, "text-size": INFO_NUMBER_TEXT,
+        // (T2212) two numbers of two digits ("11–20") are wider than the dot at the one size
+        layout: { "text-field": streamMarkClusterText(), "text-font": FONT, "text-size": ["case", [">=", ["get", "lo"], 10], INFO_WIDE_TEXT, INFO_NUMBER_TEXT],
                   "text-allow-overlap": true, "text-ignore-placement": true },
         paint: { "text-color": paper } },
     ],

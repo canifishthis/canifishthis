@@ -4,7 +4,7 @@
  * here; its sheets are core's, tested there). A fish the page holds no sheet for is no press and has no chevron. Done closes it.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { fishSeen, type RegsPage, type SheetKey, type SheetVM } from "@app/core";
 import type { ItemId, SectionId } from "@app/data";
 import { makeFixtureSource } from "@app/data/fixture";
@@ -29,6 +29,16 @@ describe("Fish seen here rows", () => {
     mount();
     expect(screen.getByTestId("info-fish-RB").getAttribute("role")).toBe("button");
     expect(screen.getByTestId("info-fish-BB").getAttribute("role")).not.toBe("button");
+  });
+  it("(T2212) the year stands in the row that gives it room under the name; a fish stocked since says that", () => {
+    mount();
+    expect(within(screen.getByTestId("info-fish-BB")).getByTestId("name-value").textContent).toBe("Burbot2010");
+    cleanup();
+    const put = fishSeen([{ sp: "CT", last_year: 1977, spawn: false }, { sp: "RB", last_year: 2020, spawn: false }, { sp: "KO", last_year: null, spawn: false }], null, "lake",
+      [["2026-06-02", "WCT", "Fry", 500, 5, "2026-06-03"], ["2019-06-02", "RB", "Fry", 500, 5, "2026-06-03"]])!;
+    expect(put.rows.map((r) => [r.code, r.when, r.label])).toEqual([["RB", "2020", "Rainbow trout. Last seen 2020."], ["CT", "stocked 2026", "Cutthroat trout. Stocked 2026."], ["KO", null, "Kokanee."]]);
+    // "last seen" stands over the years only where a fish has one
+    expect([put.lastSeen, fishSeen([{ sp: "KO", last_year: null, spawn: false }])!.lastSeen]).toEqual(["last seen", null]);
   });
   it("a press opens the fish's picture key in the one SheetHost", () => {
     mount();

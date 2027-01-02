@@ -611,12 +611,6 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     wide "Done" can be seen and is pale, and "1 to 1000 cm" stands beside the number; change it to 80, press Done: the tile says "80 cm". (b) On a very slow line (not airplane mode) press Send: after about
     three seconds "Thank you. Sent when you are online."; give the line back: it becomes "Thank you." without a press. (c) Spots, a visit of this week on a river: its clarity is five drops, empty for
     clear; "Tell us", Send; then Edit, another drop, Save: "Tell us" is back. With the largest text the drops stand in rows and no word is cut.
-91. T2213, nine faults of Conditions and the gauge pages. BEFORE MERGE, a build of its branch's last commit on an Android phone or emulator and the iPhone simulator, on staging's data. (a) Search "Steveston", open the gauge: the big
-    number is the average, "Level now" stands under it, and there is no chart with five steps. (b) Search "Kingcome", open the river, Conditions: "No gauge here fits this part of the river. The app uses nearby rivers.", and right under
-    the word the row "Best gauge to check". (c) Vedder River, Conditions, press "3 gauges": each row has bars and a word, no per cent. (d) A gauge with a red line: with the largest text no word of it is cut, and in the table "Today" fits its
-    column where that row is there. (e) Any gauge's page: the button "Open on the website" is still there and opens the browser. (f) Conditions map, press "Forecast": the list begins with the name of one area. The lines below dams
-    (Capilano at Canyon) need staging's feeds worker of this branch.
-
 89. T2211, seven fixes of the screens audit. BEFORE MERGE, a build of its branch's last commit on an Android phone or emulator and the iPhone simulator, on staging's data.
     (a) Conditions, over the Fraser Valley: press each day in turn. The day buttons never move up or down. River names with arrows read as one label ("Chehalis Wed"). Press "rivers rise a lot": the grey patch says "Other rivers".
     (b) Layers > Private land on, then Key on Conditions: the private land sample looks like the land on the map, and the key names Gauge and Not fishable. Facts > Runs: lakes are as strong as rivers.
@@ -624,6 +618,15 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     (d) Cultus Lake > Facts: one press on Chart lays the chart on the map. A second press opens the list where a lake has more than one.
     (e) Search "fraser river gauge": "Show all 19 gauges" (the number may differ), open one, go back with the phone's Back and with the page's own: both return to the list.
     (f) No signal after a clean start: Conditions says "Could not load the river readings" with Try again; Facts > Stocked says "The app could not load the stocked fish". Largest text: no word is cut in (a) to (f).
+90. T2212, the Facts page's six groups of faults. A build of its commit on both phones, staging's data. (a) Largest text: Vedder River > Facts > "Fish here": a year with no room beside the name stands whole under it. (b) Normal text:
+    Cowichan River > Facts: "How far fish can swim up" or "Along the river" has no black stop bar; in "Salmon and steelhead" some days are pale and the key says "Some years". (c) Same page, the small map: in a dot with two numbers
+    (10 or more, on a river with many places, e.g. Fraser River) both numbers are inside the dot. (d) Vedder River > Facts > "Insect hatches": each row ends with its months and the bars have full colours. (e) Reginald Lake > Facts:
+    "Years stocked, by month" over the bars; open it: "All sizes" is chosen; under "Fish here" the rainbow trout says "stocked 2026". (f) Conditions map: the eight days stand in one row. A gauge's page: "Chart | Table" and the year buttons stand in one row, no word cut. With VoiceOver or TalkBack an insect's row says its months.
+91. T2213, nine faults of Conditions and the gauge pages. BEFORE MERGE, a build of its branch's last commit on an Android phone or emulator and the iPhone simulator, on staging's data. (a) Search "Steveston", open the gauge: the big
+    number is the average, "Level now" stands under it, and there is no chart with five steps. (b) Search "Kingcome", open the river, Conditions: "No gauge here fits this part of the river. The app uses nearby rivers.", and right under
+    the word the row "Best gauge to check". (c) Vedder River, Conditions, press "3 gauges": each row has bars and a word, no per cent. (d) A gauge with a red line: with the largest text no word of it is cut, and in the table "Today" fits its
+    column where that row is there. (e) Any gauge's page: the button "Open on the website" is still there and opens the browser. (f) Conditions map, press "Forecast": the list begins with the name of one area. The lines below dams
+    (Capilano at Canyon) need staging's feeds worker of this branch.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

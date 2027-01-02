@@ -8,6 +8,7 @@ import { MIN_HIT, hitProps } from "./regs/hit";
 import { Pressable } from "./Pressable";
 import { radioKeyProps } from "./radioKeys";
 import { Text } from "./Text";
+import { useNarrowWindow } from "./NameValue";
 import { LABEL_PROPS, TYPE } from "./type";
 import { SPACE, type Palette } from "./theme";
 
@@ -23,12 +24,14 @@ export function SoftCard({ palette, children, testID }: { palette: Palette; chil
 
 export interface SoftOption { readonly key: string; readonly label: string; readonly on: boolean; readonly onPress: () => void }
 export function SoftSwitch({ palette, options, label, testID }: { palette: Palette; options: readonly SoftOption[]; label: string; testID: string }) {
+  const grow = useNarrowWindow() ? 1 : 0;
   return (
     <View testID={testID} accessibilityRole="radiogroup" accessibilityLabel={label} {...radioKeyProps()}
-          style={{ flexDirection: "row", borderWidth: 1, borderColor: palette.ink, borderRadius: palette.r.box }}>
+          // (T2212) the choices go on a second row where one has no room for them (a phone's browser at 200 %)
+          style={{ flexDirection: "row", flexWrap: "wrap", maxWidth: "100%", borderWidth: 1, borderColor: palette.ink, borderRadius: palette.r.box }}>
       {options.map((o, i) => (
         <Pressable key={o.key} testID={`${testID}-${o.key}`} onPress={o.onPress} {...hitProps({ w: MIN_HIT, h: MIN_HIT })} accessibilityRole="radio" accessibilityLabel={o.label}
-                   aria-checked={o.on} style={{ minHeight: MIN_HIT, minWidth: MIN_HIT, justifyContent: "center", paddingHorizontal: SPACE.s3, borderLeftWidth: i ? 1 : 0, borderLeftColor: palette.ink,
+                   aria-checked={o.on} style={{ flexGrow: grow, alignItems: "center", minHeight: MIN_HIT, minWidth: MIN_HIT, justifyContent: "center", paddingHorizontal: SPACE.s3, borderLeftWidth: i ? 1 : 0, borderLeftColor: palette.ink,
                                                 borderTopWidth: 3, borderBottomWidth: 3, borderBottomColor: "transparent", borderTopColor: o.on ? palette.accent : "transparent",
                                                 backgroundColor: o.on ? palette.card : palette.wash }}>
           <Text {...LABEL_PROPS} style={{ ...(o.on ? TYPE.metaBold : TYPE.metaSemi), color: o.on ? palette.ink : palette.sub }}>{o.label}</Text>

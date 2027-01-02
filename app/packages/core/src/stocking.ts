@@ -22,6 +22,8 @@ export const STOCK_SPECIES = {
   RB: "Rainbow trout", EB: "Brook trout", KO: "Kokanee", ST: "Steelhead", CCT: "Coastal cutthroat trout", WCT: "Westslope cutthroat trout",
 } as const;
 export type StockSpecies = keyof typeof STOCK_SPECIES;
+/** (T2212) a stocked fish's code among the fish seen and their pictures, which know one cutthroat */
+export const stockFishCode = (s: string): string => (s === "CCT" || s === "WCT" ? "CT" : s);
 export type FishSize = "big" | "small" | "tiny";
 export const FISH_SIZES: readonly FishSize[] = ["big", "small", "tiny"];
 /** GoFishBC's life stages, as the three sizes the badge draws. "Catchable" is GoFishBC's own word: it says nothing about a legal size. */

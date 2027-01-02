@@ -115,7 +115,9 @@ describe("the layers, coloured by token in every theme", () => {
       // (T1401) the access marks are icons, no circles and no letters: symbol layers whose image names the map's generated images
       expect(L.access.map((l) => [l.id, l.type])).toEqual([["t1332-info-access-dot", "symbol"], ["t1332-info-access-cluster", "symbol"]]);
       for (const l of L.access) expect(l.layout!["icon-image"]).toBeTruthy();
-      for (const l of L.numbers) if (l.type === "symbol") expect(l.layout!["text-size"] as number).toBeGreaterThanOrEqual(12);
+      for (const l of L.numbers) if (l.type === "symbol") for (const size of [l.layout!["text-size"]].flat().filter((v) => typeof v === "number")) expect(size).toBeGreaterThanOrEqual(12);
+      // (T2212) "11–20" is written smaller than "1–10", which has room
+      expect(L.numbers.find((l) => l.id === "t1332-info-number-cluster-text")!.layout!["text-size"]).toEqual(["case", [">=", ["get", "lo"], 10], 12, 16]);
     });
   }
 });

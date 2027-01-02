@@ -68,6 +68,8 @@ export interface RunLane {
   readonly pentads: readonly boolean[];
   /** the bars: [from, to) pentads, from 0 (Jan 1–5); a run over New Year is two */
   readonly spans: readonly (readonly [number, number])[];
+  /** (T2212) the parts of them that count in some surveyed years only, of every run of the lane */
+  readonly some: readonly (readonly [number, number])[];
   /** in the water on the day shown */
   readonly now: boolean;
   /** how its runs are here: spawning or surveyed here, passing through (the map's words) */
@@ -93,6 +95,8 @@ export interface RunFish {
   readonly nowWords: string;
   /** those words are of fish leaving the sea (T1861), not of fish seen in this water */
   readonly entry: boolean;
+  /** (T2212) there on the day shown, but in some years only */
+  readonly someYears: boolean;
   /** (T1688) "Odd years only": pink of one line only; null: every year, or both lines */
   readonly years: string | null;
   readonly months: readonly MonthCell[];
@@ -119,6 +123,21 @@ export interface RunsTable {
 }
 
 const pentadsOfMonth = (m: number): number => (m < 11 ? MONTH_PENTADS[m + 1]! : PENTADS) - MONTH_PENTADS[m]!;
+
+/** the day of the year each month begins on, and the year's end; a month counts when more than three of its days do */
+const STARTS = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365].map((d) => d / 365), PART = 3.01 / 365;
+/** (T2212) THE MONTHS A PART OF THE YEAR REACHES INTO (0 to 1), one rule for the card and its page; a part too short for any month has the one its middle is in. */
+export function monthsOn(spans: readonly { readonly from: number; readonly to: number }[]): readonly boolean[] {
+  const on = Array.from({ length: 12 }, (_, m) => spans.some((s) => s.from < STARTS[m + 1]! - PART && s.to > STARTS[m]! + PART));
+  if (!on.some(Boolean)) for (const s of spans) on[STARTS.findIndex((_, m) => m === 11 || (s.from + s.to) / 2 < STARTS[m + 1]!)] = true;
+  return on;
+}
+/** the runs of `true` among the pentads, [from, to) */
+export function spansOf(on: readonly boolean[]): [number, number][] {
+  const out: [number, number][] = [];
+  on.forEach((x, i) => { if (x && on[i - 1]) out[out.length - 1]![1] = i + 1; else if (x) out.push([i, i + 1]); });
+  return out;
+}
 
 /** Months as a reader says them: "Aug–Jan", "Jun, Sep–Oct", "all year". */
 function monthRanges(on: readonly boolean[]): string {
@@ -171,27 +190,19 @@ export function runsTable(vm: RunSheetVM): RunsTable | null {
     const lanes = seasons.map((s): RunLane => {
       const rows = bySeason.get(s)!;
       const pentads = Array.from({ length: PENTADS }, (_, i) => rows.some((r) => r.year[i] === true));
-      const spans: [number, number][] = [];
-      for (let i = 0; i < PENTADS; i++) {
-        if (!pentads[i]) continue;
-        if (spans.length && spans[spans.length - 1]![1] === i) spans[spans.length - 1]![1] = i + 1;
-        else spans.push([i, i + 1]);
-      }
+      const some = spansOf(pentads.map((x, i) => x && rows.every((r) => !r.year[i] || r.someDays?.[i] === true)));
       const how = (["spawn", "pass"] as const).filter((k) => rows.some((r) => r.kind === k)).map((k) => RUN_WORDS.legend[k]);
       return {
         season: s, name: s === "other" ? (seasons.length === 1 ? RW.run : RW.other) : cap(s), token: SEASON_TOKEN[s],
-        pentads, spans, now: rows.some((r) => r.now), how,
+        pentads, spans: spansOf(pentads), some, now: rows.some((r) => r.now), how,
         dates: datesOf(rows, true), seen: datesOf(rows, false),
         later: rows.some((r) => r.entry && r.dates !== null) ? vm.km : null,
         runs: rows.map((r) => ({ key: r.key, population: r.population, relation: r.relation, dates: r.dates, survey: r.survey,
                                  counts: r.counts })),
       };
     });
-    const months = Array.from({ length: 12 }, (_, m): MonthCell => {
-      const lo = MONTH_PENTADS[m]!, hi = lo + pentadsOfMonth(m);
-      return { month: m, letter: RW.monthLetters[m]!,
-               seasons: lanes.filter((l) => l.pentads.slice(lo, hi).some(Boolean)).map((l) => l.season) };
-    });
+    const on = lanes.map((l) => monthsOn(l.spans.map(([a, b]) => ({ from: a / PENTADS, to: b / PENTADS }))));
+    const months = Array.from({ length: 12 }, (_, m): MonthCell => ({ month: m, letter: RW.monthLetters[m]!, seasons: lanes.filter((_l, k) => on[k]![m]).map((l) => l.season) }));
     const now = lanes.some((l) => l.now);
     // (T1688) pink of one line only: which years, under its name (its bar is drawn in every year)
     const broods = new Set(g.rows.map((r) => r.row.brood ?? null));
@@ -206,7 +217,7 @@ export function runsTable(vm: RunSheetVM): RunsTable | null {
     // (T1868) a run DFO no longer finds is in the water in no month: no line for it
     const laneWords = lanes.filter((l) => l.pentads.some(Boolean)).map((l) => RW.lane(l.name,
       monthRanges(months.map((c) => c.seasons.includes(l.season)))));
-    return { code: g.code, name, now, nowWords, entry: says.entry, years, months, lanes, label: RW.label(name, years ? `${years}. ${nowWords}` : nowWords, laneWords) };
+    return { code: g.code, name, now, nowWords, entry: says.entry, someYears: says.someYears, years, months, lanes, label: RW.label(name, years ? `${years}. ${nowWords}` : nowWords, laneWords) };
   });
   const month = pentadMonth(p);
   return {

@@ -29,6 +29,7 @@ import { CorridorKeyGroup } from "./CorridorKey";
 import { KeyBody, landGroup, notFishingEntry } from "./KeyBody";
 import { useMapKey } from "./MapKey";
 import { KeyBar, MapCard } from "./MapCard";
+import { useNarrowWindow } from "../NameValue";
 import { ObstacleKeyGroup } from "./ObstacleKey";
 import { PrivateLandKeyGroup } from "./PrivateLandKey";
 import { RiverPlaceKeyRow } from "./RiverPlaceKey";
@@ -55,16 +56,17 @@ function Entry({ mark, children, palette }: { mark: ReactNode; children: string;
 }
 
 function Days({ col, palette }: { col: MapColouring; palette: Palette }) {
+  const four = useNarrowWindow();   // (T2212) two rows of four: at 200 % zoom the last two days were off the screen
   const today = useBcToday(), { line } = col.over, tiles = col.forecastRow?.state === "ready" ? col.forecastRow.vm.tiles : [];
   return (
     <View testID="conditions-days" accessibilityRole="radiogroup" accessibilityLabel={W.days} {...radioKeyProps()}
-          style={{ flexDirection: "row", borderWidth: 1, borderColor: palette.ink, borderRadius: palette.r.box }}>
+          style={{ flexDirection: "row", flexWrap: four ? "wrap" : "nowrap", borderWidth: 1, borderColor: palette.ink, borderRadius: palette.r.box }}>
       {ROW_HORIZONS.map((d, i) => {
         const on = d === col.dayAhead, chip = dayChip(today, d), tile = tiles.find((t) => t.day === d), signs = [...(line?.up.has(d) ? ["moveUp" as const] : []), ...(line?.down.has(d) ? ["moveDown" as const] : [])];
         return (
           <Pressable key={d} testID={`conditions-day-${d}`} accessibilityRole="radio" accessibilityLabel={[tile?.label ?? horizonChipLabel(d, on, today), line?.up.has(d) && W.daySaid.up, line?.down.has(d) && W.daySaid.down].filter(Boolean).join(", ")} aria-checked={on}
                      onPress={() => col.pickDay(d)} {...hitProps({ w: 36, h: MIN_HIT })}
-                     style={{ flexGrow: 1, flexShrink: 1, flexBasis: "auto", minWidth: 30, minHeight: MIN_HIT, alignItems: "center", justifyContent: "center", borderLeftWidth: i ? 1 : 0, borderLeftColor: palette.line2,
+                     style={{ flexGrow: 1, flexShrink: 1, flexBasis: four ? "25%" : "auto", minWidth: four ? 0 : 30, minHeight: MIN_HIT, alignItems: "center", justifyContent: "center", borderLeftWidth: (four ? i % 4 : i) ? 1 : 0, borderLeftColor: palette.line2,
                               borderTopWidth: 3, borderTopColor: on ? palette.accent : "transparent", backgroundColor: on ? palette.card : palette.wash }}>
             <Text {...LABEL_PROPS} style={{ ...(on ? TYPE.metaBold : TYPE.metaSemi), color: on ? palette.ink : palette.sub }}>{chip}</Text>
             <View aria-hidden style={{ flexDirection: "row", alignItems: "center", minHeight: 16 }}>

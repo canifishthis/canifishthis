@@ -22,6 +22,7 @@ import { kmText } from "./format";
 import { possiblyPrivateLine } from "./infoAccess";
 import { kmFromMouth, reachTile, reachWords, runsDoubt } from "./infoReach";
 import type { WaterFactsOf } from "./waterFacts";
+import { stockFishCode, type StockRow } from "./stocking";
 import type { SheetKey } from "./regs/sheetKey";
 import type { SheetVM } from "./regs/model";
 import { WATER_FACTS_ENUMS, type AccessOsmRow, type AccessPointsRow, type AccessRow, type LakeRow, type ReachRow, type SpeciesRow,
@@ -38,6 +39,8 @@ export interface InfoTile {
   readonly sub: string | null;
   readonly modelled: boolean;
   readonly osm: boolean;
+  /** (T2212) small under the answer on the Facts card: "in 1977", "in B.C." */
+  readonly small: string | null;
   /** the screen reader's line for the tile */
   readonly label: string;
 }
@@ -74,8 +77,8 @@ const join = (xs: readonly (string | null | undefined | false)[]): string | null
 /** (T1401, owner's data: 2,464 lakes) the Secchi depth as a plain band: under 2 m cloudy, 2 to 5 m fairly clear, over 5 m clear */
 const clarityBand = (m: number): string => (m < 2 ? W.tiles.clarity.cloudy : m <= 5 ? W.tiles.clarity.fairly : W.tiles.clarity.clear);
 
-function tile(key: InfoTile["key"], question: string, answer: string, sub: string | null, modelled = false, osm = false): InfoTile {
-  return { key, question, answer, sub, modelled, osm, label: W.tileLabel(question, answer, sub, modelled) };
+function tile(key: InfoTile["key"], question: string, answer: string, sub: string | null, modelled = false, osm = false, small: string | null = null): InfoTile {
+  return { key, question, answer, sub, modelled, osm, small, label: W.tileLabel(question, answer, sub, modelled) };
 }
 
 // ---- access: Rec Sites / BC Parks + OSM, combined at display ---------------------------------------------------------
@@ -148,7 +151,7 @@ function lakeTiles(l: LakeRow | null, areaHa: number | null, unit: DepthUnit, le
   }
   if (l?.secchi) {
     out.push(tile("clear", T.clear, depthText(l.secchi, unit),
-      join([clarityBand(l.secchi), l.secchi_year !== null && String(l.secchi_year)])));
+      join([clarityBand(l.secchi), l.secchi_year !== null && String(l.secchi_year)]), false, false, l.secchi_year !== null ? T.inYear(l.secchi_year) : null));
   }
   return out;
 }
@@ -162,7 +165,7 @@ function streamTiles(s: StreamRow | null, units: Units, outside: boolean): InfoT
   const len = !s?.length ? null : units === "imperial" ? `${kmFigure(s.length, units)} ${kmMark(units)}`
     : `${s.length < 10 ? kmText(s.length) : grouped(Math.round(s.length))} km`;
   const size = s?.size_word ? s.size_word.charAt(0).toUpperCase() + s.size_word.slice(1) : null;
-  if (len) out.push(tile("big", T.long, len, join([outside && T.inBc, size])));
+  if (len) out.push(tile("big", T.long, len, join([outside && T.inBc, size]), false, false, outside ? T.inBc : null));
   else if (size) out.push(tile("big", T.big, size, null));
   if (s?.aug_temp_mouth !== null && s?.aug_temp_mouth !== undefined) {
     const mouth = Math.round(s.aug_temp_mouth);
@@ -228,6 +231,8 @@ export interface FishSeenRow {
   readonly spawning: boolean;
   /** the newest dated observation; null: every record undated (no year is drawn) */
   readonly lastYear: number | null;
+  /** (T2212) the words at the row's end: that year, or "stocked 2026" where it was stocked since; null: none */
+  readonly when: string | null;
   readonly label: string;
   /**
    * (T1557, T1784) the key of the sheet this fish opens on Facts: what it looks like (`factsFishKey` of core `factsPage`),
@@ -240,7 +245,8 @@ export interface FishSeen {
   readonly title: string;
   /** the list's two column heads */
   readonly head: string;
-  readonly lastSeen: string;
+  /** over the years; null: no row has one */
+  readonly lastSeen: string | null;
   /** the tag a spawning row carries */
   readonly spawningTag: string;
   readonly rows: readonly FishSeenRow[];
@@ -264,16 +270,18 @@ export function factsFishKey(sheet: (k: SheetKey) => SheetVM | null, code: strin
  * (`schema.SPECIES`), the order the release sorts the table in and the looks page drew. Null: no fish listed (no section).
  * (T2139, owner 2026-12-29) A fish that the reach says cannot swim up here: the caption starts with the runs' own "Not sure" (`runsDoubt`).
  */
-export function fishSeen(species: readonly SpeciesRow[] | null | undefined, reach: ReachRow | null = null, noun = "stream"): FishSeen | null {
+export function fishSeen(species: readonly SpeciesRow[] | null | undefined, reach: ReachRow | null = null, noun = "stream",
+                         /** the lake's stocking up to today, the newest first */ stocked: readonly StockRow[] = []): FishSeen | null {
   if (!species || species.length === 0) return null;
   const order = WATER_FACTS_ENUMS.species as readonly string[];
-  const rows = [...species].sort((a, b) => order.indexOf(a.sp) - order.indexOf(b.sp)).map((s): FishSeenRow => ({
-    code: s.sp, name: FISH_SEEN_NAMES[s.sp], spawning: s.spawn, lastYear: s.last_year,
-    label: W.fish.label(FISH_SEEN_NAMES[s.sp], s.last_year, s.spawn),
-    open: null,
-  }));
+  const rows = [...species].sort((a, b) => order.indexOf(a.sp) - order.indexOf(b.sp)).map((s): FishSeenRow => {
+    // (T2212) a fish put in later than it was last seen: "last seen 1977" stood beside trout of three months ago
+    const put = stocked.find((r) => stockFishCode(r[1]) === s.sp), year = put ? +put[0].slice(0, 4) : null, since = year !== null && year >= (s.last_year ?? 0) ? W.fish.stocked(year) : null;
+    return { code: s.sp, name: FISH_SEEN_NAMES[s.sp], spawning: s.spawn, lastYear: s.last_year, when: since ?? (s.last_year === null ? null : String(s.last_year)),
+             label: W.fish.label(FISH_SEEN_NAMES[s.sp], s.last_year, s.spawn, since), open: null };
+  });
   const doubt = runsDoubt(reach, species.filter((s) => SEA_RUN.has(s.sp)).map((s) => ({ code: s.sp })), noun);
-  return { title: W.fish.title, head: W.fish.head, lastSeen: W.fish.lastSeen, spawningTag: W.fish.spawning, rows,
+  return { title: W.fish.title, head: W.fish.head, lastSeen: rows.some((r) => r.lastYear !== null && r.when === String(r.lastYear)) ? W.fish.lastSeen : null, spawningTag: W.fish.spawning, rows,
            caption: doubt ? `${doubt.brief} ${W.fish.caption}` : W.fish.caption };
 }
 

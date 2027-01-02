@@ -11,13 +11,11 @@ import type { Palette } from "../theme";
 import { LABEL_PROPS, TYPE } from "../type";
 import { hatchColour } from "./BugArt";
 
-/** how strong a month that is not the picked one is drawn */
-const QUIET = 0.38;
 /** a bar's share of its month: the rest stands between two */
 const BAR = "86%";
 
 export function HatchBars({ bars, month, height, onPick, palette }: {
-  bars: readonly HatchBar[]; /** the strong one, 1 to 12 */ month: number; height: number; onPick?: (month: number) => void; palette: Palette;
+  bars: readonly HatchBar[]; /** the marked one, 1 to 12 */ month: number; height: number; onPick?: (month: number) => void; palette: Palette;
 }) {
   const top = Math.max(1, ...bars.map((b) => b.total));
   return (
@@ -28,7 +26,7 @@ export function HatchBars({ bars, month, height, onPick, palette }: {
           <>
             <View style={{ height, width: BAR, alignSelf: "center", justifyContent: "flex-end" }}>
               {b.total === 0 ? <View style={{ height: 3, backgroundColor: palette.line2 }} /> : (
-                <View style={{ height: (height * b.total) / top, opacity: on ? 1 : QUIET }}>
+                <View style={{ height: (height * b.total) / top }}>
                   {b.parts.map((p, k) => <View key={p.group} style={{ flex: p.n, backgroundColor: hatchColour(p.group, palette), borderTopWidth: k ? 1 : 0, borderTopColor: palette.card }} />)}
                 </View>
               )}

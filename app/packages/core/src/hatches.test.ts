@@ -115,10 +115,10 @@ describe("a day and a month", () => {
 
 describe("the words", () => {
   it("the small chart says how many are likely now and the one at its best", () => {
-    expect(hatchCard(river(), JUNE_12)).toEqual({ big: "7 likely now", sub: "Salmonflies", label: "Insect hatches: 7 likely now. Salmonflies" });
+    expect(hatchCard(river(), JUNE_12)).toEqual({ big: "7 likely now", aside: "7 likely now", sub: "Salmonflies", label: "Insect hatches: 7 likely now. Salmonflies" });
   });
   it("with none on, it names the next to come, over the new year too", () => {
-    const say = { big: "From early May", sub: "Blue-winged olives", label: "Insect hatches: From early May. Blue-winged olives" };
+    const say = { big: "From early May", aside: null, sub: "Blue-winged olives", label: "Insect hatches: From early May. Blue-winged olives" };
     expect([hatchCard(river(), JAN_1), hatchCard(river(), { month: 12, day: 24 })]).toEqual([say, say]);
   });
   it("the page's list: today's month is told for today, another for the whole month; the ones on are first", () => {

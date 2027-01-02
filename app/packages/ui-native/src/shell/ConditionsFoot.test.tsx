@@ -45,6 +45,14 @@ describe("the days", () => {
     expect(pick.mock.calls).toEqual([[5], [0]]);
     expect(cells.every((c) => (c.getAttribute("aria-label") ?? "").length > 2)).toBe(true);
   });
+  // (T2212) the website at 200%: eight in one row had the words over each other
+  it("two rows of four on a window too narrow for one row of eight, still one group of eight", () => {
+    const rows = () => { const day = getComputedStyle(screen.getByTestId("conditions-day-4")); return [getComputedStyle(screen.getByTestId("conditions-days")).flexWrap, day.flexBasis, day.borderLeftWidth]; };
+    phone(195); draw(col(), 195);
+    expect([rows(), screen.getAllByTestId(/^conditions-day-/).length]).toEqual([["wrap", "25%", "0px"], 8]);
+    cleanup(); phone(320); draw(col(), 320);
+    expect(rows()).toEqual(["nowrap", "auto", "1px"]);
+  });
   it("a day on which many rivers rise or drop a lot wears an arrow", () => {
     draw(col({ line: LINE }));
     expect([0, 2, 5].map((d) => screen.getByTestId(`conditions-day-${d}`).querySelectorAll("svg").length)).toEqual([0, 1, 1]);

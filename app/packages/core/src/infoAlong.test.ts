@@ -3,7 +3,7 @@
  * falls, the lake's weir and the lake), numbered from the mouth, every string whole (AGENTS 33). The stem is a literal.
  */
 import { describe, expect, it } from "vitest";
-import { alongTheRiver } from "./infoAlong";
+import { alongTheRiver, plainCase } from "./infoAlong";
 import { mainStem } from "./infoReach";
 import type { WaterFactsOf } from "./waterFacts";
 
@@ -79,6 +79,16 @@ describe("along the river", () => {
     expect(a.caption).toBe("Some fishways may be missing from this list.");
     expect(alongTheRiver(facts({}), { lakeName: () => null, stem: null, units: "metric" })).toBeNull();
     expect(alongTheRiver(null, { lakeName: () => null, stem: null, units: "metric" })).toBeNull();
+  });
+
+  // MUTATION: drop the stem's end from the rule -> the Kettle loses lakes that are on it; drop the length -> a dam at km 60 of a 50 km river
+  it("(T2212) a place past the river's own length is left out, but not one the drawn river reaches", () => {
+    const f = facts({ stream: { ...COWICHAN.stream!, length: 20 }, dams: [{ km: 12, name: "Near Dam", height_m: null }, { km: 20.4, name: "Top Dam", height_m: null }, { km: 45, name: "Far Dam", height_m: null }, { km: 60, name: "Past Dam", height_m: null }] });
+    const names = (stem: typeof STEM | null) => alongTheRiver(f, { lakeName: () => null, stem, units: "metric" })!.rows.map((r) => r.words);
+    expect([names(null), names(STEM)]).toEqual([["Near Dam", "Top Dam"], ["Near Dam", "Top Dam", "Far Dam"]]);
+  });
+  it("(T2212) a dam named in capitals is written as a name; a name already written so is kept", () => {
+    expect(["KENNEY DAM", "W.A.C. BENNETT DAM", "O'KEEFE DAM", "MCLEESE LAKE DAM", "Old Dam", "Lois Lake IPP"].map(plainCase)).toEqual(["Kenney Dam", "W.A.C. Bennett Dam", "O'Keefe Dam", "McLeese Lake Dam", "Old Dam", "Lois Lake IPP"]);
   });
 
   it("a name that says what it is is not told again; a name that does not, is (plain English, owner 2026-11-30)", () => {

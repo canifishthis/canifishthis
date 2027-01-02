@@ -54,6 +54,8 @@ export const INFO_CARD_WORDS = {
     clarity: { cloudy: "cloudy", fairly: "fairly clear", clear: "clear" },
     /** (T1869, Dawson 2026-12-24, r42-along-2) under the length of a river whose mouth is outside B.C. */
     inBc: "in B.C.",
+    /** (T2212) small, under a clarity: when it was measured */
+    inYear: (year: number) => `in ${year}`,
     /** (T2123, owner 2026-12-28) a depth's year, never the year alone */
     measured: (year: number) => `measured ${year}`,
     atMouth: "at the mouth",
@@ -102,10 +104,12 @@ export const INFO_CARD_WORDS = {
     head: "Fish",
     lastSeen: "last seen",
     spawning: "spawning",
+    /** (T2212) in the year's place, for a fish put in since */
+    stocked: (year: number) => `stocked ${year}`,
     caption: "Seen in Known BC Fish Observations. A fish not listed may still be here.",
     /** NEW (screen reader) */
-    label: (name: string, year: number | null, spawn: boolean) =>
-      `${name}.${year !== null ? ` Last seen ${year}.` : ""}${spawn ? " Seen spawning." : ""}`,
+    label: (name: string, year: number | null, spawn: boolean, stocked: string | null = null) =>
+      `${name}.${stocked ? ` S${stocked.slice(1)}.` : year !== null ? ` Last seen ${year}.` : ""}${spawn ? " Seen spawning." : ""}`,
   },
 
   reach: {
