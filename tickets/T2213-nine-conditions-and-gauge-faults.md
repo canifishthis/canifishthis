@@ -18,7 +18,7 @@ Source: the screens audit of 2027-01-02, nine cards of the findings page (`hunt3
 
 ## What changed
 - **Below a dam.** The list of the 53 gauges and what stands above them is in the feed's `index.json`, so "Below a dam. Flow can jump without warning." shows while our own forecast
-  is off and with no signal. Where a dam's releases can't be told (24 gauges, the Seton) no forecast is shown, no arrow stands, and the map colours no day ahead of a river whose
+  is off and with no signal. Where a dam's releases can't be told (25 gauges, the Seton among them) no forecast is shown, no arrow stands, and the map colours no day ahead of a river whose
   own gauge is one of them (`damLeads`).
 - **The forecast list** on the map names the one area it is about.
 - **A gauge on this water that the estimate does not use** (Kingcome, Thompson at Kamloops, Deadman): the approved line, and the gauge's row right under the word.
@@ -37,7 +37,7 @@ Source: the screens audit of 2027-01-02, nine cards of the findings page (`hunt3
 - The Deadman's row in `datum_change_stations.json` is `proposed`; the climatology reads it at the next build on the Mac.
 
 ## Acceptance
-- [x] One independent review; its six findings are in, but the last: the website's page has no "rising" or "steady" word any more, as the app's has none.
+- [x] One independent review of the code, and one of the curated row and the dam list; its six findings are in, but the last: the website's page has no "rising" or "steady" word any more, as the app's has none.
 - [x] Tests beside each part: `gauges.age`, `models`, `forecastFits`, `conditionsMap`, `standingChart`, `outlook`, `creekDays`, `GaugeBody`, `GaugeOutlookCards`, `RiverPage`, `ConditionsFoot`, `OpenOnSite`, `gaugePage.parity`.
 - [x] Web export on staging's readings with the dam list laid over: Duncan, Capilano, Nanaimo, North Alouette, Steveston, Deadman, Kingcome, Thompson at Kamloops and Vedder.
 - [ ] The Mac's look on both phones (T1600's cloud page, line 91).
