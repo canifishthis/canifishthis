@@ -37,3 +37,15 @@
 
 ## Rules
 Nothing on production. No parser. No guard skipped. New bugs need the owner's yes. The production charts script is the owner's.
+
+## 2027-01-02, after 09:00 MST (this part is newer than all above)
+
+- Next from the coordinator, both commits sent together: one phone build with PR 1643 and the lower Facts map, then the full data build on main (PR 1637 is in: c241e8483; waits for PR 1639). Don't start either before the commits come.
+- After the full data build: run `build-seo.mjs` with `--check-changes` and `--previous <snapshot of the PUBLIC release, r-b533cb47afd5>` and report the size. Limit 30,720 bytes, it was 30,594. Steps: /mnt/project-files/bug-hunt/jan-2/map/found/pages-changes-list-full.md. Read only; don't change the limit or the list (waits for jasij's yes).
+- Upload headers: a repeated upload after a rebuild drops Content-Encoding and Cache-Control (rclone updates the time by a self copy). Until the fix is in, read the headers of every .gz after any repeated upload, before the production step.
+- The emulator's Wi-Fi was left off (`svc wifi enable` at the next session), or satellite saves say "Waiting for Wi-Fi".
+
+## 2027-01-02, 11:00 MST: phone tests of PR 1643, 1644, 1645
+- PR 1639 built with its 58 rows, queued, merged. PR 1643 (e4b3f6925), 1644 (b11b902e6), 1645 (71e6f76cc) tested together on main dcd617774: all pass; the forecast list on a small Android screen scrolls only from its upper half (reported).
+- Waiting for: the commit for the full data build, the list for build 70.
+- Test tools in the scratchpad: rounds.sh (20 rounds on the iPhone), ffeed/serve.mjs + notice.sh (local test feed), swenv.sh (Android data source), simulator n1_iphone_se_test (made for the SE checks, shut down).
