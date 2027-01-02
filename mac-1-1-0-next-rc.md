@@ -53,4 +53,5 @@ Nothing on production. No parser. No guard skipped. New bugs need the owner's ye
 ## Update, 2027-01-02 02:50 MST
 - Staging feeds worker 8b47ecef, from PR 1623's branch (a51be5b06). Before it: be2ff4af.
 - PR 1623 at 8cf270645 and PR 1626 at 853c64df2 (Back keeps the place): right on both test phones. Merging is not this chat's job.
-- PR 1631 (pond name, T2204): a side build in mac-data/data/generated/side/t2204, compared with the live atlas. Never promoted from here.
+- PR 1631 (pond name, T2204) and a second PR with nine more names go into 1.1.0 (owner): new atlas and data release. Wait for both, then one
+  side build (pipeline build --side DIR --atlas) from a worktree, compared with the live atlas by build_parity. Never promote a side build.
