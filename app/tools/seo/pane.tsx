@@ -14,7 +14,7 @@
 import "./globals";
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
-import { AppRegistry, View } from "react-native";
+import { AppRegistry, Dimensions, View } from "react-native";
 import { FACES_REQUIRED, preloadParts, Shell, StripWidthHint, THEMES, type FishImages } from "@app/ui-native";
 // react-native-web's record of pictures already loaded: a server render draws a picture only when it is in there
 import { ImageUriCache } from "react-native-web/dist/modules/ImageLoader";
@@ -27,10 +27,12 @@ import { bcNoon, pinClock } from "./buildClock";
 import { asOf, asOn, dateOf, daysBlock, editsOf, isoOf, turnsOf, type Version } from "./days";
 import { layoutCss, LayoutStyles, mergeLayouts } from "./layouts";
 import { signCss } from "./stillSign";
-import { hasMap, hasRules, LAYOUTS, linkHeader, mergeThemes, partsFailed, PRERENDER_CSS, ThemeVars } from "./prerender";
+import { hasMap, hasRules, keptTab, withKept, LAYOUTS, linkHeader, mergeThemes, partsFailed, PRERENDER_CSS, ThemeVars } from "./prerender";
 
 /** A width inside each layout class (`LAYOUT_BREAKPOINTS`): the width that class's render is drawn at. */
 export const CLASS_WIDTH: Readonly<Record<LayoutClass, number>> = { phone: 390, tablet: 1024, desktop: 1440 };
+/** the window the kept Facts tab is drawn for (`keptInfo`) */
+const PHONE_HEIGHT = 844;
 /**
  * The year bars' width at each class (measured in the app, 2026-10-29): a phone's column less its two 16 px gutters (a
  * phone's scroll bar takes no room); the tablet's and desktop's reading column, 528. Other widths scale the bar to fit.
@@ -44,6 +46,9 @@ export interface PaneInputs {
   /** (T1643) tests: a release that lacks files a pane asks for (the fixture's). A failed answer or part is drawn as the app draws it, not refused */
   readonly gaps?: boolean;
 }
+
+/** the view a version is drawn on; `info`: the Facts tab, kept in the page behind the view it opens on (`keptInfo`) */
+type PaneView = "regs" | "map" | "info";
 
 /** react-native-web's server render goes through its app registry: one key, drawing whichever tree is being rendered */
 const APP_KEY = "cift-pane";
@@ -62,7 +67,7 @@ const NOOP = () => {};
 const NO_TILES = { pmtiles: "", basemap: "", glyphs: "", sprite: "" } as never;
 
 /** The app's tree for one water, as App.tsx draws it once booted: its wrappers, then the Shell on that water. */
-function tree(p: PaneInputs, item: ItemId, layout: LayoutClass, theme: "light" | "dark", onMap: boolean): ReactElement {
+function tree(p: PaneInputs, item: ItemId, layout: LayoutClass, theme: "light" | "dark", view: PaneView): ReactElement {
   const palette = THEMES[theme], width = CLASS_WIDTH[layout];
   // App.tsx's SafeAreaView is this box on the web (a browser window has no insets to pad)
   return createElement(StripWidthHint.Provider, { value: STRIP_WIDTH[layout] }, createElement(LayoutWidthContext.Provider, { value: width },
@@ -71,7 +76,7 @@ function tree(p: PaneInputs, item: ItemId, layout: LayoutClass, theme: "light" |
           source: p.source, palette, loader: p.loader, theme, themeName: theme, onTheme: NOOP, tiles: NO_TILES,
           fishImages: p.fishImages,
           // a tap's route: the water on its Regulations view, opened from the map (the start link's `?regs=<item>`)
-          initialRoute: reduce(HOME, openWater(onMap ? { item, view: "map", parts: true } : { item, part: null, view: "regs" })), initialDay: null,
+          initialRoute: reduce(HOME, openWater(view === "map" ? { item, view, parts: true } : { item, part: null, view })), initialDay: null,
         }))));
 }
 
@@ -99,12 +104,12 @@ export class PaneRenderer {
    * its class names): drawn until it asks nothing new, each pass answering what the last asked (the hooks' own `run`s), and
    * the first drawing with no open question is the page. (T1643) That drawing was thrown away and made again: a third of the time.
    */
-  private async render(item: ItemId, layout: LayoutClass, theme: "light" | "dark", onMap: boolean): Promise<string> {
+  private async render(item: ItemId, layout: LayoutClass, theme: "light" | "dark", view: PaneView): Promise<string> {
     const at = `${item} (${layout}, ${theme})`;
     // (T910) the water's Regulations page is a lazy part on the web (ui-native `part`, later.ts): the server render asks
     // for it first, so the pane is the page, never its loading face
     await preloadParts();
-    drawn = tree(this.p, item, layout, theme, onMap);
+    drawn = tree(this.p, item, layout, theme, view);
     // (T1140) the Map's part, said by the view and drawn by the bar above it on the next pass: this version's own
     const place: { value: string | null } = { value: null };
     for (let i = 0; i < 12; i++) {
@@ -116,7 +121,7 @@ export class PaneRenderer {
       try { html = renderToString(app.element); } finally { setPrerenderAnswers(null); }
       if (!asked.size) {
         if (place.value !== barSays) continue;   // the bar was drawn before the view said its part: once more, with it
-        if (onMap ? !hasMap(html) : !hasRules(html)) throw new Error(`seo: ${at} was drawn without its ${onMap ? "Map's part" : "rules"}; the build stops`);
+        if (view === "map" ? !hasMap(html) : view === "regs" && !hasRules(html)) throw new Error(`seo: ${at} was drawn without its ${view === "map" ? "Map's part" : "rules"}; the build stops`);
         const failed = partsFailed(html);
         if (failed.length && !this.p.gaps) throw new Error(`seo: ${at} was drawn with a part that did not load (${failed.join(", ")}); the build stops`);
         return html;
@@ -152,9 +157,25 @@ export class PaneRenderer {
     // (T1643) a failure the app catches, shows and reports (core `reportFailure`) has nobody to report to here: it stops the build
     const failures: unknown[] = [], undo = setFailureSink((e) => { if (!expectedReport(e)) failures.push(e); });
     let html: string;
-    try { html = await this.withDays(item); } finally { undo(); }
+    try { html = withKept(await this.withDays(item), await this.keptInfo(item)); this.drop(); } finally { undo(); }
     if (failures.length && !this.p.gaps) throw new Error(`seo: ${item}: the app reported a failure while its page was drawn: ${String(failures[0])}; the build stops`, { cause: failures[0] });
     return html;
+  }
+  /**
+   * (T1152) THE WATER'S FACTS TAB, kept in its page behind the view it opens on: a search engine reads what makes this water different from the
+   * next, and the app shows this same drawing when Facts is pressed, until its own is read (ui-native `keptTab.web.tsx`). It is the app's tab
+   * drawn by the app, so a new look of the tab is in the pages with the next build. It says nothing of the day (ui-native `info/`, `isPrerendering`).
+   */
+  private async keptInfo(item: ItemId): Promise<string | null> {
+    const was = Dimensions.get("window");
+    Dimensions.set({ window: { ...was, width: CLASS_WIDTH.phone, height: PHONE_HEIGHT } });   // the tab's own rows go by the window (two figures in a row)
+    try { return await this.drawInfo(item); } finally { Dimensions.set({ window: was }); }
+  }
+  private async drawInfo(item: ItemId): Promise<string | null> {
+    const [light, dark] = [keptTab(await this.render(item, "phone", "light", "info")), keptTab(await this.render(item, "phone", "dark", "info"))];
+    const one = light !== null && dark !== null ? mergeThemes(light, dark, this.vars) : null;
+    if (one === null && !this.p.gaps) throw new Error(`seo: ${item}: its Facts tab ${light === null ? "was not drawn" : "differs in light and dark beyond colour"}; the build stops`);
+    return one;
   }
   /** (T1739) The pane of the build's day, and beside it what is different on each later day its answers change (days.ts). */
   private async withDays(item: ItemId): Promise<string> {
@@ -180,7 +201,7 @@ export class PaneRenderer {
   /** One light drawing of each view the page has: what it says, without the other layouts and the dark theme. */
   private async sketch(item: ItemId): Promise<string> {
     const several = await this.onItsMap(item);
-    return (await this.render(item, "desktop", "light", false)) + (several ? await this.render(item, "phone", "light", true) : "");
+    return (await this.render(item, "desktop", "light", "regs")) + (several ? await this.render(item, "phone", "light", "map") : "");
   }
   /** `draw`, with the app's clock at noon of `day` and that day's own answers. */
   private async on(day: string, draw: () => Promise<void>): Promise<void> {
@@ -204,8 +225,8 @@ export class PaneRenderer {
     // (T1140) the app lands a water of several parts on its Map, and a phone or tablet has the Map as a view of its own
     const several = await this.onItsMap(item);
     for (const layout of LAYOUTS) {
-      const onMap = several && layout !== "desktop";
-      const [light, dark] = [await this.render(item, layout, "light", onMap), await this.render(item, layout, "dark", onMap)];
+      const view = several && layout !== "desktop" ? "map" : "regs";
+      const [light, dark] = [await this.render(item, layout, "light", view), await this.render(item, layout, "dark", view)];
       drawnLight.set(layout, light);
       let one = mergeThemes(light, dark, this.vars);
       if (one === null) {
