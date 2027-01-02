@@ -1,7 +1,7 @@
 /** (T2196) The river page's two charts: every value against the normal of its own day. */
 import { describe, expect, it } from "vitest";
-import type { Band, ClarityStep } from "@app/core";
-import { buildNextDays, buildPastYear, outlookOf, rowOf, type NextDaysInput } from "./standingChart";
+import { rowOf, type Band, type ClarityStep } from "@app/core";
+import { buildNextDays, buildPastYear, outlookOf, type NextDaysInput } from "./standingChart";
 
 const H = 3_600_000, NOW = Date.parse("2027-01-01T20:00:00Z");
 const B: Band = [20, 30, 45, 70, 100];

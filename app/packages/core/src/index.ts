@@ -11,6 +11,7 @@
 
 export * from "./flow";
 export * from "./standing";
+export * from "./standingRows";
 export * from "./readingHoles";
 export * from "./trace";
 export * from "./ladder";

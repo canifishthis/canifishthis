@@ -20,10 +20,14 @@ import { changeShortSure, runOffered, type SourceChange } from "../../../../../p
 import { CONDITIONS_WORDS } from "../../../../../packages/core/src/conditions";
 import { PERCENTILE_KNOTS } from "../../../../../packages/core/src/gauge-policy.generated";
 import { localDate, localStamp } from "../../../../../packages/core/src/day";
-import { standing } from "../../../../../packages/core/src/flow";
+import { standing, type Band, type Standing } from "../../../../../packages/core/src/flow";
+import { bcClockWords, bcDayWords, bcWeekdayAbbr, nextBcMidnight } from "../../../../../packages/core/src/day";
+import { changeAhead } from "../../../../../packages/core/src/conditionsMap";
+import { OUTLOOK_WORDS as W } from "../../../../../packages/core/src/outlookWords";
+import { OUTER, rowOf, ROWS } from "../../../../../packages/core/src/standingRows";
 import { readingHoles } from "../../../../../packages/core/src/readingHoles";
 import { freshness, MAY_BE_OLD, readingCurrent } from "../../../../../packages/core/src/freshness";
-import { figure, figureIn, standingLong } from "../../../../../packages/core/src/standing";
+import { bandShort, figure, figureIn, standingLong } from "../../../../../packages/core/src/standing";
 import { ICE_LINE } from "../../../../../packages/core/src/ice";
 import { byWeekdays, forecastDueBy, STALE_AFTER } from "../../../../../packages/core/src/staleness";
 import { ATTRIBUTION, onBcClock } from "../forecast";
@@ -32,19 +36,25 @@ import type { FeedEvent } from "../../events";
 import type { Fetch, Store } from "../../io";
 import { pool } from "../py";
 import { StationShards } from "../shards";
-import { Canvas, fillBand, fit, hex, measure, png, stroke, text, wrap, type Pt, type Rgb } from "./raster";
-import type { FaceKey } from "./glyphs.generated";
+import { Canvas, fillBand, fillUnder, hex, measure, png, stroke, text, wrap, type Pt, type Rgb } from "./raster";
 
 export const CARD_W = 1200, CARD_H = 630;
 /** bumped when the drawing changes without its inputs changing (every card is redrawn once) */
-export const CARD_REV = 7;
+export const CARD_REV = 8;
 export const CARDS_PREFIX = "feeds/cards/";
 export const MISSING_PREFIX = "private/cards-missing/";
 export const CARD_STATE = "private/feeds/cards/state.json";
 export const CARD_CACHE = "public, max-age=900";
 export const STATIONS_PATH = "/gauge/stations.json";
-/** the site card's colours: the app's accent and the ink on it (tools/seo html.ts SHARE_GROUND / SHARE_INK; a test holds them equal) */
-export const CARD_GROUND = "#5F26E0", CARD_INK = "#FFFFFF";
+/** the picture's colours are the app's light theme (style.meta.json `themes.light`; a test holds them equal) */
+export const CARD_COLOURS = {
+  "color.ui.card": "#FFFFFF", "color.ui.ink": "#15181C", "color.ui.sub": "#555C62", "color.ui.faint": "#646B71", "color.ui.line": "#E5E6E1", "color.ui.tint": "#EEEFEB",
+  "color.ui.rise": "#C02040", "color.ui.accent": "#5F26E0",
+  "color.flow.f1": "#933208", "color.flow.f2": "#AD7107", "color.flow.f4": "#00656D", "color.flow.f5": "#4769FF", "color.flow.f7": "#122A8F",
+} as const;
+/** the flow's own colour by its word, lowest first */
+const FLOW: Readonly<Record<Exclude<Standing, "no-record">, keyof typeof CARD_COLOURS>> = {
+  "much-below": "color.flow.f1", below: "color.flow.f2", normal: "color.flow.f4", above: "color.flow.f5", "much-above": "color.flow.f7" };
 const DAY = 86_400_000, WEEK = 7 * DAY;
 const MODELS = ["CLEVER", "COFFEE", "ELF"];
 /** how far ahead the share card's picture draws its run (the page's facts carry the whole run, T1039) */
@@ -99,6 +109,10 @@ export interface CardModel {
   forecastOld: { model: string; issued: string } | null;
   /** the drawn forecast in core's words for the station's expected change ("rises to 4× (Wed)", "little change"); null = no change published */
   change: string | null;
+  /** (T2196) a big change coming, by the app's own rule (core `changeAhead`): which way, how high and the day; null: none, or nobody can say */
+  big: { up: boolean; to: Standing; day: string } | null;
+  /** (T2196) what holds the water back above the gauge, and the day a big rise is likely by */
+  dam: { kind: "dam" | "weir"; by: string | null } | null;
   /** the climatology's normal range over the chart's window, a point a day: [epoch ms, p10, p25, p50, p75, p90]; null = none for this gauge */
   normal: [number, number, number, number, number, number][] | null;
 }
@@ -126,8 +140,20 @@ export { figure };
 export const pacific = localStamp;
 const dayOf = localDate;
 
+/** (T2196) the index row's big change, read as the app reads it (`rowAhead`): the days ahead by their B.C. date, the forecast's largest move over today's flow */
+export function bigOf(row: IndexEntry | null | undefined, now: number): CardModel["big"] {
+  const c = row?.change;
+  if (!row || !c || typeof c.ratio !== "number") return null;
+  const noon = Date.parse(`${localDate(now)}T12:00:00Z`), isos = Array.from({ length: 7 }, (_, k) => new Date(noon + (k + 1) * DAY).toISOString().slice(0, 10));
+  const i = isos.indexOf(c.day), day = i >= 0 ? i + 1 : c.day > isos[6]! ? isos.length + 1 : 0;
+  const big = changeAhead({ now: row.percentile ?? null, ahead: isos.map((_, k) => row.ahead?.[String(k + 1)]?.discharge ?? null), moves: isos.map((_, k) => row.ahead?.[String(k + 1)]?.move ?? null),
+                            change: { ratio: c.ratio, day, percentile: c.percentile ?? null }, warnedBy: null });
+  return big && big.percentile !== null && isos[big.day - 1] ? { up: big.dir === "up", to: standing(big.percentile), day: isos[big.day - 1]! } : null;
+}
+
 /** what a card shows, from the station's file (null: the feed has no file for it) */
-export function cardModel(station: string, name: string, f: CardStation | null, now: number, clim?: Bands | null): CardModel {
+export function cardModel(station: string, name: string, f: CardStation | null, now: number, clim?: Bands | null, row?: IndexEntry | null): CardModel {
+  const dam = row?.dam ? { kind: row.dam.kind, by: row.warning?.by ?? null } : null;
   const nowRow = f?.now ?? null;
   const parameter = nowRow?.parameter ?? (nowRow?.discharge != null ? "discharge" : nowRow?.level != null ? "level" : null);
   const col = parameter === "level" ? 1 : 2;
@@ -170,7 +196,8 @@ export function cardModel(station: string, name: string, f: CardStation | null, 
       forecasts.push({ ...run1, points,
                        horizonDays: run.horizonDays ?? Math.max(1, Math.round((points[points.length - 1]![0] - now) / DAY)) });
       // THE SHARE CARD'S PICTURE (unchanged): its first current flow run, cut at 10 days; an old one is said, not drawn
-      if (parameter !== "discharge" || forecast) continue;
+      // (T2196) nor below a dam: the Province's runs do not know when it opens
+      if (parameter !== "discharge" || forecast || dam) continue;
       const drawn = points.filter((p) => p[0] <= now + PICTURE_DAYS * DAY);
       if (!drawn.length) continue;
       if (byWeekdays(issued, now) === "stale") { forecastOld ??= { model: m, issued: pacific(issued) }; continue; }
@@ -195,6 +222,7 @@ export function cardModel(station: string, name: string, f: CardStation | null, 
     percentile: v === null || !readingCurrent(nowRow?.at, now) ? null : (nowRow?.percentile ?? null),
     // (T2118) where the app says that it is not sure of the forecast, the picture gives no "rises to 3×" either
     change: forecast && f?.change ? changeShortSure(f.change, localDate(now)) : null,
+    big: parameter === "discharge" && forecast ? bigOf(row, now) : null, dam,
     normal: parameter && clim ? normalRange(clim[parameter], now - WEEK, Math.max(now, last)) : null,
   };
 }
@@ -255,108 +283,117 @@ export function weekRuns(m: Pick<CardModel, "week" | "weekReadings">): number[][
   return runs;
 }
 
-const UNIT_GAP = 12;
-/**
- * (T2028) A READING IS NEVER CUT: whole in the big figures where it fits; else its number in them with the unit beside it in the text's size ("0.0006 m³/s",
- * "12345 m³/s"); a longer number is written whole in the title's face. The big face holds figures and units only: it has no "…" to cut with.
- */
-export function valueFaces(value: string, max: number): [FaceKey, string][] {
-  if (measure("big", value) <= max) return [["big", value]];
-  const [number, unit] = value.split(" ") as [string, string];
-  return measure("big", number) + UNIT_GAP + measure("body", unit) <= max ? [["big", number], ["body", unit]] : [["title", value]];
+/** "Chilliwack River at Vedder Crossing" as the river, and where on it the gauge stands ("Gauge at Vedder Crossing"); a name with no such word stays whole */
+export function nameParts(name: string): { river: string; where: string | null } {
+  const m = /^(.+?) (at|above|below|near) (.+)$/i.exec(name);
+  return m ? { river: m[1]!, where: `Gauge ${m[2]!.toLowerCase()} ${m[3]}` } : { river: name, where: null };
 }
 
-/** the card as a PNG (1200 x 630, indexed colour); `missing` = characters no face holds (drawn as "?") */
+/** how far back the picture looks and how far ahead: the app's own days chart (ui `standingChart.ts`), and the last 3 days where nothing is ahead */
+const BACK = 0.8 * DAY, LAST = 3 * DAY, AHEAD_DAYS = 6;
+
+/** the picture as a PNG (1200 x 630, indexed colour); `missing` = characters no face holds (drawn as "?") */
 export async function drawCard(m: CardModel): Promise<{ png: Uint8Array; missing: string[] }> {
-  const ground = hex(CARD_GROUND), ink = hex(CARD_INK), soft = mix(ground, ink, 0.78), faint = mix(ground, ink, 0.35);
-  const cv = new Canvas(CARD_W, CARD_H, ground);
-  const L = 64, R = CARD_W - 64;
-  const brand = "canifishthis.ca", bw = measure("small", brand);
-  await text(cv, "small", fit("small", `RIVER CONDITIONS · WATER SURVEY OF CANADA GAUGE ${m.station}`, R - L - bw - 24), L, 72, soft);
-  await text(cv, "small", brand, R - bw, 72, soft);
-  const title = wrap("title", m.name, R - L, 2);
-  for (const [i, l] of title.entries()) await text(cv, "title", l, L, 138 + i * 64, ink);
-  const top = 138 + (title.length - 1) * 64 + 40;
-  // left: the reading
-  const GUT = 612, cy0 = top + 62, cy1 = CARD_H - 112;
-  const vals = [...m.week.map((p) => p[1]), ...(m.forecast?.points.map((p) => p[1]) ?? [])];
-  // the scale is the readings and the forecast alone, so the line uses the plot's height; the normal range is cut at its edges
-  const [lo, hi] = rangeOf(vals, m.parameter);
-  // a few ticks only: two or three round figures, each on a faint line, labelled in full ink
-  const scale = vals.length >= 2 ? scaleOf(lo, hi, cy1 - cy0 >= 200 ? 3 : 2) : [];
-  // the words end before the scale's numbers begin
-  const colW = Math.min(490, GUT - Math.max(0, ...scale.map(([, w]) => measure("body", w))) - 16 - L);
-  if (m.value) {
-    await text(cv, "body", m.parameter === "level" ? "Water level" : "Flow", L, top + 40, soft);
-    let pen = L;
-    for (const [face, part] of valueFaces(m.value, colW)) pen += await text(cv, face, part, pen, top + 140, ink) + UNIT_GAP;
-    let y = top + 196;
-    // the reading's own time, and (core's words) that it may be out of date when OUR copy is past its time; no age that would be wrong by the time the picture is seen
-    const when = wrap("small", `Observed ${m.at}${m.stale ? ` · ${MAY_BE_OLD}` : ""}`, colW, 2);
-    // (T2051, Dawson 2026-12-26, isbug-share-cut-1: "The sentence is whole") on as many lines as it takes; in the small letters where it and its
-    // time would run into the forecast at the foot (under a name of two lines)
-    const large = wrap("body", m.standing ?? "", colW, 9), fits = y + large.length * 42 + 8 + (when.length - 1) * 34 <= CARD_H - 64;
-    const [face, step, small] = fits ? ["body", 42, 34] as const : ["small", 30, 30] as const;
-    const st = fits ? large : wrap("small", m.standing ?? "", colW, 9);
-    for (const [i, l] of st.entries()) await text(cv, face, l, L, y + i * step, ink);
-    y += st.length * step + 8;
-    for (const [i, l] of when.entries()) await text(cv, "small", l, L, y + i * small, soft);
-  } else {
-    await text(cv, "title", "No current reading", L, top + 110, ink);
-    // (T2080, isbug-r115-since-1: "The sentence is whole") on as many lines as it takes
-    for (const [i, l] of wrap("small", m.at ? `Last reading ${m.at}` : "The live feed has no reading for this gauge", colW, 3).entries()) await text(cv, "small", l, L, top + 160 + i * 34, soft);
+  const C = Object.fromEntries(Object.entries(CARD_COLOURS).map(([k, v]) => [k, hex(v)])) as Record<keyof typeof CARD_COLOURS, Rgb>;
+  const card = C["color.ui.card"], ink = C["color.ui.ink"], sub = C["color.ui.sub"], line = C["color.ui.line"], rise = C["color.ui.rise"], water = C["color.ui.faint"];
+  const cv = new Canvas(CARD_W, CARD_H, card);
+  for (const c of Object.values(C)) cv.colour(c);   // theirs first: blended edges may fill the palette, and a late colour would be the nearest one
+  const L = 54, R = CARD_W - 54;
+  // the top right: the word and the number now, then what is coming
+  const word = m.percentile === null ? null : standing(m.percentile), now0 = m.value ? `${word ? `${bandShort(word)}, ` : ""}${m.value}` : "No current reading";
+  const coming = m.dam ? (m.dam.by ? W.bigRise(bcWeekdayAbbr(Date.parse(`${m.dam.by}T12:00:00-08:00`))) : null)
+    : m.big ? W.rising(m.big.up, m.big.to, bcWeekdayAbbr(Date.parse(`${m.big.day}T12:00:00-08:00`))) : null;
+  const chips: [string, Rgb, Rgb][] = [[now0, word && word !== "no-record" ? C[FLOW[word]] : C["color.ui.tint"], word ? card : ink]];
+  if (coming) chips.push([coming, mix(card, m.big && !m.big.up && !m.dam ? ink : rise, 0.1), m.big && !m.big.up && !m.dam ? ink : rise]);
+  const chipW = Math.max(...chips.map(([w]) => measure("bold", w))) + 48;
+  for (const [i, [words, ground, on]] of chips.entries()) {
+    const y = 34 + i * 62;
+    cv.fill(R - chipW, y, chipW, 54, ground);
+    await text(cv, "bold", words, R - chipW + (chipW - measure("bold", words)) / 2, y + 38, on);
   }
-  // right: the last 7 days, the forecast's dashes, and the normal range for each day behind them. Text here is the body face
-  // in full ink: a card is shown a third of this size in Messages / Facebook (T511).
-  const cx0 = GUT + 14, cx1 = R;
-  const now = m.now;
-  const t0 = now - WEEK, t1 = m.forecast ? Math.max(now, m.forecast.points[m.forecast.points.length - 1]![0]) : now;
-  const nr = m.normal;
-  if (vals.length >= 2) {
-    const x = (t: number) => cx0 + ((t - t0) / (t1 - t0 || 1)) * (cx1 - cx0);
-    const y = (v: number) => cy1 - ((v - lo) / (hi - lo)) * (cy1 - cy0);
-    for (const [v, label] of scale) {
-      const ty = y(v);
-      cv.fill(cx0, ty, cx1 - cx0, 2, faint);
-      await text(cv, "body", label, GUT - measure("body", label), ty + 12, ink);
+  const { river, where } = nameParts(m.name), room = R - L - chipW - 32, title = wrap("title", river, room, 2);
+  for (const [i, l] of title.entries()) await text(cv, "title", l, L, 82 + i * 56, ink);
+  let low = 82 + (title.length - 1) * 56;
+  if (where) { const w = wrap("small", where, room, 2); for (const [i, l] of w.entries()) await text(cv, "small", l, L, low + 42 + i * 34, sub); low += 42 + (w.length - 1) * 34; }
+
+  // the chart: the last readings and the days ahead
+  const fore = m.forecast?.points ?? [], held = m.week[m.week.length - 1]?.[0] ?? m.now;
+  let end = held;
+  for (let k = 0; k <= AHEAD_DAYS; k++) end = nextBcMidnight(end);
+  const ahead = fore.filter((p) => p[0] > held && p[0] <= end), t0 = Math.max(held - (ahead.length ? BACK : LAST), m.week[m.weekReadings]?.[0] ?? 0), t1 = ahead.length ? ahead[ahead.length - 1]![0] : held + 0.2 * DAY;
+  const past = m.week.map((p, i) => [p[0], p[1], i] as const).filter((p) => p[0] >= t0), vals = [...past.map((p) => p[1]), ...ahead.map((p) => p[1])];
+  // the foot: when it was measured, and what a reader must know of this gauge
+  const brand = "canifishthis.ca", year = m.atMs === null ? "" : localDate(m.atMs).slice(0, 4);
+  await text(cv, "bold", brand, R - measure("bold", brand), CARD_H - 30, C["color.ui.accent"]);
+  const why = m.dam ? (m.dam.kind === "weir" ? W.belowWeir : W.belowDam) : m.standing === ICE_LINE ? ICE_LINE
+    : ahead.length ? "Dashed line: forecast." : m.forecastOld ? `Forecast ${CONDITIONS_WORDS.runOld}.` : `${W.noForecast}.`;
+  const taken = m.atMs === null ? "The live feed has no reading for this gauge." : `${W.measuredAt(`${bcDayWords(m.atMs)}, ${year}, ${bcClockWords(m.atMs)}`)}${m.stale ? ` · ${MAY_BE_OLD}` : ""}`;
+  const foot = wrap("small", m.atMs === null ? taken : `${taken}. ${why}`, R - L - measure("bold", brand) - 40, 2);
+  for (const [i, l] of foot.entries()) await text(cv, "small", l, L, CARD_H - 30 - (foot.length - 1 - i) * 34, sub);
+  const top = Math.max(low, 34 + chips.length * 62) + 62, base = CARD_H - 118 - (foot.length - 1) * 34;
+  if (past.length) {
+    const days = (m.normal ?? []).map((n) => [n[0], n.slice(1) as unknown as Band] as const);
+    const near = days.reduce<(typeof days)[number] | null>((a, d) => (!a || Math.abs(d[0] - t0) < Math.abs(a[0] - t0) ? d : a), null), first = near?.[1] ?? null;
+    // with a normal range: the five rows, as on the app's chart; without one the plain scale with its own numbers
+    const plain = rangeOf(vals, m.parameter), bands = days.filter((d) => d[0] >= t0 - DAY && d[0] <= t1 + DAY);
+    const floor = first ? Math.min(...vals, first[0] - OUTER * (first[1] - first[0]), ...bands.map((b) => b[1][0])) : plain[0];
+    const most = first ? Math.max(...vals, first[4] + OUTER * (first[4] - first[3]), ...bands.map((b) => b[1][4])) : plain[1];
+    const high = most + (first ? 0.08 * (most - floor) : 0);
+    const y = (v: number) => base - (first ? rowOf(v, first, floor, high) / ROWS : (v - floor) / (high - floor || 1)) * (base - top);
+    const names = (["much-above", "above", "normal", "below", "much-below"] as const), side = first ? Math.max(...names.map((n) => measure("small", bandShort(n)!))) + 40 : 130, x0 = L + side;
+    const x = (t: number) => x0 + ((t - t0) / (t1 - t0 || 1)) * (R - x0), clamp = (px: number) => Math.max(x0, Math.min(R, px));
+    if (first) {
+      const row = (base - top) / ROWS;
+      for (const [k, n] of names.entries()) {
+        cv.fill(L, top + k * row + 3, 10, row - 6, C[FLOW[n]]);
+        await text(cv, n === word ? "bold" : "small", bandShort(n)!, L + 24, top + (k + 0.5) * row + 10, n === word ? ink : sub);
+      }
+      const edge = (k: 0 | 1 | 3 | 4): Pt[] => bands.map((b) => [clamp(x(b[0])), y(b[1][k])] as Pt);
+      fillBand(cv, edge(3), edge(1), top, base, C["color.flow.f4"], 0.15);
+      const limits = new Float32Array(cv.w * cv.h);   // one mask for all that has one colour: a mask is as large as the picture
+      for (const k of [0, 1, 3, 4] as const) stroke(cv, edge(k), 2, limits);
+      cv.composite(limits, mix(card, water, 0.35));
+    } else {
+      if (m.unit) await text(cv, "small", m.unit, L, top - 14, sub);
+      for (const [v, label] of scaleOf(floor, high, 3)) { cv.fill(x0, y(v), R - x0, 2, line); await text(cv, "small", label, x0 - 16 - measure("small", label), y(v) + 10, sub); }
     }
-    if (nr) {
-      const col = (k: number) => nr.map((n) => [x(n[0]), y(n[k]!)] as Pt);
-      fillBand(cv, col(5), col(1), cy0, cy1, ink, 0.1);
-      fillBand(cv, col(4), col(2), cy0, cy1, ink, 0.16);
-      const mid = col(3);
-      fillBand(cv, mid.map((p) => [p[0], p[1] - 1.5] as Pt), mid.map((p) => [p[0], p[1] + 1.5] as Pt), cy0, cy1, ink, 0.7);
+    // measured water is solid under a solid line; forecast water has stripes under a dashed one (so neither rests on colour alone)
+    const ix = new Map(past.map((p) => [p[2], [x(p[0]), y(p[1])] as Pt]));
+    const runs = weekRuns(m).map((r) => r.flatMap((i) => (ix.has(i) ? [ix.get(i)!] : []))).filter((r) => r.length);
+    for (const r of runs) fillUnder(cv, r, base, water, 0.45);
+    const at = [...ix.values()].pop()!, mask = new Float32Array(cv.w * cv.h);
+    if (ahead.length) {
+      const lead: Pt[] = [at, ...ahead.map((p) => [x(p[0]), y(p[1])] as Pt)];
+      fillUnder(cv, lead, base, water, 0.34, (px, py) => (px + py) % 24 < 15);
+      fillUnder(cv, lead, base, water, 0.12, (px, py) => (px + py) % 24 >= 15);
+      stroke(cv, lead, 5, mask, [15, 10]);
     }
-    const obs: Pt[] = m.week.map((p) => [x(p[0]), y(p[1])]);
-    if (m.forecast) {
-      const fp: Pt[] = [...(obs.length ? [obs[obs.length - 1]!] : []), ...m.forecast.points.map((p) => [x(p[0]), y(p[1])] as Pt)];
-      cv.composite(stroke(cv, fp, 4, undefined, [14, 10]), soft);
-    }
-    // (T2003) the hours nobody measured are left empty, by the app's chart's own rule; a reading alone between two holes is a dot
-    const mask = new Float32Array(cv.w * cv.h);
-    for (const run of weekRuns(m)) stroke(cv, run.length > 1 ? run.map((i) => obs[i]!) : [obs[run[0]!]!, obs[run[0]!]!], run.length > 1 ? 5 : 8, mask);
-    if (obs.length) stroke(cv, [obs[obs.length - 1]!, obs[obs.length - 1]!], 16, mask);
+    for (const r of runs) stroke(cv, r.length > 1 ? r : [r[0]!, r[0]!], r.length > 1 ? 6 : 8, mask);
+    stroke(cv, [at, at], 24, mask);
     cv.composite(mask, ink);
-    if (m.forecast) cv.fill(x(now), cy0, 2, cy1 - cy0, faint);
-  } else {
-    await text(cv, "body", "No readings in the last 7 days", cx0, (cy0 + cy1) / 2, soft);
-  }
-  cv.fill(cx0, cy1, cx1 - cx0, 2, faint);
-  // the unit (once) above the figures; the key to the band at the right
-  if (m.unit) await text(cv, "body", m.unit, GUT - measure("body", m.unit), top + 40, ink);
-  if (m.normal) {
-    const key = "normal range", kw = measure("body", key);
-    await text(cv, "body", key, cx1 - kw, top + 40, ink);
-    cv.fill(cx1 - kw - 40, top + 14, 28, 26, mix(ground, ink, 0.2));
-    cv.fill(cx1 - kw - 40, top + 22, 28, 10, mix(ground, ink, 0.38));
-  }
-  const below = cy1 + 40;
-  await text(cv, "body", "7 days ago", cx0, below, ink);
-  const right = m.forecast ? "Forecast" : "Now";
-  await text(cv, "body", right, cx1 - measure("body", right), below, ink);
-  // the forecast in one line across the card's foot (its words are core's `changeShortSure` of the publisher's change); none / out of date said plainly
-  const fw = m.change ? `Forecast: ${m.change}` : m.forecast ? "Forecast: the dashed line" : m.forecastOld ? `Forecast ${CONDITIONS_WORDS.runOld}` : "No forecast";
-  if (m.value) await text(cv, "body", fit("body", fw, R - L), L, CARD_H - 24, m.forecast ? ink : soft);
+    cv.fill(at[0] - 1, top - 40, 3, base - top + 40, ink);
+    cv.dot(at, 7, card);
+    if (ahead.length) {
+      const peak = ahead.reduce((a, p) => (p[1] > a[1] ? p : a));
+      // the highest value, by name, where it is out of what is normal now
+      if (first && peak[1] > first[3]) {
+        const words = `${figureIn(peak[1], m.parameter ?? "discharge")} ${m.unit}`, w = measure("bold", words);
+        await text(cv, "bold", words, Math.min(R - w, Math.max(at[0] + 170, x(peak[0]) - w / 2)), Math.max(top - 12, y(peak[1]) - 16), ink);
+      }
+    }
+    cv.fill(x0, base, R - x0, 2, line);
+    await text(cv, "bold", W.measured, at[0] - 14 - measure("bold", W.measured), top - 18, ink);
+    if (ahead.length) await text(cv, "small", W.forecast, at[0] + 16, top - 18, sub);
+    // the days under it: now, then each whole day at its noon; with nothing ahead, the days behind
+    const nowL = Math.min(R - measure("bold", W.now), at[0] - measure("bold", W.now) / 2);
+    let pen = ahead.length ? nowL + measure("bold", W.now) : x0;
+    await text(cv, "bold", W.now, nowL, base + 38, ink);
+    for (let d = nextBcMidnight(ahead.length ? held : t0); d + DAY / 2 < (ahead.length ? t1 : held); d = nextBcMidnight(d)) {
+      const name = bcWeekdayAbbr(d + DAY / 2), w = measure("small", name), px = x(d + DAY / 2) - w / 2;
+      if (px < pen + 12 || px + w > (ahead.length ? R : nowL - 12)) continue;
+      await text(cv, "small", name, px, base + 38, sub); pen = px + w;
+    }
+  } else await text(cv, "small", "No readings in the last 7 days", L, (top + base) / 2, sub);
   return { png: await png(cv), missing: [...cv.missing] };
 }
 
@@ -391,7 +428,11 @@ export interface CardBucket {
   delete(key: string): Promise<void>;
   list?(o: { prefix: string; cursor?: string; limit?: number }): Promise<{ objects: { key: string }[]; truncated: boolean; cursor?: string }>;
 }
-interface IndexEntry { observedAt?: string | null; percentile?: number | null; parameter?: string | null }
+export interface IndexEntry {
+  observedAt?: string | null; percentile?: number | null; parameter?: string | null;
+  ahead?: Record<string, { discharge?: number | null; move?: number | null }> | null; change?: { ratio: number; day: string; percentile?: number | null } | null;
+  dam?: { kind: "dam" | "weir" } | null; warning?: { by: string } | null;
+}
 interface StationsFile { format: string; release: string; stations: { station: string; name: string; path: string }[] }
 type State = Record<string, { s: string; t: string }>;
 
@@ -414,7 +455,7 @@ export function cardSig(name: string, e: IndexEntry | undefined, forecastIssuedA
   // (T622 G7) stale by the app's rule: OUR copy's age (the index's `fetchedAt`, written with the station files), not the reading's
   const t = e?.observedAt ? Date.parse(e.observedAt) : NaN;
   const stale = !Number.isFinite(t) || freshness(indexAt ? Date.parse(indexAt) : null, now).state !== "live";
-  return JSON.stringify([CARD_REV, name, e?.observedAt ?? null, e?.percentile ?? null, e?.parameter ?? null, forecastIssuedAt, stale, dayOf(now)]);
+  return JSON.stringify([CARD_REV, name, e?.observedAt ?? null, e?.percentile ?? null, e?.parameter ?? null, forecastIssuedAt, stale, dayOf(now), e?.change ? [e.change.day, standing(e.change.percentile ?? null)] : null, e?.dam?.kind ?? null, e?.warning?.by ?? null]);
 }
 
 export async function runCards(o: { fetch: Fetch; feed: Store; bucket: CardBucket; siteOrigin: string | null | undefined; now: Date; limit?: number;
@@ -464,7 +505,7 @@ export async function runCards(o: { fetch: Fetch; feed: Store; bucket: CardBucke
     try {
       const bands = (await climate())?.get(station) ?? null;
       const text = await shardsFor.station(station);
-      const m = cardModel(station, name, text === null ? null : (JSON.parse(text) as CardStation), now, bands);
+      const m = cardModel(station, name, text === null ? null : (JSON.parse(text) as CardStation), now, bands, index.stations?.[station]);
       const card = await drawCard(m);
       if (card.missing.length) res.missingGlyphs[station] = card.missing;
       await o.bucket.put(`${CARDS_PREFIX}${station}.png`, card.png, { httpMetadata: { contentType: "image/png", cacheControl: CARD_CACHE } });
