@@ -32,3 +32,10 @@ Nothing on production. No parser. No guard skipped. New bugs need the owner's ye
 ## Update, 2027-01-01 15:20 MST
 - PR 1592 merged. The smoke change merged as PR 1599 and is on release/1.1.0 (5da358624, pushed): a cancelled release file passes only
   when the same file then came in whole. The step times of rc 5 to 7 are in T1493-files/rc-times.md. These replace older lines above.
+
+## Update, 2027-01-01 20:40 MST
+- Plan from the coordinator: take all of main into release/1.1.0. Wait for the word and the full list. No staging feeds deploy from
+  release/1.1.0 before that.
+- Staging has the clarity bundle v3 (f9613d5e) and RIFFLE's bundle with ice (ce6e6548, format 3). The copies of the older bundles are in
+  ~/dev/personal/rc5-tools/staging-clarity. One feeds deploy from main follows PR 1614, when the coordinator asks.
+- PR 1612 (Conditions map) looked at twice on both test phones; at b543b6823 the iPhone Key crash is gone. Report sent.
