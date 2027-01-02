@@ -175,6 +175,13 @@ def folding_polygon_wbks(graph) -> frozenset[str]:
     return frozenset(out)
 
 
+def river_call_wbks(graph) -> frozenset[str]:
+    """(T2216) The ponds of this graph the owner called the river (`load_river_calls`), for the split placement: each joins
+    its stream (`fold_river_calls`), so a cut near one is a cut on the river and never stands on the pond's edge."""
+    from pipeline.atlas.graph.widenings import unnamed
+    return frozenset(graph.nodes[p].wbk for p in load_river_calls() if unnamed(graph, p))
+
+
 def merge_flowing_polygons(registry: dict[str, RegistryItem], graph, polys: dict | None = None,
                            report: dict | None = None) -> dict[str, RegistryItem]:
     """Fold flowing polygons into their water (module docstring). Returns a NEW dict; `report`
@@ -817,8 +824,8 @@ def fold_river_calls(registry: dict[str, RegistryItem], graph, calls: dict[str, 
     that test never takes: a side channel enters them, or their creek has only a found name. Returns a NEW dict.
 
     A call that cannot be done as he said STOPS THE BUILD, every such pond named at once: the pond or the river is not in
-    this build, the pond has a name or another water holds it, it is not fishing water, or it does not touch the river.
-    LEFT AND LISTED, as the widening fold leaves it: `cut on its edge` (folding would drop a boundary a cut stands on).
+    this build, the pond has a name or another water holds it, it is not fishing water, it does not touch the river, or
+    (T2216) a cut is aliased onto its edge, which folding would drop: two such were printed and left open on closed rivers.
     (T1253) `subset`: a small build (--bbox / --gnis) has only the waters inside its box, so a call whose pond or river it
     does not have is outside it, not a mistake: listed (`outside`), not done."""
     rep = report if report is not None else {}
@@ -828,7 +835,6 @@ def fold_river_calls(registry: dict[str, RegistryItem], graph, calls: dict[str, 
     bad: list[str] = []
     already: list[str] = []
     outside: list[str] = []
-    held: list[dict] = []
     by_item: dict[str, list[str]] = defaultdict(list)
     for p, iid in sorted(calls.items()):
         it = registry.get(iid)
@@ -854,7 +860,7 @@ def fold_river_calls(registry: dict[str, RegistryItem], graph, calls: dict[str, 
             continue
         aliases = sorted(a for b in it.boundaries if b.kind == "lake" and b.wbk == nodes[p].wbk for a in b.aliases)
         if aliases:
-            held.append({"pond": p, "why": "cut on its edge", "items": [iid], "aliases": aliases})
+            bad.append(f"{p}: a cut stands on its edge with {iid} ({it.name}): {', '.join(aliases)}")
             continue
         by_item[iid].append(p)
     if bad:
@@ -867,9 +873,8 @@ def fold_river_calls(registry: dict[str, RegistryItem], graph, calls: dict[str, 
                            ref_ids=tuple(sorted(set(it.ref_ids) | {f"wbk:{w}" for w in wbks})),
                            boundaries=tuple(b for b in it.boundaries if not (b.kind == "lake" and b.wbk in wbks)))
     rep.update(folded=[{"id": i, "name": out[i].name, "ponds": ps} for i, ps in sorted(by_item.items())],
-               already=already, held=held, outside=outside,
-               counts={"ponds": sum(map(len, by_item.values())), "already": len(already), "held": len(held),
-                       "outside": len(outside)})
+               already=already, outside=outside,
+               counts={"ponds": sum(map(len, by_item.values())), "already": len(already), "outside": len(outside)})
     return out
 
 

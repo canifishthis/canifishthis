@@ -136,7 +136,7 @@ def test_a_pond_on_a_creek_known_by_a_found_name_joins_it_once_the_creek_is_an_i
 
     def fold(registry, graph, calls, rep, *, subset=False):
         seen.append((dict(calls), f"blk:{blk}" in registry, subset))
-        rep.update(folded=[{"id": i} for i in calls.values()], already=[], held=[], outside=[], counts={"ponds": len(calls)})
+        rep.update(folded=[{"id": i} for i in calls.values()], already=[], outside=[], counts={"ponds": len(calls)})
         return {**registry, **{p: replace(registry["gnis:8"], id=p) for p in calls}}
     b.bbox = (0, 0, 1, 1)
     monkeypatch.setattr(F, "load_river_calls", lambda: {"lake:1": "gnis:8", "lake:2": f"blk:{blk}"})
@@ -144,7 +144,7 @@ def test_a_pond_on_a_creek_known_by_a_found_name_joins_it_once_the_creek_is_an_i
     reg, info = B.water_registry(b, b.graph, areas=False)
     assert seen == [({"lake:1": "gnis:8"}, False, True), ({"lake:2": f"blk:{blk}"}, True, True)]
     assert {"lake:1", "lake:2"} <= set(reg)
-    assert info["river_call_report"] == {"folded": [{"id": "gnis:8"}, {"id": f"blk:{blk}"}], "already": [], "held": [],
+    assert info["river_call_report"] == {"folded": [{"id": "gnis:8"}, {"id": f"blk:{blk}"}], "already": [],
                                          "outside": [], "counts": {"ponds": 2}}
 
 

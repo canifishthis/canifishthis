@@ -18,6 +18,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    review app on a copied root and post and clear a mark there. Never the live `marks.jsonl` (A8).
 - T1649 (false dams): run facts and deliver again on the same atlas. Compare `falls`, `falls_osm`, `dams` and `reach` with
    `tickets/T1649-files/expected-change.csv`: 58 rows on 52 waters, nothing else. The Fraser lists no dam.
+- T2216 (two ponds, ten lakes, rivers below big dams): a new atlas, then bundle and deliver. `river_call_report.json` says 146 ponds. The binding and answers
+   diffs show only the waters of the ticket's "What the Mac's diffs should show". Read the line "no flow below a big dam, where a panel of other rivers spoke":
+   each river on it has a dam. Boundary Dam and Libby Dam are not under "no section found for". The Kootenay below Brilliant Dam says "Below a dam. Flow can jump without warning."
 - #1181 (T1720): build beside live and read the binding diff. Only waters inside the Capilano, Seymour and Coquitlam watersheds and the
    Greater Victoria Water Supply Area move, plus Cornett Lakes, each to closed all year. The Seymour, Coquitlam and Capilano rivers keep
    their own rows below the areas; Phyllis, Houlgate, Old Wolf and

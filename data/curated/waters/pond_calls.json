@@ -1305,6 +1305,24 @@
    "owner": "\"The rules of the Kootenay River\" (2026-12-24, q-words-72)",
    "date": "2026-12-24",
    "ticket": "T1659"
+  },
+  {
+   "wbk": "328988943",
+   "call": "river",
+   "item": "gnis:9751",
+   "water": "East Canoe Creek, 0.36 ha pond at 50.6963, -119.1975",
+   "owner": "\"Yes for fixing them\" (2027-01-02, findings card hunt3-rules-held-ponds, which names East Canoe Creek)",
+   "date": "2027-01-02",
+   "ticket": "T2216"
+  },
+  {
+   "wbk": "329316355",
+   "call": "river",
+   "item": "gnis:39400",
+   "water": "Nicola River, 2.2 ha pond at 50.1630, -120.6624",
+   "owner": "\"stream\" (his mark, 2026-10-23); \"Yes for fixing them\" (2027-01-02, findings card hunt3-rules-held-ponds, which names the Nicola River)",
+   "date": "2027-01-02",
+   "ticket": "T2216"
   }
  ]
 }

@@ -77,12 +77,12 @@ WATERS = {"top": "gnis:a", "low": "gnis:a", "own": "gnis:b", "side": "gnis:a-sid
 KINDS = {"gnis:a": "stream", "gnis:b": "stream", "gnis:a-side": "stream", "wbk:1": "lake"}
 
 
-def built(panels=None, *, gauged=(), follows=None, dammed=None, gauges=None, continues=()):
+def built(panels=None, *, gauged=(), follows=None, dammed=None, gauges=None, continues=(), speaking=()):
     graph = g([N("top", 90), N("low", 100), N("own", 100, wsc="200"), N("side", 3), N("pond", 50, kind="lake")],
               [E("top", "low"), E("side", "low")])
     return nb.build(graph, AREA, panels or Panels({}, {}), gauges if gauges is not None else [gauge("G1", 5), gauge("G2", 30)],
                     xy={s: (0.0, 0.0) for s in graph.nodes}, water_of=dict(WATERS), kind_of=KINDS, gauged=set(gauged),
-                    follows=follows or {}, dammed=dammed or {}, continues=continues)
+                    follows=follows or {}, dammed=dammed or {}, speaking=speaking, continues=continues)
 
 
 def fits():
@@ -106,9 +106,46 @@ def test_below_a_big_dam_other_rivers_say_nothing():
     p = Panels({}, {})
     p.members[1], p.by_section["low"] = (donor("SMALL", 1),), (1, 100.0)
     got = built(p, dammed={"top": "D", "low": "D"})
-    assert "top" not in got.by_section                      # it had no answer and gets none
+    assert got.by_section["top"] == (0, 90.0, True)         # it had no answer, and now says why
     assert got.by_section["low"] == (0, 100.0, True)        # its unfit panel stops speaking for flow
     assert got.members[0] == ()
+
+
+def test_below_a_big_dam_another_rivers_gauge_of_its_size_says_nothing_either():
+    """(T2216) The Slocan for the lower Kootenay. MUTATION: ask `wants` before the dam."""
+    p = Panels({}, {})
+    p.members[1], p.by_section["low"] = (donor("SLOCAN", 50),), (1, 100.0)
+    assert "low" not in built(p).by_section                 # without a dam the panel stays
+    assert built(p, dammed={"low": "D"}).by_section["low"][0] == 0
+
+
+def test_below_a_big_dam_the_rivers_own_gauge_speaks_only_while_it_transmits():
+    """(T2216) Corra Linn's gauge (08NJ158) sends no readings, so its tributaries spoke for it. MUTATION: drop `speaking`."""
+    p = Panels({}, {})
+    p.members[1], p.by_section["low"] = (donor("OWN", 99, same=True), donor("SLOCAN", 50)), (1, 100.0)
+    assert built(p, dammed={"low": "D"}, speaking={"SLOCAN"}).by_section["low"][0] == 0
+    assert "low" not in built(p, dammed={"low": "D"}, speaking={"OWN"}).by_section
+    # a level alone is no flow
+    p.members[1] = (donor("OWN", 99, same=True, years=2), donor("SLOCAN", 50))
+    assert built(p, dammed={"low": "D"}, speaking={"OWN"}).by_section["low"][0] == 0
+
+
+def test_list_0_is_kept_for_dams():
+    """The app words it "Below a dam.": a river with an unfit panel and no gauge in reach stops the build instead."""
+    p = Panels({}, {})
+    p.members[1], p.by_section["low"] = (donor("SMALL", 1),), (1, 100.0)
+    with pytest.raises(ValueError, match="low has a panel that does not fit"):
+        built(p, gauges=[gauge("OUT", 500)])
+
+
+def test_the_pend_d_oreille_enters_below_boundary_dam():
+    """Every dam abroad must find its river, by watershed code, at the border."""
+    from pyproj import Transformer
+    from shapely.geometry import LineString as L
+    x, y = Transformer.from_crs("EPSG:4326", "EPSG:3005", always_xy=True).transform(-117.35332, 49.0)
+    graph = g([N("top", 65000, wsc="300-602565"), N("trib", 5, wsc="300-602565-1")], [E("trib", "top")])
+    geoms = {"top": L([(x, y), (x, y + 900)]), "trib": L([(x + 10, y), (x + 900, y)])}
+    assert nb.dam_sections(graph, geoms, AREA, []) == ({"top": "Boundary Dam"}, ["Libby Dam"])
 
 
 def test_a_side_channel_takes_its_rivers_list_and_size():

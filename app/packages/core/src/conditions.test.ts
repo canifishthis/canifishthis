@@ -74,6 +74,7 @@ describe("donorReason: why there is no estimate, per reason", () => {
     "no-station": "The app cannot show the flow here. No nearby gauge is on a river this size.",
     "no-record": "The app cannot show the flow here today. The nearby gauges have no reading to compare with past years.",
     "regulated": "The app cannot show the flow here. The only nearby gauges are below dams. They show dam releases, not rain.",
+    "below-dam": "Below a dam. Flow can jump without warning.",
     "too-uncertain": "The app cannot show the flow here. The nearby gauges do not agree.",
     "poor-match": "The app cannot show the flow here. The nearby gauges are not a good enough match.",
     "offline": "The app cannot show the flow here now. The app could not get the live readings.",

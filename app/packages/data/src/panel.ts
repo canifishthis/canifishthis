@@ -291,13 +291,18 @@ export function dayMove(row: NonNullable<Index>["stations"][string] | null | und
   return typeof m === "number" && Number.isFinite(m) && m > 0 ? m : null;
 }
 
+/** (T2143) A river below a big dam where no gauge of its own transmits: the release's empty list (T2216: no other river speaks for it, in flow or in level). */
+export const belowDam = (panel: Panel): boolean => !!panel.near && !panel.near.members.length && !panel.near.points?.length;
+/** (T2216) The panel's own members that may speak: all, but below a big dam only those of the river itself. */
+const ownMembers = (panel: Panel): Panel["members"] => (belowDam(panel) ? panel.members.filter((m) => m.sameRiver) : panel.members);
+
 /** (T2143) THE PANEL AS ONE QUANTITY ASKS IT: under flow the gauges nearby where the panel has a list of them, else its own members. */
 export function panelFor(panel: Panel, quantity: Quantity): Panel {
   const { near } = panel;
   if (!near) return panel;
   let got = asked.get(panel);
   if (!got) {
-    const { near: _near, ...level } = panel;
+    const { near: _near, ...rest } = panel, level = { ...rest, members: ownMembers(panel) };
     asked.set(panel, (got = { level, discharge: { ...level, members: near.members, ...(near.alone ? { alone: true as const } : {}),
                                                          ...(near.points ? { points: near.points } : {}), ...(near.estimate ? { estimate: near.estimate } : {}) } }));
   }
@@ -307,7 +312,7 @@ const asked = new WeakMap<Panel, Record<Quantity, Panel>>();
 
 /** (T2143) Every station that may speak here, in flow or in level. */
 export const panelStations = (panel: Panel): readonly StationId[] =>
-  [...new Set([...(panel.near?.members ?? []), ...panel.members].map((m) => m.station))];
+  [...new Set([...(panel.near?.members ?? []), ...ownMembers(panel)].map((m) => m.station))];
 
 /** (T2143) Does the panel's answer in this quantity come from gauges nearby? They speak for today; for a day ahead only as `covers` says. */
 const nearby = (panel: Panel): boolean => panel.members.some((m) => m.near !== undefined);
@@ -357,6 +362,8 @@ export function answerFrom(whole: Panel | undefined, index: Index,
     return { answer: { ok: false, why: "no-station" }, rows: [], areaKm2: null,
              routesReady: false };
   const panel = panelFor(whole, quantity);
+  if (belowDam(whole) && !panel.members.length)
+    return { answer: { ok: false, why: "below-dam" }, rows: [], areaKm2: panel.areaKm2, routesReady: false };
   if (!index)
     return { answer: { ok: false, why: "offline" }, rows: [], areaKm2: panel.areaKm2,
              routesReady: false };

@@ -268,7 +268,7 @@ export interface Panel {
   /**
    * (T2143, owner q-donors-1 "Wide") THE GAUGES NEARBY, which answer FLOW here in place of `members` (no gauge of the panel fits this water, or
    * it has none: `members` is empty then); Level stays with `members`. Read a panel for a quantity through `panelFor`, its stations
-   * through `panelStations`. No gauge in it: a river below a big dam, which has no flow answer.
+   * through `panelStations`. No gauge in it: a river below a big dam, which has no answer from any other river (`belowDam`).
    */
   near?: { readonly members: readonly PanelMember[]; readonly alone?: true } & NearExtra;
   /** (T2143) `true` only: no gauge stands on this water at all, and other rivers' gauges answer. */

@@ -122,6 +122,7 @@ export * from "./gaugeFeed";
 export * from "./feedFile";
 export * from "./riverClarity";
 export * from "./outlookWords";
+export * from "./damWords";
 export * from "./clarityPlaces";
 export * from "./riverLists";
 export * from "./likeVisit";

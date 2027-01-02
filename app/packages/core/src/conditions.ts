@@ -13,6 +13,7 @@ import { ICE_LINE } from "./ice";
 import type { Units } from "./units";
 import { catchmentLabel, confidenceSentence, nearbyGauges, seasonPhrase, standing } from "./flow";
 import { figureIn, inTen, daysNear, daysRange, standingHeadline, standingLong, standingReads } from "./standing";
+import { BELOW_DAM } from "./damWords";
 import { interval, type Estimate, type NoEstimate } from "./trust";
 import { bcClockWords, bcDayWords, bcFields, bcMidnight, isIsoDay, localStamp, shortDay, shortMoment, shortStamp } from "./day";
 import { fullDay, monthAbbr, weekdayAbbr, type Standing } from "./flow";
@@ -402,6 +403,7 @@ const WHY: Record<NoEstimate, (t: string, noun: string) => string> = {
              + "with past years.",
   "regulated": (t) => `The app cannot show the ${t} here. The only nearby gauges are below dams. `
              + "They show dam releases, not rain.",
+  "below-dam": () => BELOW_DAM,
   "too-uncertain": (t) => `The app cannot show the ${t} here. The nearby gauges do not agree.`,
   // (T1851, owner 2026-12-24) one gauge cannot disagree with itself: its river is too unlike this one
   "poor-match": (t) => `The app cannot show the ${t} here. The nearby gauges are not a good enough match.`,

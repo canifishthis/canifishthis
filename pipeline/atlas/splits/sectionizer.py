@@ -162,8 +162,8 @@ def _folds(b: Optional[SectionBoundary], fold) -> bool:
 def _fold_wbks(graph, fold):
     if fold is not None:
         return frozenset(fold)
-    from pipeline.atlas.registry.flowing import folding_polygon_wbks
-    return folding_polygon_wbks(graph)
+    from pipeline.atlas.registry.flowing import folding_polygon_wbks, river_call_wbks
+    return folding_polygon_wbks(graph) | river_call_wbks(graph)
 
 
 def _edge_lonlat(graph, wbk: str, blk: str, m: float, low: bool) -> Optional[tuple[float, float]]:
@@ -213,12 +213,14 @@ def _key(sp: SplitPoint):
 
 class _Place:
     """One place on a blue line: a position already standing (a piece end) or a new cut."""
-    __slots__ = ("m", "bnd", "existing", "end", "members", "edge", "from_m", "fold")
+    __slots__ = ("m", "bnd", "existing", "end", "members", "edge", "from_m", "fold", "own_pond")
 
     def __init__(self, m, bnd=None, existing=False, end=False, edge=""):
         self.m, self.bnd, self.existing, self.end, self.edge = m, bnd, existing, end, edge
         #: The edge of a polygon the registry folds into this stream (`_folds`): not a lake edge.
         self.fold = False
+        #: (T2216) An edge of a folded polygon this blue line runs on through: no boundary of the river at all.
+        self.own_pond = False
         self.members: list[SplitPoint] = []
         #: A standing MINTED cut moved onto an authored point: the measure it stood at (`_shift_cut`).
         self.from_m: Optional[float] = None
@@ -315,6 +317,8 @@ def _plan_blk(graph, blk, sps, nids, conflicts=None, proposals=None, fold=frozen
             if (_folds(ub, fold) and _folds(lb, fold) and ub.boundary_id == lb.boundary_id
                     and below.up_m < above.down_m):
                 fold_gaps.append((standing[below.up_m], standing[above.down_m]))
+                for q in fold_gaps[-1]:
+                    q.own_pond = True
 
     def _shiftable(q: _Place, M: float) -> bool:
         """A standing minted cut with a piece on each side, movable to M without crossing another."""
@@ -446,7 +450,9 @@ def _plan_blk(graph, blk, sps, nids, conflicts=None, proposals=None, fold=frozen
     # 2. AUTO: the nearest standing boundary or authored place within the family's distance (an
     #    authored place within at least `AUTHORED_MERGE_M`: it joins the name, at the name's measure) —
     #    never a BARE natural end. What is left clusters among itself, mouth to source.
-    anchors = [p for p in existing if not (p.end and p.bnd is None)] + new
+    #    (T2216) Nor the edge of the river's own polygon: that is no boundary, and the fold refuses a pond a cut is
+    #    aliased onto (the South Nanaimo's and Nordic Creek's stayed lakes, open while their river is closed).
+    anchors = [p for p in existing if not (p.end and p.bnd is None) and (not p.own_pond or p.authored_names())] + new
     rest: list[SplitPoint] = []
     for sp in sorted((s for s in sps if not is_authored(s.source)), key=_key):
         p = _nearest(anchors, sp.route_measure, _merge_m(sp), max(_merge_m(sp), AUTHORED_MERGE_M))
@@ -465,13 +471,18 @@ def _plan_blk(graph, blk, sps, nids, conflicts=None, proposals=None, fold=frozen
             clusters.append(c)
     for c in clusters:                                # the place is its best-ranked member's
         c.m = min(c.members, key=lambda s: (_rank(s.source),) + _key(s)).route_measure
+    for c in list(clusters):                          # (T2216) in the river's own polygon, or a sliver off it: cut at its nearer edge
+        gap = next((g for g in fold_gaps if g[0].m - _tol.SLIVER_M < c.m < g[1].m + _tol.SLIVER_M), None)
+        if gap:
+            min(gap, key=lambda q: (abs(q.m - c.m), q.m)).members.extend(c.members)
+            clusters.remove(c)
     return sorted((p for p in existing + new + clusters if p.members), key=lambda p: (p.m, not p.existing))
 
 
 def _canonical(place: _Place):
     """Who names the place: a standing authored name, else the nearest authored member, else a lake edge,
     else the best-ranked auto id (standing or new). A SectionBoundary (it keeps its id) or a SplitPoint."""
-    old = place.bnd
+    old = None if place.own_pond and _is_lake(place.bnd) else place.bnd      # (T2216) the river's own pond names no cut
     auth = [s for s in place.members if is_authored(s.source)]
     if old is not None and is_authored(old.source) and not _is_lake(old):
         return old

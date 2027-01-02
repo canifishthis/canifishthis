@@ -6,6 +6,7 @@
 import { MONTHS } from "./calendar.generated";
 import { MONTHS as FULL_MONTHS, type Standing } from "./flow";
 import { bandShort } from "./standing";
+import { BELOW_DAM } from "./damWords";
 import type { ClarityStep } from "./riverClarity";
 
 const lower = (s: Standing): string => (bandShort(s) ?? "").toLowerCase();
@@ -38,7 +39,7 @@ export const OUTLOOK_WORDS = {
   /** a day's words from its lowest to its highest: "Normal to high" */
   span: (from: Standing, to: Standing): string => { const a = bandShort(from) ?? "–", b = bandShort(to) ?? "–"; return a === b ? b : `${a} to ${b.toLowerCase()}`; },
   /** (jasij 2027-01-01, "B: warning and a wide range") a gauge below a dam or a lake weir; the strip only where the dam model gives a chance of 60 % or more */
-  belowDam: "Below a dam. Flow can jump without warning.", belowWeir: "Below a lake weir. Flow is partly controlled.",
+  belowDam: BELOW_DAM, belowWeir: "Below a lake weir. Flow is partly controlled.",
   /** the forecast picked does not run at this gauge; another one stands in */
   notHere: (model: string): string => `${model} has no forecast here.`,
   bigRise: (by: string): string => `Big rise likely by ${by}`, damControls: "The dam controls the flow",

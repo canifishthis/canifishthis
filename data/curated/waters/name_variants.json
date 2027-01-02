@@ -77554,5 +77554,175 @@
     "reviewed_at": "2027-01-02"
    }
   ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329095628"
+   ]
+  },
+  "names": [
+   {
+    "name": "Cottingham Lake",
+    "source": "override",
+    "display": true,
+    "note": "T2216: the official name (BC Geographical Names feature 44477, a Lake whose point lies in this polygon); the Freshwater Atlas lacks it, so the lake counted as part of Red Pillar Creek and took its rules. Owner 2027-01-02 (findings card hunt3-rules-lakes-as-creek): \"Yes for fixing them\".",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329532944"
+   ]
+  },
+  "names": [
+   {
+    "name": "Owen Lake",
+    "source": "override",
+    "display": true,
+    "note": "T2216: the official name (BC Geographical Names feature 43209, a Lake whose point lies in this polygon); the Freshwater Atlas lacks it, so the lake counted as part of Dick Creek and took its rules. Owner 2027-01-02 (findings card hunt3-rules-lakes-as-creek): \"Yes for fixing them\".",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329095651"
+   ]
+  },
+  "names": [
+   {
+    "name": "Jack Shark Lake",
+    "source": "override",
+    "display": true,
+    "note": "T2216: the official name (BC Geographical Names feature 40698, a Lake whose point lies in this polygon); the Freshwater Atlas lacks it, so the lake counted as part of Oyster River and took its rules. Owner 2027-01-02 (findings card hunt3-rules-lakes-as-creek): \"Yes for fixing them\".",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329537281"
+   ]
+  },
+  "names": [
+   {
+    "name": "Ucausley Lake",
+    "source": "override",
+    "display": true,
+    "note": "T2216: the official name (BC Geographical Names feature 29701, a Lake whose point lies in this polygon); the Freshwater Atlas lacks it, so the lake counted as part of Ucausley Creek and took its rules. Owner 2027-01-02 (findings card hunt3-rules-lakes-as-creek): \"Yes for fixing them\".",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329537279"
+   ]
+  },
+  "names": [
+   {
+    "name": "Amy Lake",
+    "source": "override",
+    "display": true,
+    "note": "T2216: the official name (BC Geographical Names feature 9997, a Lake whose point lies in this polygon); the Freshwater Atlas lacks it, so the lake counted as part of Ucausley Creek and took its rules. Owner 2027-01-02 (findings card hunt3-rules-lakes-as-creek): \"Yes for fixing them\".",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329537414"
+   ]
+  },
+  "names": [
+   {
+    "name": "Beaver Dam Lake",
+    "source": "override",
+    "display": true,
+    "note": "T2216: the official name (BC Geographical Names feature 38990, a Lake whose point lies in this polygon); the Freshwater Atlas lacks it, so the lake counted as part of Maltby Creek and took its rules. Owner 2027-01-02 (findings card hunt3-rules-lakes-as-creek): \"Yes for fixing them\".",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329074471"
+   ]
+  },
+  "names": [
+   {
+    "name": "Kangaroo Lake",
+    "source": "override",
+    "display": true,
+    "note": "T2216: the official name (BC Geographical Names feature 11325, a Lake whose point lies in this polygon); the Freshwater Atlas lacks it, so the lake counted as part of Kangaroo Creek and took its rules. Owner 2027-01-02 (findings card hunt3-rules-lakes-as-creek): \"Yes for fixing them\".",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "328992189"
+   ]
+  },
+  "names": [
+   {
+    "name": "Lees Lake",
+    "source": "override",
+    "display": true,
+    "note": "T2216: the official name (BC Geographical Names feature 37842, a Lake whose point lies in this polygon); the Freshwater Atlas lacks it, so the lake counted as part of Thor Creek and took its rules. Owner 2027-01-02 (findings card hunt3-rules-lakes-as-creek): \"Yes for fixing them\".",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329590055"
+   ]
+  },
+  "names": [
+   {
+    "name": "Turquoise Lake",
+    "source": "override",
+    "display": true,
+    "note": "T2216: the official name (BC Geographical Names feature 38693, a Lake whose point lies in this polygon); the Freshwater Atlas lacks it, so the lake counted as part of Mulvehill Creek and took its rules. Owner 2027-01-02 (findings card hunt3-rules-lakes-as-creek): \"Yes for fixing them\".",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "329676517"
+   ]
+  },
+  "names": [
+   {
+    "name": "Laughlin Lake",
+    "source": "override",
+    "display": true,
+    "note": "T2216: the official name (BC Geographical Names feature 44795, a Lake whose point lies in this polygon); the Freshwater Atlas lacks it, so the lake counted as part of Greig Creek and took its rules. Owner 2027-01-02 (findings card hunt3-rules-lakes-as-creek): \"Yes for fixing them\".",
+    "reviewed_by": "owner",
+    "reviewed_at": "2027-01-02"
+   }
+  ]
  }
 ]

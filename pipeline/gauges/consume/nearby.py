@@ -19,7 +19,10 @@ under licence. Such a gauge speaks for its OWN river (Louis Creek's own at its m
 another: the test had left regulated gauges out, so none may outrank the rest from far off. The app still says what HYDAT calls it.
 
 A RIVER BELOW A BIG DAM GETS NOTHING from other rivers (`below_dams`): what it carries is the dam's doing. A big dam (WRIS, `BIG_DAM_M` high
-or more; `DAMS_ABROAD` by hand) governs every section below it until its land is less than `DAM_SHARE` of the section's.
+or more; `DAMS_ABROAD` by hand) governs every section below it until its land is less than `DAM_SHARE` of the section's. (T2216, owner
+2027-01-02, findings card hunt3-screens-below-dams) That holds for its PANEL too, however well a gauge there fits by size: the Slocan and Lemon
+Creek told the lower Kootenay "Low", its own gauge at Corra Linn sending no readings. So every stream section below one is in list 0, which the
+app words "Below a dam. Flow can jump without warning.", save where a flow gauge of its own river transmits (`speaking`).
 
 THE GROUPS. A list per section would be a list per 300 m of creek. Sections in one square of `CELL_KM` and one size class of `SIZE_CLASS`
 decades (and on one river, where the river has a gauge) share one list, made for the middle of both. Tried on the real gauges and made-up
@@ -52,7 +55,8 @@ DAM_SHARE = 0.2
 #: A crest that crosses no section stands on the nearest one within this.
 DAM_NEAR_M = 300.0
 #: Dams outside B.C. and so not in WRIS: (name, the river's watershed code, lon, lat where its water comes into B.C.).
-DAMS_ABROAD = (("Libby Dam", "300-625474", -116.503, 49.001),)
+DAMS_ABROAD = (("Libby Dam", "300-625474", -116.503, 49.001),
+               ("Boundary Dam", "300-602565", -117.353, 49.000))           # the Pend-d'Oreille, above Seven Mile
 ABROAD_NEAR_M = 5_000.0
 
 
@@ -81,7 +85,7 @@ class Member:
 class Near:
     #: section -> (panel id, its km², True where no gauge stands on the water at all)
     by_section: dict[str, tuple[int, float, bool]] = field(default_factory=dict)
-    #: panel id -> its gauges, by station. Panel 0 has none: a river below a big dam, whose own panel does not fit either.
+    #: panel id -> its gauges, by station. Panel 0 has none: a river below a big dam where no gauge of its own transmits, and nothing else.
     members: dict[int, tuple[Member, ...]] = field(default_factory=lambda: {0: ()})
 
 
@@ -89,10 +93,15 @@ def weight(km: float, ratio: float) -> float:
     return math.exp(-km / DISTANCE_KM) * math.exp(-abs(math.log10(ratio)) / SIZE_DECADES)
 
 
+def own_flow(panel: Optional[tuple], own: Iterable[str] = ()) -> list:
+    """The flow gauges of this section's panel (`panels.Member`s, or None) that stand on its own river."""
+    return [m for m in panel or () if m.years[0] >= MIN_RECORD_YEARS and (m.same_river or m.lead or m.station in own)]
+
+
 def wants(panel: Optional[tuple], area_km2: Optional[float], own: Iterable[str] = ()) -> bool:
     """Does no gauge of this section's panel (`panels.Member`s, or None) fit its flow?"""
     flow = [m for m in panel or () if m.years[0] >= MIN_RECORD_YEARS]
-    if any(m.same_river or m.lead or m.station in own for m in flow):
+    if own_flow(panel, own):
         return False
     return not any(area_km2 and m.area_km2 and max(area_km2, m.area_km2) <= FITS * min(area_km2, m.area_km2) for m in flow)
 
@@ -144,10 +153,12 @@ def below_dams(graph, area_of, dams: Mapping[str, str]) -> dict[str, str]:
 
 def build(graph, area_of, panels, gauges: list[Gauge], *, xy: Mapping[str, tuple[float, float]], water_of: dict[str, str],
           kind_of: dict[str, str], gauged: set[str], follows: Mapping[str, str] = {}, dammed: Mapping[str, str] = {},
-          continues=()) -> Near:
+          speaking: Iterable[str] = (), continues=()) -> Near:
     """The lists. `xy`: a section's middle (EPSG:3005). `gauged`: every water a gauge stands on, used or not: there the app may not say
-    "This river has no gauge". `follows`: a side channel's section -> the river section whose answer it takes (T101)."""
+    "This river has no gauge". `follows`: a side channel's section -> the river section whose answer it takes (T101).
+    `speaking`: the stations that transmit (`liveness.speaks_now`), asked only below a big dam."""
     is_stream = flowing(graph, water_of, kind_of)
+    speaking = frozenset(speaking)
     joined = systems(continues)
     has = {joined.get(w, w) for w in gauged}
     rivers = {g.river for g in gauges if g.river}
@@ -159,11 +170,14 @@ def build(graph, area_of, panels, gauges: list[Gauge], *, xy: Mapping[str, tuple
         pid, area = panels.by_section.get(sec, (None, None))
         node = graph.nodes[sec]
         area = area or area_of(node)
-        at = xy.get(sec)
-        if not area or area <= 0 or at is None or not wants(panels.members[pid] if pid is not None else None, area, panels.own.get(sec, ())):
+        panel, mine = panels.members[pid] if pid is not None else None, panels.own.get(sec, ())
+        if not area or area <= 0:
             return None
         if sec in dammed:
-            return (0, area) if pid is not None else None
+            return None if any(m.station in speaking for m in own_flow(panel, mine)) else (0, area)
+        at = xy.get(sec)
+        if at is None or not wants(panel, area, mine):
+            return None
         wsc, water = getattr(node, "wsc", "") or "", joined.get(water_of.get(sec, ""), water_of.get(sec, ""))
         key = (math.floor(at[0] / (CELL_KM * 1000)), math.floor(at[1] / (CELL_KM * 1000)),
                math.floor(math.log10(area) / SIZE_CLASS), wsc if wsc in rivers else "", water if water in waters else "")
@@ -172,7 +186,9 @@ def build(graph, area_of, panels, gauges: list[Gauge], *, xy: Mapping[str, tuple
             got = by_cell[key] = pick((key[0] + .5) * CELL_KM * 1000, (key[1] + .5) * CELL_KM * 1000,
                                       10 ** ((key[2] + .5) * SIZE_CLASS), key[3], gauges, key[4])
         if not got:
-            return (0, area) if pid is not None else None
+            if pid is not None:      # list 0 says "below a dam", and this is no such river
+                raise ValueError(f"gauges nearby: {sec} has a panel that does not fit and no gauge within {REACH_KM:g} km")
+            return None
         n = ids.setdefault(got, len(ids) + 1)
         out.members[n] = got
         return n, area
