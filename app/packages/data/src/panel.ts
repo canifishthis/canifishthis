@@ -608,7 +608,7 @@ export function aheadWhy(row: NonNullable<Index>["stations"][string] | null | un
 
 /** (T1841, T1866) Does the forecast this answer reads carry the feed's mark: `far`, it starts far from the gauge's reading; `apart`, the two
  *  forecasts speak against each other? The feed compares flow only, so a level ahead is never marked. */
-function marked(mark: "far" | "apart", row: NonNullable<Index>["stations"][string] | null | undefined, quantity: Quantity, horizon: Horizon): boolean {
+export function marked(mark: "far" | "apart", row: NonNullable<Index>["stations"][string] | null | undefined, quantity: Quantity, horizon: Horizon): boolean {
   if (horizon === "change") return row?.change?.[mark] === true;
   return quantity === "discharge" && row?.ahead?.[String(horizon)]?.[mark] === true;
 }

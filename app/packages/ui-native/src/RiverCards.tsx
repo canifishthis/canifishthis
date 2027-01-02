@@ -11,7 +11,7 @@ import { bandShort, BASIN_DAYS_WORDS, bcMidnight, bcWeekdayAbbr, OUTLOOK_WORDS a
 import type { BestGauge, CreekDay, ForecastFrom } from "@app/ui";
 import { Badge } from "./Badge";
 import { ForecastFromLine, OwnForecastNote } from "./ForecastFrom";
-import { LevelBars, NowHead } from "./GaugeOutlookCards";
+import { DoubtLine, LevelBars, NowHead } from "./GaugeOutlookCards";
 import { Icon } from "./icons";
 import { Pressable } from "./Pressable";
 import { hitProps } from "./regs/hit";
@@ -33,12 +33,14 @@ const stretchOf = (words: readonly Standing[]): [number, number] => {
   return [Math.min(...on.map((r) => r[0])), Math.max(...on.map((r) => r[1]))];
 };
 
-export function CreekCards({ palette, why, days, reading = false, clarity, from = null }: {
+export function CreekCards({ palette, why, days, reading = false, clarity, from = null, doubt = null }: {
   palette: Palette;
   /** the line that says why this is an estimate: no gauge here, or this water's own is silent */
   why: string; days: readonly CreekDay[]; /** the days ahead are still being read: nothing is said to be missing */ reading?: boolean; clarity?: ClarityColours;
   /** the forecast the days are from, where there is one to pick */
   from?: ForecastFrom | null;
+  /** why the app is not sure of these days (`useCreekDays`) */
+  doubt?: string | null;
 }) {
   const [now, ...next] = days, under = useStackedRows(THREE_COLUMNS);   // large text: the clarity goes under the flow
   const ahead = next.some((d) => d.standing !== null || (clarity && d.step !== null));
@@ -59,6 +61,7 @@ export function CreekCards({ palette, why, days, reading = false, clarity, from 
         {from && <View style={{ marginBottom: SPACE.s2 }}><ForecastFromLine from={from} palette={palette} soft /><OwnForecastNote model={from.use} palette={palette} /></View>}
         {ahead ? (
           <>
+            {doubt && <View style={{ marginBottom: SPACE.s3 }}><DoubtLine palette={palette} doubt={doubt} /></View>}
             <View style={{ flexDirection: "row", gap: SPACE.s3, paddingBottom: SPACE.s1 }}>
               <Text {...LABEL_PROPS} style={{ ...TYPE.meta, color: palette.sub, width: 44 }}>{W.day}</Text>
               <Text {...LABEL_PROPS} style={{ ...TYPE.meta, color: palette.sub, flex: 1 }}>{W.mostLikely}</Text>

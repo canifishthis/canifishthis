@@ -196,8 +196,13 @@ function DaysTable({ palette, o, quantity, clarity }: { palette: Palette; o: Gau
   );
 }
 
+/** (T2207) How far the days ahead may be trusted (core `forecastDoubt`), over them on every page that shows some. */
+export function DoubtLine({ palette, doubt }: { palette: Palette; doubt: string }) {
+  return <Text testID="forecast-doubt" style={{ ...TYPE.body, color: palette.ink }}>{doubt}</Text>;
+}
+
 /** THE NEXT DAYS, as a chart or as a table. Null where there is no normal range or no reading to place. */
-export function NextDaysCard({ palette, o, quantity, clarity: offered, rise, dam = null }: { palette: Palette; o: GaugeOutlook; quantity: Quantity; rise: Rise | null; clarity?: ClarityColours; dam?: DamAbove | null }) {
+export function NextDaysCard({ palette, o, quantity, clarity: offered, rise, dam = null, doubt = null }: { palette: Palette; o: GaugeOutlook; quantity: Quantity; rise: Rise | null; clarity?: ClarityColours; dam?: DamAbove | null; /** `useDoubt`: said while a forecast of flow is drawn; below a dam the range says it */ doubt?: string | null }) {
   const [width, measure] = useWidth();
   const [look, setLook] = useState<"chart" | "table">("chart");
   const scale = useScaleUpTo(LABEL_SCALE);
@@ -223,6 +228,7 @@ export function NextDaysCard({ palette, o, quantity, clarity: offered, rise, dam
           {stale && <Text testID="forecast-old" style={{ ...TYPE.meta, color: palette.sub, marginTop: SPACE.s2 }}>{forecastRunLine({ model: o.run!.model, issuedAt: o.run!.issuedAt!, horizonDays: o.run!.horizonDays })}</Text>}
         </View>
       )}
+      {doubt && o.run && !dam && <View style={{ marginBottom: SPACE.s3 }}><DoubtLine palette={palette} doubt={doubt} /></View>}
       <View onLayout={measure} style={look === "chart" ? { marginHorizontal: -SOFT_PAD, marginBottom: -SPACE.s2 } : null}>
         {look === "table" ? <DaysTable palette={palette} o={o} quantity={quantity} clarity={clarity} /> : vm && (
           <>

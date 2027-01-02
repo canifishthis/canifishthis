@@ -62,9 +62,9 @@ describe("one sign a river", () => {
     const a = at("Salmon", 2), b = at("Salmon", 2, { lat: 54 });
     expect(onePerRiver([a, b])).toEqual([a, b]);
   });
-  it("a change that has come by the day shown is no news", () => {
+  it("a change keeps its arrow on its own day, and is no news after it", () => {
     const a = at("Elk", 2), b = at("Bull", 4);
-    expect([changesAfter([a, b], 0), changesAfter([a, b], 2), changesAfter([a, b], 4)]).toEqual([[a, b], [b], []]);
+    expect([changesAfter([a, b], 0), changesAfter([a, b], 2), changesAfter([a, b], 3), changesAfter([a, b], 4), changesAfter([a, b], 5)]).toEqual([[a, b], [a, b], [b], [b], []]);
   });
 });
 
@@ -100,7 +100,7 @@ it("a temperature: whole degrees, warm by the tenth the gauge's page shows", () 
 it("the words, whole", () => {
   const W = CONDITIONS_MAP_WORDS;
   expect(Object.values(W).flatMap((w): unknown[] => (typeof w === "object" ? Object.values(w) : [w])).map((w) => (typeof w === "function" ? (w as (x: never) => string)("Mon" as never) : w))).toEqual([
-    "Day", "Low", "Normal", "High", "Clear", "Stained", "Dirty", "Not known", "No forecast", "Forecast", "Clarity forecast ends Mon", "Key", "Map key",
+    "Day", "Low", "Normal", "High", "Clear", "Stained", "Dirty", "Not known", "No forecast", "?", "Forecast unsure", "Forecast", "Clarity forecast ends Mon", "Key", "Map key",
     "Flow, compared with past years on this date", "A big change is coming. The colour is the flow it will reach.",
     "Gauge on this river", "No gauge, estimated from other rivers", "No estimate", "How clear the water is: not known",
     "many rivers rise a lot", "many rivers drop a lot", "Mon rivers rise a lot", "Mon rivers drop a lot", " on Mon", ", most Mon"]);

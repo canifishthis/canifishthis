@@ -53,6 +53,11 @@ describe("the next days", () => {
     cleanup();
     expect(card(o(null), dam({ warns: "no" }))).toEqual(["The dam controls the flow", true]);
   });
+  it("(T2207) the app is not sure of it: said over the days, and not where there is no forecast or a dam's own range", () => {
+    const doubt = "The app is not sure of this forecast. It starts far from today's reading.", run = { model: "CLEVER", issuedAt: null, horizonDays: 10 } as never;
+    const says = (r: GaugeOutlook["run"], d: DamAbove | null = null) => { cleanup(); render(<NextDaysCard palette={LIGHT} o={o(r)} quantity="discharge" rise={null} dam={d} doubt={doubt} />); return said("forecast-doubt"); };
+    expect([says(run), says(null), says(run, dam())]).toEqual([doubt, null, null]);
+  });
   it("the forecast picked does not run here: says so, by its name", () => {
     render(<NextDaysCard palette={LIGHT} o={{ ...o(null), missing: "COFFEE" }} quantity="discharge" rise={null} />);
     expect(said("forecast-missing")).toBe("COFFEE has no forecast here.");

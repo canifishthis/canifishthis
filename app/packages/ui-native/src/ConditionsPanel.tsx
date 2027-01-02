@@ -24,7 +24,7 @@ import { openProbe, type Parameter, type WaterSource, type SectionId, type Stati
 import type { TileEndpoints } from "@app/map";
 import { useEscapeClosesFirst } from "./escapeCloses";
 import { changeView, currentFigure, memberMap, useReadingTrend, useTidalMean, useAskAgain, useRetried, useConditionsView, useForecastAttribution, useGaugeTemperature, useStationChart, useUnits,
-         noRecordLine, bestGauge, useCreekDays, useGaugesOnWater, useBig, useDam, useForecastFrom, useGaugeOutlook, useGaugeShare, usePrefetchGauges, type ChangeVM, type ShareControl, type GaugeChoiceVM, type GaugeGroupVM, type Horizon,
+         noRecordLine, bestGauge, useCreekDays, useGaugesOnWater, useBig, useDam, useDoubt, useForecastFrom, useGaugeOutlook, useGaugeShare, usePrefetchGauges, type ChangeVM, type ShareControl, type GaugeChoiceVM, type GaugeGroupVM, type Horizon,
          type AskAgain, type PanelFeed } from "@app/ui";
 import { GaugeGroups } from "./GaugeGroups";
 import { WaterReportLink } from "./menu/ReportLink";
@@ -47,7 +47,7 @@ import { Fold } from "./Fold";
 import { MemberMap } from "./MemberMap";
 import { About, StationChart } from "./StationChart";
 import type { ClarityHere } from "./GaugeBody";
-import { NextDaysCard, NowHead, OutlookPending, PastYearCard } from "./GaugeOutlookCards";
+import { DoubtLine, NextDaysCard, NowHead, OutlookPending, PastYearCard } from "./GaugeOutlookCards";
 import { BestGaugeRow, CreekCards } from "./RiverCards";
 import { cardFace, SoftCard, SOFT_PAD } from "./Soft";
 import { ViewSwipe, WaterViewsContext } from "./ViewSwipe";
@@ -223,8 +223,8 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
                  series.value?.change ?? null, series.value?.changeFrom, series.value?.changeUnknown) : null;
 
   // (T2196) THE RIVER PAGE: this water's own gauge, its next days and past years; with none that speaks now, the estimate by day
-  const o = useGaugeOutlook(source, station, shown, clarity?.on, known && ownGauge, dam, feed), big = useBig(feed, station, shown);
-  const { days: creek, reading: creekReading } = useCreekDays(source, feed, ownGauge && vm.reading ? null : section, ask.n, clarity?.on);
+  const o = useGaugeOutlook(source, station, shown, clarity?.on, known && ownGauge, dam, feed), big = useBig(feed, station, shown), doubt = useDoubt(feed, station, shown);
+  const { days: creek, reading: creekReading, doubt: creekDoubt } = useCreekDays(source, feed, ownGauge && vm.reading ? null : section, ask.n, clarity?.on);
   const onWater = useGaugesOnWater(source, feed, ownGauge && vm.reading ? null : section);
   const [pageW, setPageW] = useState(0);
 
@@ -260,9 +260,14 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   // (T584, T580 F11) A PART STEP KEEPS THE LAST BODY, DIMMED, while who speaks for the new part is looked up: this panel
   // stays mounted across a step on one water, and its body (estimate, chart, day strip, scroll place) is not swapped for a
   // spinner and back. The first look at a water, with no body yet, is the spinner.
-  const kept = useRef<ReactNode>(null);
-  if ((vm.loading || holding) && kept.current === null)
-    return came ? <>{came}<OfflineWait palette={palette} /></> : (
+  const kept = useRef<ReactNode>(null), decided = useRef({ key: "", renders: 0 });
+  // (T2207) only across a step on one water: another water's page is never the one that stays (a nameless creek is known by its section)
+  const water = reportAbout ? reportAbout.water ?? section : null, keptOf = useRef(water), stepped = keptOf.current !== water;
+  if (stepped) { keptOf.current = water; kept.current = null; }
+  const wait = () => kept.current !== null
+    // the wrapper is the same node whether the body is fresh or kept, so the scroll place survives the step
+    ? <View style={{ ...KEPT_STYLE, backgroundColor: palette.page, opacity: 0.45 }} pointerEvents="none" aria-busy testID="conditions-kept" accessibilityElementsHidden>{kept.current}</View>
+    : came ? <>{came}<OfflineWait palette={palette} /></> : (
       // (T1568) the head's blocks (place, parts line, access tags) show from the first frame, as they did when pinned
       <View style={{ paddingTop: SPACE.s3, gap: SPACE.s4 }}>
         {lead}
@@ -270,6 +275,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
         <OfflineWait palette={palette} />
       </View>
     );
+  if (vm.loading || holding) return wait();
 
   const reading = vm.reading;
   // (T830) a quantity the station reads live with no band: Python's line in place of a standing, and no dot
@@ -495,13 +501,21 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
       {plain && (
         <SoftCard palette={palette} testID="plain-chart">
           <View onLayout={(e) => { const w = Math.round(e.nativeEvent.layout.width); if (w > 0 && w !== chartW) setChartW(w); }} style={{ gap: SPACE.s3 }}>
+            {doubt && !dam && sc.drawsForecast && sc.run && <DoubtLine palette={palette} doubt={doubt} />}
             <StationChart vm={sc} palette={palette} colour={tint} />
           </View>
         </SoftCard>
       )}
-      {drawn && <NextDaysCard palette={palette} o={o} quantity={shown} rise={big} dam={dam} clarity={clarity?.colours} />}
+      {drawn && <NextDaysCard palette={palette} o={o} quantity={shown} rise={big} dam={dam} doubt={doubt} clarity={clarity?.colours} />}
     </>
-  ) : answered ? <>{pickGauge}<CreekCards palette={palette} why={vm.quiet && ownGauge ? vm.quiet.reads : OUTLOOK_WORDS.noGauge} days={creek} reading={creekReading} clarity={clarity?.colours} from={forecastFrom} /></> : null;
+  ) : answered ? <>{pickGauge}<CreekCards palette={palette} why={vm.quiet && ownGauge ? vm.quiet.reads : OUTLOOK_WORDS.noGauge} days={creek} reading={creekReading} clarity={clarity?.colours} from={forecastFrom} doubt={creekDoubt} /></> : null;
+  // (T2207) WHICH PAGE THIS WATER HAS IS NOT KNOWN until its gauges, their place on it, the lead's reading and the days are read: on a slow line the page of before
+  // T2196 stood here, or "No gauge here" on a river with a gauge, and then turned into the right one. Once a part and its gauge are decided a later read of the same
+  // facts never takes the page away. Decided is two renders in a row: in the first one after a step a hook can still hold the last question's answer (`useAsync`)
+  const asked = `${section ?? ""}:${station ?? ""}`, same = decided.current.key === asked ? decided.current.renders : 0;
+  const settled = own || !!lost || !(vm.deciding || (!first && (undecided || creekReading)));
+  if (settled) decided.current = { key: asked, renders: same + 1 };
+  else if (same < 2) { decided.current = { key: asked, renders: 0 }; return wait(); }
   const second = (
     <>
       {clarityAsk}
@@ -560,10 +574,8 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
         </PageScroll>
       : <PageScroll {...follow} contentContainerStyle={pad}>{scrolled}</PageScroll>
     : <View style={{ gap: SPACE.s4 }}>{body}</View>;
-  // the wrapper is the same node whether the body is fresh or kept, so the scroll place survives the step
-  if (vm.loading || holding)
-    return <View style={{ ...KEPT_STYLE, backgroundColor: palette.page, opacity: 0.45 }} pointerEvents="none" aria-busy testID="conditions-kept" accessibilityElementsHidden>{kept.current}</View>;
-  kept.current = page;
+  // not from the first render after a step: the last gauge's number can stand under the new one's name there, and would then be what waits, dimmed
+  if ((kept.current === null && !stepped) || decided.current.renders >= 2) kept.current = page;
   return <View style={{ ...KEPT_STYLE, backgroundColor: palette.page }}>{page}</View>;
 }
 

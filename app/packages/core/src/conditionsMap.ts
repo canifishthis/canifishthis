@@ -71,6 +71,8 @@ export const CONDITIONS_MAP_WORDS = {
   low: "Low", normal: "Normal", high: "High",
   clear: "Clear", stained: "Stained", dirty: "Dirty", unknown: "Not known",
   noForecast: "No forecast",
+  /** (T2207, jasij 2027-01-02 "C: a ? under the days") under a day whose forecast is unsure, and what the mark says */
+  unsureMark: "?", unsure: "Forecast unsure",
   /** before the name of the forecast the days are from, where there is room */
   from: "Forecast",
   clarityEnds: (day: string) => `Clarity forecast ends ${day}`,
@@ -115,8 +117,11 @@ export function signOrder(changes: readonly RiverChange[], inView: readonly Rive
   return { all: [...changes].sort((a, b) => Number(b.dir === "up") - Number(a.dir === "up") || bySize(a, b)), first: new Set([...seen, ...rest]) };
 }
 
-/** The changes still ahead of the day the map shows: one that has come by then is in the river's colour already. */
-export const changesAfter = (changes: readonly RiverChange[], day: number): readonly RiverChange[] => changes.filter((c) => c.day > day);
+/**
+ * (T2207) The changes ahead of the day the map shows or ON it: pressing the day on which most rivers rise took every arrow away, and far out the small
+ * rivers that turn colour are not drawn. Once its day is past a change is no news.
+ */
+export const changesAfter = (changes: readonly RiverChange[], day: number): readonly RiverChange[] => changes.filter((c) => c.day >= day);
 
 /** A day wears an arrow where it is this much of the rivers in view: an arrow under every day says nothing. */
 const MARKED_SHARE = 0.15;

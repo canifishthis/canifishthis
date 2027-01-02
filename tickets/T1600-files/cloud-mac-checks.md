@@ -601,6 +601,12 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     "a year" under it, and the steelhead, sturgeon and salmon rows have a fish picture. Open "Lower price, or no licence needed" and "If you are guiding other anglers": the card grows and no word is cut. Yakoun River on a day in
     January: the stamp's row says "Dec 1–Apr 30 (applies today)". Pick "From outside Canada", then "Under 16": each document has its price on its own line. With the largest text the prices stand under the names and nothing is cut.
     VoiceOver or TalkBack reads a row as its name, then when, then the prices.
+87. T2207, five faults of Conditions. BEFORE MERGE, a build of its branch's last commit on an Android phone or emulator and the iPhone simulator, on staging's data. (a) Search "Blue River", open the gauge
+    "Blue River Near Blue River": over the chart stands "The app is not sure of this forecast. It starts far from today's reading." If its forecast has moved closer since, take any gauge whose first
+    forecast day is far from its reading. (b) Conditions map, zoom to Squamish, press the last day on which the lower Squamish is coloured, then tap that river near the harbour: its page lists that day with the
+    same word. (c) Conditions map over Vancouver Island, press the day that wears an arrow: the arrows of that day stay, also on the button, and the line counts those rivers; press the day after: they go.
+    (d) Clear the app's data or install anew, open Chilliwack River > Conditions on a slow line: a loading sign, then "Flow now"; never "Estimate for this spot" first. No word is cut with the largest text on (a).
+    (e) Conditions map on a place with an unsure day (North Thompson near Blue River on 2027-01-02): those days wear a "?", and under the days stands "? Forecast unsure"; also with the largest text.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).
