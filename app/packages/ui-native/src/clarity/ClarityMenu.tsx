@@ -3,12 +3,12 @@
  * each for the day (today until they change it), a photo and a depth, and Send. NOTHING CHANGES SIZE as it is filled in: what a tile opens stands in the
  * menu's own room, and what was given stands where "Add" stood. All of it may be left. One answer a press; the outbox keeps it while there is no line.
  */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Image, ScrollView, TextInput, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from "react-native";
-import { CLARITY, CLARITY_ASK_WORDS as W, CLARITY_ASKED, CLARITY_BACK, clarityBack, claritySeen, measureOf, now, reportFailure, type SectionKey } from "@app/core";
+import { CLARITY, CLARITY_ASK_WORDS as W, CLARITY_BACK, clarityBack, claritySeen, measureOf, now, reportFailure, type SectionKey } from "@app/core";
 import { PHOTO_WORDS, photoFailed, type PhotoSource } from "@app/data/spots";
 import type { TileEndpoints } from "@app/map";
-import { useBackLayer, useClaritySend, useDraft, type ClarityPlace, type ClaritySender } from "@app/ui";
+import { useBackLayer, useDraft, type ClaritySend } from "@app/ui";
 import { Button } from "../Button";
 import { Icon } from "../icons";
 import { useKeyboardRoom } from "../keyboardRoom";
@@ -19,11 +19,11 @@ import { radioKeyProps } from "../radioKeys";
 import { hitProps } from "../regs/hit";
 import { Sheet, SHEET_BODY_CAP } from "../Sheet";
 import { cardFace, SoftSwitch } from "../Soft";
-import { ClarityDrop } from "../StandingCharts";
 import { Text } from "../Text";
 import { useCappedScale, useStackedRows } from "../textScale";
 import { SPACE, type Palette } from "../theme";
 import { CAPPED_SCALE, LABEL_PROPS, TYPE } from "../type";
+import { AnswerDrop } from "./ClarityDrops";
 
 /** one photo, picked or taken and made small (base64 WebP); null: closed without one. Throws when it can't be had */
 export type ClarityPhotoPort = (from: PhotoSource) => Promise<string | null>;
@@ -60,24 +60,6 @@ function WhereMap({ palette, map, mark, onMark }: { palette: Palette; map: Clari
           <Text {...LABEL_PROPS} testID="clarity-where" style={{ ...TYPE.metaBold, color: palette.ink }}>{W.where}</Text>
         </View>
       )}
-    </View>
-  );
-}
-
-export function Drops({ palette, picked, onPick, under }: { palette: Palette; picked: number | null; onPick: ((n: number) => void) | null; /** large text or a narrow window: an answer a row */ under: boolean }) {
-  return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={W.title} {...radioKeyProps()} style={under ? undefined : { flexDirection: "row", marginHorizontal: -SPACE.s2 }}>
-      {CLARITY_ASKED.map((c) => {
-        const on = picked === c.clarity, word = CLARITY.words[c.clarity - 1]!, faint = picked !== null && !on;
-        return (
-          <Pressable key={c.clarity} testID={`clarity-pick-${c.clarity}`} onPress={onPick ? () => onPick(c.clarity) : undefined} aria-disabled={!onPick} accessibilityRole="radio" accessibilityLabel={word} aria-checked={on} {...hitProps({ w: 50, h: 72 })}
-                     style={under ? { flexDirection: "row", alignItems: "center", gap: SPACE.s3, minHeight: 52, paddingHorizontal: SPACE.s2, borderLeftWidth: 4, borderLeftColor: on ? palette.accent : "transparent" }
-                       : { flex: 1, minWidth: 0, alignItems: "center", gap: SPACE.s1, paddingVertical: SPACE.s2, borderBottomWidth: 4, borderBottomColor: on ? palette.accent : "transparent" }}>
-            <View style={{ opacity: faint ? 0.45 : 1 }}><ClarityDrop palette={palette} clarity={{ steps: palette.clarity }} step={0} fill={c.fill} size={under ? 36 : 44} /></View>
-            <Text {...LABEL_PROPS} numberOfLines={2} style={{ ...(under ? TYPE.body : TYPE.metaSemi), color: faint ? palette.sub : palette.ink, textAlign: under ? "left" : "center" }}>{word}</Text>
-          </Pressable>
-        );
-      })}
     </View>
   );
 }
@@ -121,22 +103,14 @@ const photoUri = (p: string) => ({ uri: `data:image/webp;base64,${p}` });
 /** what a saved visit already says: its B.C. day, and its place, which can be taken off */
 export interface ClarityStart { readonly day: string; readonly mark: Mark | null }
 
-export function ClarityMenu({ palette, open, picked, sender, place, takePhoto, map, start = null, onClose, onBusy, onSent }: {
-  palette: Palette; open: boolean; /** the drop pressed */ picked: number; sender: ClaritySender; place: ClarityPlace; takePhoto: ClarityPhotoPort | null; map: ClarityMap | null;
-  start?: ClarityStart | null; onClose: () => void; /** it is being sent, or no longer */ onBusy?: (busy: boolean) => void; /** it is on its way, or kept: what the reader is told */ onSent: (words: string) => void;
+export function ClarityMenu({ palette, open, picked, sending: { state, send }, takePhoto, map, start = null, onClose }: {
+  palette: Palette; open: boolean; /** the drop pressed */ picked: number; /** how the answer goes: the page under the menu says it once it is closed */ sending: ClaritySend; takePhoto: ClarityPhotoPort | null; map: ClarityMap | null;
+  start?: ClarityStart | null; onClose: () => void;
 }) {
   const [view, setView] = useState<View_>(null), /** the day itself, so midnight does not move it; null: today */ [day, setDay] = useState<string | null>(start?.day ?? null), [mark, setMark] = useState<Mark | null>(start?.mark ?? null);
   const [by, setBy] = useState<By>("card"), [typed, setTyped] = useState("");
   const [photo, setPhoto] = useState<string | null>(null), [adding, setAdding] = useState(false), [photoError, setPhotoError] = useState<string | null>(null), asked = useRef(false);
-  const { state, send } = useClaritySend(sender, place), sending = state.kind === "sending";
-  const told = useRef(onSent);
-  told.current = onSent;
-  useEffect(() => {
-    if (state.kind === "sent" || state.kind === "queued") told.current(state.kind === "queued" && !state.kept ? W.memory : state.kind === "queued" && state.offline ? W.queued : W.sent);
-  }, [state]);
-  const busy = useRef(onBusy);
-  busy.current = onBusy;
-  useEffect(() => { busy.current?.(sending); }, [sending]);
+  const sending = state.kind === "sending";
   const m = measureOf(by, typed), depth = m === "bad" ? null : m;
   const back = day === null ? 0 : clarityBack(day, now()) ?? CLARITY_BACK + 1, seen = claritySeen(now(), back);   // the day drawn is the day sent, past midnight too
   const [first] = useState(start);
@@ -151,8 +125,8 @@ export function ClarityMenu({ palette, open, picked, sender, place, takePhoto, m
     takePhoto(from).then((p) => { if (p) { setPhoto(p); setView(null); } }, (e: unknown) => { reportFailure(e); setPhotoError(photoFailed(e)); })
       .finally(() => { asked.current = false; setAdding(false); });
   };
-  // a number that can't be one is not kept: the tile says "Add" again, and Send never waits on it
-  const leave = () => { if (view === "depth" && m === "bad") setTyped(""); setView(null); };
+  // (T2210) a number that can't be one keeps its page open, also after the menu was closed: never dropped without a word
+  const wrong = view === "depth" && m === "bad", leave = () => { if (!wrong) setView(null); };
   useBackLayer(open && view !== null, leave);
   const word = CLARITY.words[picked - 1]!, tile = { palette, under }, go = (o: View_) => (sending ? undefined : () => setView(o));
   const sign = (icon: "calendar" | "camera" | "arrowDown") => <Icon name={icon} colour={palette.sub} size={24} />;
@@ -160,7 +134,7 @@ export function ClarityMenu({ palette, open, picked, sender, place, takePhoto, m
   return (
     <Sheet open={open} onClose={() => { leave(); onClose(); }} title={title} palette={palette} done="close"
            icon={view ? <Pressable testID="clarity-back" onPress={leave} accessibilityRole="button" accessibilityLabel={W.back} {...hitProps({ w: 28, h: 28 })} style={{ width: 28, height: 28, alignItems: "center", justifyContent: "center" }}><Icon name="back" colour={palette.accent} size={24} /></Pressable>
-             : <ClarityDrop palette={palette} clarity={{ steps: palette.clarity }} step={0} fill={CLARITY_ASKED.find((a) => a.clarity === picked)!.fill} size={28} />}>
+             : <AnswerDrop palette={palette} clarity={picked} size={28} />}>
       <View ref={sheet}>
         {/* the menu stays drawn under what a tile opened: the room keeps its size, and the map where the reader left it */}
         <View testID="clarity-menu" {...(view ? { "aria-hidden": true, importantForAccessibility: "no-hide-descendants" as const, pointerEvents: "none" as const } : {})} style={{ maxHeight: height * SHEET_BODY_CAP + SPACE.s4 }}>
@@ -200,11 +174,12 @@ export function ClarityMenu({ palette, open, picked, sender, place, takePhoto, m
             <SoftSwitch palette={palette} label={W.by} testID="clarity-by" options={(["card", "meter"] as const).map((k) => ({ key: k, label: W[k], on: by === k, onPress: () => { setBy(k); setTyped(""); } }))} />
             <Text style={{ ...TYPE.body, color: palette.ink }}>{by === "card" ? W.cardHow : W.meterHow}</Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
-              <TextInput maxFontSizeMultiplier={CAPPED_SCALE} testID="clarity-number" value={typed} onChangeText={setTyped} inputMode="decimal" maxLength={6} accessibilityLabel={by === "card" ? W.cardHow : W.meterHow}
+              <TextInput maxFontSizeMultiplier={CAPPED_SCALE} testID="clarity-number" value={typed} onChangeText={setTyped} inputMode="decimal" maxLength={6} accessibilityLabel={by === "card" ? W.cardHow : W.meterHow} onSubmitEditing={leave}
                          style={{ ...TYPE.name, color: palette.ink, borderWidth: 1.5, borderColor: palette.ink, borderRadius: palette.r.box, paddingHorizontal: SPACE.s3, paddingVertical: SPACE.s1, minHeight: 48, width: 96 * grown }} />
               <Text style={{ ...TYPE.body, color: palette.ink }}>{by === "card" ? W.cm : W.ntu}</Text>
-              {m === "bad" && <Text testID="clarity-bad" style={{ ...TYPE.metaBold, color: palette.ink }}>{W.bad[by]}</Text>}
+              {m === "bad" && <Text testID="clarity-bad" accessibilityRole="alert" style={{ ...TYPE.metaBold, color: palette.ink }}>{W.bad[by]}</Text>}
             </View>
+            <Button palette={palette} label={W.done} testID="clarity-done" onPress={wrong ? undefined : leave} />
           </>}
         </ScrollView>}
       </View>

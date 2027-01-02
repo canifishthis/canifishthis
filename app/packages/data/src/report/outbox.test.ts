@@ -112,6 +112,22 @@ describe("the report outbox (T237)", () => {
     });
   });
 
+  it("(T2210) says whether one still waits, and whether the device holds it, from the press until it has left", async () => {
+    const e = endpoint(), store = mem(); let full = false;
+    const box = createReportOutbox({ url: URL_, fetch: e.fetch, store: { read: store.read, write: (t) => { if (full) throw new Error("full"); store.write(t); } } });
+    e.set("offline");
+    const going = box.send(p("a"));
+    expect([box.held("a"), box.held("b")]).toEqual([{ kept: true }, null]);
+    await going;
+    full = true;
+    await box.send(p("b"));
+    expect(box.held("b")).toEqual({ kept: false });
+    full = false; e.set("ok");
+    const seen: unknown[] = [];
+    box.subscribe(() => seen.push(box.held("a")));
+    await box.flush();
+    expect([seen[0], box.held("a"), box.held("b")]).toEqual([null, null, null]);
+  });
   it("sends at once when it can", async () => {
     const e = endpoint();
     const box = createReportOutbox({ url: URL_, fetch: e.fetch, store: mem() });

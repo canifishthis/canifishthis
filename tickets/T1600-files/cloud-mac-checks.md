@@ -607,6 +607,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     same word. (c) Conditions map over Vancouver Island, press the day that wears an arrow: the arrows of that day stay, also on the button, and the line counts those rivers; press the day after: they go.
     (d) Clear the app's data or install anew, open Chilliwack River > Conditions on a slow line: a loading sign, then "Flow now"; never "Estimate for this spot" first. No word is cut with the largest text on (a).
     (e) Conditions map on a place with an unsure day (North Thompson near Blue River on 2027-01-02): those days wear a "?", and under the days stands "? Forecast unsure"; also with the largest text.
+88. T2210, the clarity question. Release pass. (a) Any river > Conditions > "At the river? Tell us how clear it is", press Stained, then "See down to", and type 1200: with the keyboard up the
+    wide "Done" can be seen and is pale, and "1 to 1000 cm" stands beside the number; change it to 80, press Done: the tile says "80 cm". (b) On a very slow line (not airplane mode) press Send: after about
+    three seconds "Thank you. Sent when you are online."; give the line back: it becomes "Thank you." without a press. (c) Spots, a visit of this week on a river: its clarity is five drops, empty for
+    clear; "Tell us", Send; then Edit, another drop, Save: "Tell us" is back. With the largest text the drops stand in rows and no word is cut.
 90. T2212, the Facts page's six groups of faults. A build of its commit on both phones, staging's data. (a) Largest text: Vedder River > Facts > "Fish here": a year with no room beside the name stands whole under it. (b) Normal text:
     Cowichan River > Facts: "How far fish can swim up" or "Along the river" has no black stop bar; in "Salmon and steelhead" some days are pale and the key says "Some years". (c) Same page, the small map: in a dot with two numbers
     (10 or more, on a river with many places, e.g. Fraser River) both numbers are inside the dot. (d) Vedder River > Facts > "Insect hatches": each row ends with its months and the bars have full colours. (e) Reginald Lake > Facts:

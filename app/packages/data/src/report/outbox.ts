@@ -47,6 +47,8 @@ export interface ReportOutbox<P extends Outgoing = ReportPayload> {
   send(p: P): Promise<ReportSendResult>;
   /** Send what is queued, oldest first. Resolves with how many went. Never throws. */
   flush(): Promise<number>;
+  /** (T2210) Is this one still waiting, and is it on the device (`kept`) or in memory only? null: it has left. */
+  held(id: string): { readonly kept: boolean } | null;
   /** Reports waiting on this device. */
   pending(): number;
   /** (T558 item 4) queued reports refused for good while flushing, oldest first: kept for the reader until dismissed */
@@ -283,6 +285,7 @@ export function createReportOutbox<P extends Outgoing = ReportPayload>(o: {
       // the big ones have a run of their own, after the rest: a small one made while a photo is on its way passes it
       return run(false).then(async (small) => (small.stopped || !queue.get().some(isBig) ? small.sent : small.sent + (await run(true)).sent));
     },
+    held: (id) => (queue.get().some((q) => q.id === id) ? { kept: queue.saved(id) } : null),
     pending: () => queue.get().length,
     refused: () => refused.get(),
     dismiss(id) {
