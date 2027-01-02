@@ -152,7 +152,7 @@ export const LAYOUTS: readonly LayoutClass[] = ["phone", "tablet", "desktop"];
  * element first painted when it is shown counts then, at full size (measured, T405).
  */
 /** between a page's pane and its kept Facts tab, on the way from the renderer to the document */
-const KEPT = "<!--kept-info-->";
+export const KEPT = "<!--kept-info-->";
 export const withKept = (pane: string, info: string | null): string => (info === null ? pane : pane + KEPT + info);
 /** what the kept drawing does not need: the tests' ids (the app's own tab has them), the press areas */
 const KEPT_DROP = / (?:data-testid|data-hitslop|tabindex|type)="[^"]*"/g;

@@ -96,6 +96,15 @@ describe("T193 + T269 water pages (the app's own pane) and About", () => {
     }
   });
 
+  it("(T1152) a water page carries its own Facts tab once, hidden, for the app to show on the Facts press", () => {
+    const kept = (html: string) => html.slice(html.indexOf('<div id="kept-info"'), html.indexOf('<script type="module">', html.indexOf('<div id="kept-info"')));
+    for (const p of waters()) {
+      expect(p.html.split('<div id="kept-info" ').length, p.path).toBe(2);
+      expect(text(kept(p.html)).length, p.path).toBeGreaterThan(40);
+      expect(kept(p.html), p.path).not.toContain("data-testid");
+    }
+  });
+
   it("(owner 2026-10-29) the pane's ‹ and × are links to the map at that water before the app runs", () => {
     for (const p of waters()) {
       const id = /<meta name="cift:item" content="([^"]+)">/.exec(p.html)![1]!;
