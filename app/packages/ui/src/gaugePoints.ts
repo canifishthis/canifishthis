@@ -145,7 +145,7 @@ export function gaugeGeoJSON(points: readonly GaugePoint[], index: Index,
 
 /** a gauge that reports level alone says nothing of how much water there is: its dot waits until the map is this near */
 const LEVEL_ONLY_Z = 9.5;
-/** (T2195) The dots of the Conditions map: no reading beside them, a level-only gauge's later than the rest, and with `only` those gauges alone. */
+/** (T2198) The dots of the Conditions map: no reading beside them, a level-only gauge's later than the rest, and with `only` those gauges alone. */
 export function plainDots(raw: string | null, only: ReadonlySet<string> | null): string | null {
   if (raw === null) return null;
   const fc = JSON.parse(raw) as { features: { properties: { station: string; label?: string; muted?: true; minz: number } }[] };

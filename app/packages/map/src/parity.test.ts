@@ -542,7 +542,7 @@ describe("the flow ramp's units", () => {
     expect(sentinel).toHaveLength(1);
   });
 
-  it("a reading with no usual range is grey, and the dash says that nobody knows how clear the river is (T2195)", () => {
+  it("a reading with no usual range is grey, and the dash says that nobody knows how clear the river is (T2198)", () => {
     // IT USED TO BE A PURPLE ON THE FLOW RAMP, the one thing a sequential scale must not carry: every other colour on it means a
     // POSITION between low and high. Then it was a dash, which now has one meaning: the river's own page says "no usual range".
     const mode = STYLE_META.colorModes.stream!.standing! as

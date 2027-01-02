@@ -257,7 +257,7 @@ export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, ini
       <ShapeSource id={SALMON_CIRCLE_SOURCE} existing={has(SALMON_CIRCLE_SOURCE)} shape={shape(SALMON_CIRCLE_SOURCE, circleJson)}>
         {circleLook.map((l) => <SpecLayer key={l.id} spec={spec(l)} below={SALMON_CIRCLE_BEFORE} />)}
       </ShapeSource>
-      {/* (T2195) THE CONDITIONS MAP'S DROPS, under the rivers' names; its temperature labels and arrows, over the map's layers */}
+      {/* (T2198) THE CONDITIONS MAP'S DROPS, under the rivers' names; its temperature labels and arrows, over the map's layers */}
       <ShapeSource id={DROP_SOURCE} existing={has(DROP_SOURCE)} shape={shape(DROP_SOURCE, conditions.drops.data)}>
         {conditions.drops.layers.map((l) => <SpecLayer key={l.id} spec={spec(l)} below={DROP_BEFORE} />)}
       </ShapeSource>

@@ -1,5 +1,5 @@
 /**
- * (T2195, jasij 2027-01-02 "1. Arrow at the gauge", "A. Labels at the gauges") WHAT STANDS OVER THE RIVERS ON THE CONDITIONS MAP
+ * (T2198, jasij 2027-01-02 "1. Arrow at the gauge", "A. Labels at the gauges") WHAT STANDS OVER THE RIVERS ON THE CONDITIONS MAP
  * (`MapProps.conditions`): a round arrow at a gauge whose river changes a lot in the days ahead, in the colour of the flow it will reach, with
  * its day close up; a small label with the water's temperature, when Layers asks for it; and a drop on a river whose water is not clear.
  *
@@ -92,7 +92,7 @@ const labelWidth = (warm: number, letters: number) => Math.round(13 + 7.4 * lett
 export const warmthLayers = (theme: string) => {
   const ink = (warm: number) => hex(warmthColours(theme, warm)[1]);
   const up = -(OVER + ROW / 2) / TEXT;
-  return [{ id: WARMTH, type: "symbol" as const, source: WARMTH_SOURCE, minzoom: 6, filter: ["<=", ["get", "minz"], ["zoom"]],
+  return [{ id: WARMTH, type: "symbol" as const, source: WARMTH_SOURCE, minzoom: 7, filter: ["<=", ["get", "minz"], ["zoom"]],
     layout: { "icon-image": ["get", "icon"], "icon-anchor": "bottom" as const, "icon-offset": [0, -OVER], "icon-padding": ["interpolate", ["linear"], ["zoom"], 7, 16, 9, 1],
               "text-field": ["get", "text"], "text-font": ["Noto Sans Medium"], "text-size": TEXT, "text-padding": 0, "text-max-width": 20,
               "text-offset": ["case", ["==", ["get", "warm"], 0], ["literal", [0, up]], ["literal", [MARK_ROOM / 2 / TEXT, up]]], "symbol-sort-key": ["get", "order"] },

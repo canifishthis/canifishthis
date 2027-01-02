@@ -573,7 +573,7 @@ for (const l of src.layers ?? []) {
     if (l.geometry !== "line") err(`${where}: width.closed is a line's (a closed stream drawn heavier)`);
     recedeRamp(l.width.closed, `${where} width.closed`, 2);
   }
-  // (T2195) a mode's own order curve and the factor of its heavier sections (the Conditions map's rivers with a gauge)
+  // (T2198) a mode's own order curve and the factor of its heavier sections (the Conditions map's rivers with a gauge)
   for (const [mode, m] of Object.entries(l.width?.modes ?? {}).filter(([k]) => !k.startsWith("$"))) {
     const w = `${where} width.modes.${mode}`, pairs = (r, n) => Array.isArray(r) && r.length > 1 && r.every((x, i) => x.length === n && x.every(Number.isFinite) && (i === 0 || x[0] > r[i - 1][0]));
     if (!l.colorModes?.[mode] || l.geometry !== "line" || (l.width.mode ?? "linear") !== "linear") err(`${w}: a colour mode of a line with a linear width only`);

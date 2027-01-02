@@ -1,5 +1,5 @@
 /**
- * (T1825, T2195) THE DASH OF A RIVER WHOSE CLARITY NOBODY KNOWS CAN BE SEEN. The solid line under it has the same colour, so it is faint
+ * (T1825, T2198) THE DASH OF A RIVER WHOSE CLARITY NOBODY KNOWS CAN BE SEEN. The solid line under it has the same colour, so it is faint
  * exactly where the dash is drawn, in the style the map starts with and in every later repaint; on a water's focused map, where the other
  * waters have no dash, their line stays. And a river with its own gauge is the wider one.
  */

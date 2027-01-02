@@ -1,4 +1,4 @@
-/** (T2195) The Conditions map's dots: the line's colour says the reading, so none is written beside them; a gauge with no flow comes later. */
+/** (T2198) The Conditions map's dots: the line's colour says the reading, so none is written beside them; a gauge with no flow comes later. */
 import { describe, expect, it } from "vitest";
 import { plainDots } from "./gaugePoints";
 
@@ -9,7 +9,7 @@ const seen = (only: ReadonlySet<string> | null) => {
   return s && (JSON.parse(s) as { features: { properties: Record<string, unknown> }[] }).features.map(({ properties: p }) => [p.station, p.minz, "label" in p]);
 };
 
-describe("(T2195) plainDots", () => {
+describe("(T2198) plainDots", () => {
   it("no reading beside a dot; a level-only gauge waits until zoom 9.5, or its own later one", () => {
     expect(seen(null)).toEqual([["A", 5, false], ["B", 9.5, false], ["C", 11, false]]);
   });

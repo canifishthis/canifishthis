@@ -1,5 +1,5 @@
 /**
- * (T2195, jasij 2027-01-02 "1. Arrow at the gauge") THE CONDITIONS MAP'S CARD, one for all of it: the days (an arrow under a day on which many
+ * (T2198, jasij 2027-01-02 "1. Arrow at the gauge") THE CONDITIONS MAP'S CARD, one for all of it: the days (an arrow under a day on which many
  * rivers in view change a lot), the colours from low to high and what the drops say, how many rivers in view change a lot (a press leaves
  * only those in colour) and whose forecast it is. The whole key and the list of forecasts open inside the card.
  *
@@ -126,7 +126,7 @@ function WholeKey({ col, palette, theme }: { col: MapColouring; palette: Palette
         {col.over.clarity === "shown" && <Entry row palette={palette} mark={<RiverLine width={3} dashed colour={flow} />}>{W.clarityUnknown}</Entry>}
         <Entry row palette={palette} mark={<RiverLine width={3} colour={ungaugedColour(theme)} />}>{W.noEstimate}</Entry>
         {on.layers.gauges === true && <Entry row palette={palette} mark={<Round size={14} style={{ borderWidth: 2.5, borderColor: ring.ring, backgroundColor: ring.fill }} />}>{LEVEL_RING_KEY}</Entry>}
-        {on.layers.temperature === true && warm.map((b) => <Entry row key={b.band} palette={palette} mark={<Swatch kind="area" colour={palette.temp[b.band]} />}>{b.label}</Entry>)}
+        {on.layers.temperature === true && col.dayAhead === 0 && warm.map((b) => <Entry row key={b.band} palette={palette} mark={<Swatch kind="area" colour={palette.temp[b.band]} />}>{b.label}</Entry>)}
       </View>
       {on.groups.obstacles === true && <ObstacleKeyGroup palette={palette} far={col.obstaclesFar} />}
       <RiverPlaceKeyRow col={col} palette={palette} />
@@ -174,7 +174,7 @@ export function ConditionsFoot({ col, palette, theme }: { col: MapColouring; pal
   // the room for it went to and fro, and the iPhone closed the app
   useEffect(() => { if (!opened) told.current.onOver?.(null); }, [opened]);
   useEffect(() => () => { told.current.onOver?.(null); }, []);
-  // (T2125) what is opened with no room for four lines of it takes the place of the rest, all but the row that shuts it; the whole height is kept from
+  // (T2125) what is opened with no room for four lines of it takes the place of the rest, all but the row that shuts it and a failed read's "Try again"; the whole height is kept from
   // before, so nothing goes to and fro
   const [whole, setWhole] = useState(0), folds = opened && !side && keyHasNoRoomOver(room.overBar, whole - creditsRowHeight());
   // the map's data is not a proven pair: it draws no colour, its banner says why, and there is nothing to key
@@ -197,7 +197,8 @@ export function ConditionsFoot({ col, palette, theme }: { col: MapColouring; pal
         const h = Math.round(e.nativeEvent.layout.height + SPACE.s3 + 2 * EDGE + foot);
         setWhole(h); told.current.onBody?.(h);
       }}>
-        {folds ? null : row.state === "failed" ? <PartPending palette={palette} what={BASIN_DAYS_WORDS.part} state="failed" onRetry={row.again} testID="conditions-failed" />
+        {row.state === "failed" ? <PartPending palette={palette} what={BASIN_DAYS_WORDS.part} state="failed" onRetry={row.again} testID="conditions-failed" />
+          : folds ? null
           : row.state === "ready" && row.vm.offline ? <Text testID="conditions-offline" style={{ ...TYPE.small, color: palette.ink }}>{row.vm.sentence}</Text>
           : <Days col={col} palette={palette} />}
         {(!folds || key.open) && <KeyRow col={col} palette={palette} theme={theme} small={small} open={key.open} toggle={one(key, from)} />}

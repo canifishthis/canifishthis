@@ -17,7 +17,7 @@ function offFinfish(m: Parameters<typeof finfishOver>[0], values: ChannelValues 
 }
 
 /**
- * (T2195, jasij 2027-01-02) HOW CLEAR THIS RIVER IS, NOBODY KNOWS: short dashes in the river's own colour over the same line drawn faint. Clear
+ * (T2198, jasij 2027-01-02) HOW CLEAR THIS RIVER IS, NOBODY KNOWS: short dashes in the river's own colour over the same line drawn faint. Clear
  * water wears an empty drop, but a drop needs room: without this a river whose drop found none would look like one nobody knows. A runtime layer outside the catalogue
  * (`line-dasharray` cannot vary per feature), painted with the stream's own mode: the `standing` mode reads the label (`kn`), every other hides it.
  */
@@ -727,7 +727,7 @@ function linearStops(spec: WidthSpec, tokens: Tokens, mode: string): WidthStop[]
   });
 }
 
-/** Which sections of a stream are drawn heavier in `mode`: closed ones (T470); on the Conditions map (T2195) those with a gauge of their own. */
+/** Which sections of a stream are drawn heavier in `mode`: closed ones (T470); on the Conditions map (T2198) those with a gauge of their own. */
 function heavierShown(spec: WidthSpec, layerId: string, mode: string, values: ChannelValues): unknown | null {
   return spec.modes?.[mode] ? OWN_GAUGE : spec.closed ? closedShown(layerId, mode, values) : null;
 }
@@ -808,7 +808,7 @@ export function streamWidths(mode: string, tokens: Tokens, given: ChannelValues 
 /**
  * (T848) `paint` (the stream's, as `paintFor` and the focus make it) split between the two layers that draw it: `stream`
  * at the base width, hidden where `heavy`; `STREAM_HEAVY` at the drawn width, shown only there. The same colour on both.
- * (T2195) `dash` is the opacity the dashes of a river of unknown clarity are drawn at (`unclearOpacity`, as the focus makes it): where they show,
+ * (T2198) `dash` is the opacity the dashes of a river of unknown clarity are drawn at (`unclearOpacity`, as the focus makes it): where they show,
  * the line under them is faint, so the gaps are gaps.
  */
 export function splitStream(paint: Record<string, unknown>, sw: StreamWidths, dash: unknown = 0):

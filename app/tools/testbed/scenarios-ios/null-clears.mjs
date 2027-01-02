@@ -4,7 +4,7 @@
 // the engine writes the sentinel "" (`sections.ts` `unsetValue`) and the style reads it as `missing`.
 //
 // The Conditions map framed on a water (search → its page → back), then the day moved Now → +1 → +7 → Now (the foot's
-// forecast row, `forecast-row`: one tile per day, Now to +7; T1189 retired the corner's `map-horizons` strip and the +8..+10 days), twice:
+// day row, `conditions-days`: one button per day, Now to +7; T1189 retired the corner's `map-horizons` strip and the +8..+10 days), twice:
 //   FRAMES[0] the Tulameen River (Princeton): rivers coloured now, every one forecast to +9 in the staging feed (so at +7 it
 //             keeps its colour: reported, never judged, since the row stops short of the day the feed runs out)
 //   FRAMES[1] the Okanagan River (Penticton to Oliver): its own gauges (08NM050, 08NM002, 08NM247, 08NM085) report now
@@ -38,10 +38,10 @@ const FRAMES = [
 const RAMP = ['5C3A12', 'B98443', 'E08A2B', '12857C', '1E86B8', '1D4ED8', '122A8F']
   .map((h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)));
 const MISSING = [0xd5, 0xd5, 0xd5];
-// the foot's forecast row (shell/ForecastRow.tsx, testID "forecast-row"): its tiles are `forecast-row-day-<d>` (0 is Now, 1..7 the
-// days ahead) inside the scroller `forecast-row-days`; a tile's screen-reader name is "<day>: <word>[, showing]". Built from that
+// the card's day row (shell/ConditionsFoot.tsx): its buttons are `conditions-day-<d>` (0 is Now, 1..7 the days ahead) inside
+// `conditions-days`; a button's screen-reader name is "<day>: <word>[, showing][, <a big change coming>]". Built from that
 // one prefix, which the static id scan cannot follow
-const ROW = 'forecast-row';
+const ROW = 'conditions';
 const LAST = 7;
 const DAY = (h) => `${ROW}-day-${h}`, DAYS = `${ROW}-days`;
 
@@ -149,7 +149,7 @@ export const nullClearsIos = {
       return { file: f, img: readPng(f), words: w, legend };
     };
     /** The lit tile of the forecast row as the screen reader hears it ("<day>: <word>, showing"); '' when none is lit. */
-    const daySaid = () => d.nodes().find((n) => /^forecast-row-day-\d+$/.test(n.id ?? '') && /, showing$/.test(n.desc ?? ''))?.desc ?? '';
+    const daySaid = () => d.nodes().find((n) => /^conditions-day-\d+$/.test(n.id ?? '') && /, showing\b/.test(n.desc ?? ''))?.desc ?? '';
     /** the map repainted: two equal frames in a row, after a beat for the relabel to be sent */
     const repainted = async () => { await sleep(4000); await ctx.settle({ ms: 20_000, every: 1500, frame: true }); };
     const pick = async (h) => {

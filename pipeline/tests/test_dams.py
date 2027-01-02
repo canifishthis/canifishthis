@@ -263,3 +263,14 @@ def test_the_job_names_the_dams_before_it_keeps_the_forecast_and_clarity_reads_r
     dams = steps[at("pipeline.gauges.dams.run")]
     assert at("pipeline.gauges.riffle.run") < at("pipeline.gauges.dams.run") < at("put out/riffle.json latest.json") and "continue-on-error" not in dams and "if" not in dams
     assert "--riffle out/riffle-all.json" in steps[at("pipeline.gauges.silt.run")]["run"]
+
+
+def test_in_ice_a_gauge_keeps_its_line_and_warns_of_nothing_and_a_neighbour_goes_on_from_its_own_readings(monkeypatch):
+    doc, seen, table = riffle(), [], model.table
+    doc["stations"]["08AA001"]["ice"] = doc["stations"]["08AA009"]["ice"] = True
+    doc["stations"]["08AA009"]["flow"] = [1.0] * 9
+    monkeypatch.setattr(model, "table", lambda *a, **k: seen.append(a) or table(*a, **k))
+    rows = told(doc=doc, sh=shared(lifted=np.full((9, 5), 64.0)))["stations"]
+    assert rows["08AA001"]["dam"] == {"kind": "dam", "warns": "well"} and rows["08AA001"]["flow"][1] == 16 and "warning" in rows["08AA002"]["dam"]
+    flow, near = seen[0][2], seen[0][3]
+    assert flow.shape[1] == 1 and (near[:, 0] == 6).all()  # log2 of 64, where the days past are of the same kind

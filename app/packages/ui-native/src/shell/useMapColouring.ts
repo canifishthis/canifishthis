@@ -293,7 +293,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   // their pictures are drawn on screen with no connection (the ground in use then), and the key's rows
   // (T1501) only the Corridors layer draws them
   const corridors = useCorridors({ layer: layers.effective.corridors, front: frontMap });
-  // (T2195) THE CONDITIONS MAP SHOWS FLOW, whatever quantity the panel's chart is on, and on a day or now: a big change is a sign over it
+  // (T2198) THE CONDITIONS MAP SHOWS FLOW, whatever quantity the panel's chart is on, and on a day or now: a big change is a sign over it
   const dayAhead = typeof hz.horizon === "number" ? hz.horizon : 0;
   const mm = useMapModes({ tab: mapTab, flowParam: "discharge", horizon: dayAhead, zoomedOut, paired, statusOk,
                            waiting: !mixedPair && !unproven && (!paired || statusWaiting),
@@ -315,7 +315,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    * (`standing` — one engine call per feed refresh or horizon change), labelled per tile by both renderers.
    */
   const cond = useConditionsColour({ source, feed, paired, onConditions: mm.onConditions, quantity: mm.standingParam, horizon: mm.standingHorizon, visible, epoch });
-  // (T2195) the arrows, the temperature labels, the drops and what the card says of the changes in view
+  // (T2198) the arrows, the temperature labels, the drops and what the card says of the changes in view
   const over = useConditionsMap({ source, feed, paired, on: mm.onConditions, day: dayAhead, temperature: layers.effective.layers.temperature === true, epoch, initial: startsAt, cover });
   // the dots: while the Gauges switch is on (off, the roster is not even asked), at the day the rivers are coloured for (T126)
   const dots = useGaugeGeoJSON(source, feed, mm.onConditions && layers.effective.layers.gauges === true, mm.quantity, mm.standingHorizon);

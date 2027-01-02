@@ -114,7 +114,7 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
     expect(at({ groups: { depth: false, ownership: true } }).activeGroups).toEqual({ depth: false, ownership: true });
   });
 
-  it("Conditions, flow, zoomed out: standings on every water, no field over them (T2195), the map's horizons offered", () => {
+  it("Conditions, flow, zoomed out: standings on every water, no field over them (T2198), the map's horizons offered", () => {
     expect(at({ tab: "conditions", zoomedOut: true })).toEqual({
       onConditions: true, quantity: "flow", standingParam: "discharge", standingHorizon: 3, fieldOn: false,
       horizonsShown: true, asksVisible: true,

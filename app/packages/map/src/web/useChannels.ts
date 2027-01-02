@@ -103,7 +103,7 @@ export function useChannels(refs: WebMapRefs, { wasLit, wasWater, wasCue, wasNea
             [method?.facts, methodDay, at.atlas]);
   // (T759) the issue stripe: the issue waters' sections labelled once (the style draws them in the Salmon view only)
   useEffect(() => toChannel("issue", issue ? issueInput(issue) : null, "issue"), [issue?.sections, at.atlas]);
-  // (T2195) what is known of a river on the Conditions map: the sum IS the label, another day relabels the loaded tiles
+  // (T2198) what is known of a river on the Conditions map: the sum IS the label, another day relabels the loaded tiles
   useEffect(() => toChannel("known", known ? knownInput(known) : null, "known"), [known?.of, known?.key, at.atlas]);
   // (T199) the run timing: the state for the species and pentad IS the label — a change relabels the loaded tiles
   const runsKey = runsKeyOf(runs);

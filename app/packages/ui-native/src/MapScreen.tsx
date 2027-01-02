@@ -72,7 +72,7 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
   standing?: MapProps["standing"];
   /** (T2151) The rivers' own water temperature, on a proven pair only: see MapProps.temps. */
   temps?: MapProps["temps"];
-  /** (T2195) the Conditions map: its rivers' own gauges and unknown clarity, and what stands over them (MapProps.known, conditions) */
+  /** (T2198) the Conditions map: its rivers' own gauges and unknown clarity, and what stands over them (MapProps.known, conditions) */
   known?: MapProps["known"];
   conditions?: MapProps["conditions"];
   /** The lake modes' values (Stocked, Depth), labelled per tile, on a proven pair only — see MapProps.lakes. */

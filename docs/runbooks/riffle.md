@@ -12,10 +12,10 @@ Files, all in the bucket's `private/feeds/riffle/`, never served:
 
 | file | what |
 |---|---|
-| `bundle.zip` (12 MB) | everything the model learned; made outside this repo, changes about once a year |
+| `bundle.zip` (14 MB) | everything the model learned; made outside this repo, changes about once a year |
 | `dams.zip` (0.8 MB) | what the step for the 53 gauges below dams learned (`pipeline/gauges/dams/`); made outside this repo too |
 | `state.npz` (1.3 MB) | snow, soil and the last 98 days of flow, two days behind; each run starts from it and replaces it last |
-| `latest.json` | the newest forecast (`riffle-run/1`): nine days per gauge, with `from` and `to`, between which 8 of 10 days come out |
+| `latest.json` | the newest forecast (`riffle-run/1`): nine days per gauge, with `from` and `to`, between which 8 of 10 days come out, and `ice` where the gauge likely stands in ice (then the forecast is of the real flow, often far under the reading) |
 | `runs/<day>.json` | the day's first forecast (weather of 06 UTC), held against the river two days on. `<day>` is the last whole day before it |
 | `runs/<day>T<hour>.json` | the later ones, by the hour of their weather: 12, 18 and 00 (the evening after) |
 
@@ -75,6 +75,7 @@ The workflow refuses production until all of this is done, and the production wo
 - **"only N of 439 gauges":** Water Office answers badly. The worker starts the run once more two hours later.
 - **"no U.S. weather run after … is out yet":** the run of 06 UTC is late. The next start finds it.
 - **"level of …: N hours are left out":** the gauge sent a number far outside its record. Nothing to do.
+- **"knows no ice":** the `bundle.zip` is the one from before T2195. Put the newer one up; the state stays.
 - **A gauge is `unsure`:** it has sent nothing for more than 3 days (its flow today is told from like gauges, rain and melt), or the model knows it only roughly. After
   90 days it is left out.
 - **`dam` in `without`, or "no warnings below dams":** the trees for dams could not be used (`dams.zip` is missing or of another list, or `shared.npz` was not made). The forecast
@@ -86,4 +87,5 @@ The workflow refuses production until all of this is done, and the production wo
   The chance behind a warning is only in the private file, never in what an app reads: many releases come on days called quiet, so a low one is not "no rise".
 - **A river's high-water line, the model or the list of gauges changed:** a new bundle, and a state made with it. Never one without the other: the run refuses a state
   made with another bundle. It tells them apart by
-  the version in the bundle's `about.json`, so every new bundle needs a new one.
+  the version in the bundle's `about.json`, so every new bundle needs a new one. The exception is a bundle whose tables of water and gauges are the same and that only learned
+  more beside them, as with ice (T2195, `"ice"` in `about.json`): it keeps its version, and the state goes on with it. Put it up before the code that needs it is merged; the code before it reads it too.

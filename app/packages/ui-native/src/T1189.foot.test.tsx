@@ -1,5 +1,5 @@
 /**
- * (T1189, owner 2026-11-28) THE FLOATING LINE AT THE FOOT OF THE RULES AND FACTS TABS (the Conditions map has its own card, T2195:
+ * (T1189, owner 2026-11-28) THE FLOATING LINE AT THE FOOT OF THE RULES AND FACTS TABS (the Conditions map has its own card, T2198:
  * ConditionsFoot.test.tsx). Facts draws a segment only from its data being present; the line tells its own height; (T1431) the map's © stands in
  * the row over it, not in the line.
  */

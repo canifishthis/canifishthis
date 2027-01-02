@@ -1,6 +1,6 @@
 /**
  * (T1189, owner 2026-11-28: "C: forecast row"; "we want really easy to read ui for knowing what it is saying") THE FORECAST ROW of a
- * spot's page (the Conditions map's days are in its own card since T2195, `ConditionsFoot`), drawn: for the watershed in view ONE plain sentence, ONE tile per day (Now + 7) in its band's colour with
+ * spot's page (the Conditions map's days are in its own card since T2198, `ConditionsFoot`), drawn: for the watershed in view ONE plain sentence, ONE tile per day (Now + 7) in its band's colour with
  * its flow's move from the day before as arrows (T1299), pale tiles for the days few of the water's gauges forecast, and a key in words. It decides nothing:
  * `forecastRowVM` (@app/core) words it, `useForecastRow` (@app/ui) reads it, a tap on a tile is the one day pick (`col.pickDay`).
  *

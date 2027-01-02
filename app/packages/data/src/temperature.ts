@@ -28,7 +28,7 @@ export interface TemperatureClasses {
   readonly classes: readonly (readonly StationId[])[];
   /** A section's class, or null where no gauge stands on its water. */
   classOf(section: number): number | null;
-  /** (T2195) The sections of the river a gauge stands on: those whose class holds it. */
+  /** (T2198) The sections of the river a gauge stands on: those whose class holds it. */
   sectionsOf(station: StationId): readonly number[];
 }
 

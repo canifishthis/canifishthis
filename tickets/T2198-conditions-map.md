@@ -1,10 +1,10 @@
-# T2195 — The Conditions map shows flow and clarity together, with the big changes coming and one card
+# T2198 — The Conditions map shows flow and clarity together, with the big changes coming and one card
 
 Status: IN PROGRESS — the pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2195 | The Conditions map shows flow and clarity together, with the big changes coming and one card | IN PROGRESS | | The merge of its pull request; the clarity file itself, which the feed does not offer yet |
+| T2198 | The Conditions map shows flow and clarity together, with the big changes coming and one card | IN PROGRESS | | The merge of its pull request; the clarity file itself, which the feed does not offer yet |
 
 Release: this release
 Affects: both apps
@@ -37,6 +37,6 @@ map's own `temps` channel, are left for a follow-up.
 ## Test
 `core/src/bigChange.test.ts`, `core/src/conditionsMap.test.ts`, `map/src/conditions-marks.test.ts`, `ui/src/conditionsMap.render.test.tsx`, `ui-native/src/shell/ConditionsFoot.test.tsx`.
 
-Looked at on the iPhone simulator and the Android emulator on 2027-01-02 (no real phone), from two commits before the last: the map, arrows, taps, temperatures, card, key and dark mode were right, and the crash of the first look (Key on
-the iPhone) was gone in about 30 tries. Not seen there: the drops and the forecast choice (staging offers neither file yet), and the last change: with no room for four lines of it, the open key takes the place of the days.
+Looked at on the iPhone simulator and the Android emulator on 2027-01-02 (no real phone), from commit b543b6823: the map, arrows, taps, temperatures, card, key and dark mode were right, and the crash of the first look (Key on
+the iPhone) was gone in about 30 tries. Not seen there: the drops and the forecast choice (staging offers neither file yet), and what came after: with no room for four lines of it, the open key takes the place of the days.
 Sideways in a phone's browser was looked at on the web.

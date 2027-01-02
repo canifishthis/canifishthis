@@ -290,7 +290,7 @@ export function runtimeStyle(at: TileEndpoints, theme: string,
       // (T213) the gear edges: under the line (its colour stays the read), over the selection casing
       ...gear("stream", markWidth("gear", sMode, sw)),
       stream, heavy,
-    // (T2195) a river whose clarity nobody knows, dashed in its own colour (`unclearPaint`): over the faint line, in the Conditions colouring only
+    // (T2198) a river whose clarity nobody knows, dashed in its own colour (`unclearPaint`): over the faint line, in the Conditions colouring only
     {
       id: UNCLEAR_LAYER, type: "line" as const, source: "atlas", "source-layer": "stream",
       layout: shownIn(markShownIn("unclear", sMode), { "line-cap": "butt" as const, "line-join": "round" as const }),

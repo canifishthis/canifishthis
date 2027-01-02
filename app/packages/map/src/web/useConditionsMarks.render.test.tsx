@@ -1,4 +1,4 @@
-/** (T2195) The Conditions map's marks on the web map: the arrows over the temperatures whichever came first, the drops under the names, all gone with the tab. */
+/** (T2198) The Conditions map's marks on the web map: the arrows over the temperatures whichever came first, the drops under the names, all gone with the tab. */
 import { afterEach, expect, it } from "vitest";
 import { cleanup, renderHook } from "@testing-library/react";
 import { DROP, DROP_BEFORE, SIGN_FAR, SIGN_NAME, SIGN_NEAR, WARMTH } from "../conditions-marks";

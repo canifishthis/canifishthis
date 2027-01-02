@@ -1,4 +1,4 @@
-/** (T2195) What stands over the rivers on the Conditions map: far out one arrow a river and no words, close up its day; the drops by how clear the water is. */
+/** (T2198) What stands over the rivers on the Conditions map: far out one arrow a river and no words, close up its day; the drops by how clear the water is. */
 import { describe, expect, it } from "vitest";
 import { dropData, dropImages, SIGN_FAR, SIGN_NAME, SIGN_NEAR, signData, signImages, signLayers, signTap, warmthData, warmthImages, warmthLayers } from "./conditions-marks";
 import { gaugeLayers } from "./gaugeDots";
@@ -14,7 +14,7 @@ const drops = (steps: number[], z: number[] | null = steps.map(() => 7)) =>
   dropData({ lon: steps.map((_, i) => -120 - i), lat: steps.map(() => 50), stretch: steps.map((_, i) => i), z, steps: Uint8Array.from(steps) }, "light").features as F[];
 const made = (theme: string) => new Set([...signImages(theme), ...warmthImages(theme), ...dropImages(theme)].map((i) => i.id));
 
-describe("(T2195) the round arrows", () => {
+describe("(T2198) the round arrows", () => {
   it("close up each gauge says its day and the river's first one its name; far out nothing is said", () => {
     const [one, two] = signs([sign(), sign({ station: "B", first: false, day: "Sat" })]);
     expect([one!.properties.text, one!.properties.farText, one!.properties.name, one!.properties.order]).toEqual(["Fri", "", "Chilliwack", 0]);
@@ -37,7 +37,7 @@ describe("(T2195) the round arrows", () => {
   });
 });
 
-describe("(T2195) the water's temperature", () => {
+describe("(T2198) the water's temperature", () => {
   it("a label is drawn from the zoom its gauge's own dot is drawn from, never alone", () => {
     const got = warmthData([{ lon: 0, lat: 0, c: 2, minz: 9, text: "2°", warm: 0 }], "light").features as F[];
     expect([got[0]!.properties.minz, (warmthLayers("light")[0] as { filter?: unknown }).filter, (gaugeLayers("light", {}, "paper") as { id: string; filter?: unknown }[]).find((l) => l.id === "gauge-dot")!.filter])
@@ -51,7 +51,7 @@ describe("(T2195) the water's temperature", () => {
   });
 });
 
-describe("(T2195) the drops", () => {
+describe("(T2198) the drops", () => {
   it("empty for clear and very clear water, half for stained, full for dirty; none where the clarity is not known", () => {
     expect(drops([0, 1, 2, 3, 255]).map((f) => [f.geometry.coordinates[0], f.properties.icon])).toEqual([
       [-120, "t2195-light-drop-1"], [-121, "t2195-light-drop-1"], [-122, "t2195-light-drop-2"], [-123, "t2195-light-drop-3"]]);
@@ -65,7 +65,7 @@ describe("(T2195) the drops", () => {
   });
 });
 
-describe("(T2195) the images", () => {
+describe("(T2198) the images", () => {
   it("every image a mark can name is made, and no two in a theme look the same", () => {
     for (const theme of THEMES) {
       const have = made(theme);

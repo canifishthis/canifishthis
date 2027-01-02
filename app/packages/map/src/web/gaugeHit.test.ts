@@ -62,7 +62,7 @@ describe("(T1194) what a tap opens: the dot, the pill, or the river (review 2026
   });
 });
 
-describe("(T2195) a tap on a big change's arrow", () => {
+describe("(T2198) a tap on a big change's arrow", () => {
   const arrow = (layer: string) => async (_box: unknown, asked: string) => (asked === layer ? [{ properties: { station: "UP" }, geometry: { type: "Point", coordinates: at(100, 100) } }]
     : asked === GAUGE_DOT_LAYER && layer === SIGN_FAR ? [{ properties: { station: "UP" }, geometry: { type: "Point", coordinates: at(100, 100) } }] : []);
   it("near, it opens its gauge, also where no dot is drawn; far out it is no gauge's, dot or not: it is the way in to its river", async () => {

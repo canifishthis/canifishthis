@@ -328,7 +328,7 @@ export function useNativeColouring(o: {
   const issueIn = useMemo(() => (issue ? issueInput(issue) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [issue?.sections, o.atlasUrl]);
-  // (T2195) what is known of a river on the Conditions map: the sum IS the label, another day relabels
+  // (T2198) what is known of a river on the Conditions map: the sum IS the label, another day relabels
   const knownIn = useMemo(() => (known ? knownInput(known) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [known?.of, known?.key, o.atlasUrl]);
@@ -359,7 +359,7 @@ export function useNativeColouring(o: {
   /** What the engine's `setChannel` would write for each channel (`Colouring.set`: `input.values()`, or null). */
   const values = useMemo<ChannelValues>(() => ({
     issue: null,   // (T759) the stripe is labels (`gi`) and a layer; the style reads no values
-    known: null,   // (T2195) what is known of a river is labels (`kn`); the style reads no values
+    known: null,   // (T2198) what is known of a river is labels (`kn`); the style reads no values
     bank: null,    // (T1029) the one-bank cue is labels (`bk`); its day is the salmon channel's
     temp: null,    // (T2151) the temperatures are labels (`temp`); the style reads no values
     half: null,    // (T1029 Q6) the book's closed halves are labels (`bb`); the style reads no values

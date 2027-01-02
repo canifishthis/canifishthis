@@ -108,7 +108,7 @@ export function openClarityStore(): RiverStore {
   const file = fileStore("river-clarity.json");
   return { read: async () => file.read(), write: async (text) => { file.write(text); } };
 }
-/** (T2195) where its stretches are */
+/** (T2198) where its stretches are */
 export function openClarityPlacesStore(): RiverStore {
   const file = fileStore("clarity-places.json");
   return { read: async () => file.read(), write: async (text) => { file.write(text); } };

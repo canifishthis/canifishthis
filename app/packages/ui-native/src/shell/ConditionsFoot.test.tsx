@@ -1,5 +1,5 @@
 /**
- * (T2195) THE CONDITIONS MAP'S CARD: the days, the colours from low to high and what the drops say, how many rivers change a lot, and whose forecast
+ * (T2198) THE CONDITIONS MAP'S CARD: the days, the colours from low to high and what the drops say, how many rivers change a lot, and whose forecast
  * it is. What is not known is not said: no word of clarity without its file, and no line where no change is known.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -106,6 +106,10 @@ describe("the key", () => {
     fireEvent.click(screen.getByTestId("conditions-key"));
     expect(text("conditions-opened")).not.toContain(LEVEL_RING_KEY);
     expect(text("conditions-opened")).toMatch(/18.*°C/);
+    cleanup();
+    draw(col({ dayAhead: 2, layers: { gauges: false, temperature: true } }));   // none is drawn on a day ahead
+    fireEvent.click(screen.getByTestId("conditions-key"));
+    expect(text("conditions-opened")).not.toContain("°C");
   });
 });
 

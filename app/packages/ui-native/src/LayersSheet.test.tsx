@@ -173,7 +173,7 @@ describe("the Layers sheet, mounted", () => {
       "Satellite needs a connection. Showing the map until you are back online; satellite returns by itself."]);
   });
 
-  it("ON CONDITIONS (T1302): the same rows, then \"This tab\": Gauges, Water temperature (T2195, off) and Flow arrows; no Show choice on the sheet", () => {
+  it("ON CONDITIONS (T1302): the same rows, then \"This tab\": Gauges, Water temperature (T2198, off) and Flow arrows; no Show choice on the sheet", () => {
     render(<Wired facts={NONE} out={{}} view="conditions" />);
     expect([screen.getAllByRole("heading").map((h) => h.textContent), radios(), switches()]).toEqual([
       ["Layers", "Map", "On the map", "This tab"],

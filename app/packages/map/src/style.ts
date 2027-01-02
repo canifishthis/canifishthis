@@ -135,7 +135,7 @@ export interface ChannelValues {
   /** (T199) the run timing's section values are its labels (`rt`: the state for the species and pentad); (T261) what
    *  is here is the zoomed-out field's — each watershed group's state by its `basin_id` — and the key painted. */
   runs: { readonly key: string; readonly basins: Readonly<Record<string, "spawn" | "pass" | "off">> } | null;
-  /** (T2195) what is known of a river on the Conditions map is in the labels (`kn`), nothing for the style: always null. */
+  /** (T2198) what is known of a river on the Conditions map is in the labels (`kn`), nothing for the style: always null. */
   known: null;
   /** (T759) the issue stripe is in the labels (`gi`), nothing for the style: always null. */
   issue: null;
@@ -181,7 +181,7 @@ export const STYLE_META = meta as unknown as {
     ramp: [number, number, number, number?][];
     /** (T470) "linear": a closed section's width times this [[zoom, factor]] curve (1 at its last stop). */
     closed?: [number, number][];
-    /** (T2195) "linear": a colour mode's own curve, and the [[zoom, factor]] of its heavier sections (`OWN_GAUGE`). */
+    /** (T2198) "linear": a colour mode's own curve, and the [[zoom, factor]] of its heavier sections (`OWN_GAUGE`). */
     modes?: Record<string, { ramp: [number, number, number][]; heavier: [number, number][] }>;
     /** (T470) "sqrt": the outline times this [[zoom, factor]] curve, a closed water's excepted (1 at its last stop). */
     recede?: [number, number][];

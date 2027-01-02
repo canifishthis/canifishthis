@@ -1,11 +1,11 @@
 /**
- * (T2195, jasij 2027-01-02 "1. Arrow at the gauge", "A. Labels at the gauges") THE CONDITIONS MAP AND ITS CARD: which gauges wear a round arrow for a
+ * (T2198, jasij 2027-01-02 "1. Arrow at the gauge", "A. Labels at the gauges") THE CONDITIONS MAP AND ITS CARD: which gauges wear a round arrow for a
  * big change coming, which of them are one river, what the card says of those in view, and how a water temperature is written at its gauge. Pure:
  * the map draws it (`@app/map` conditions-marks.ts) and the card words it (ui-native ConditionsCard).
  *
  * NO CHANGE KNOWN IS NEVER SAID. A dam can let water go without a warning, so a card with no line says less than "nothing changes", and is right.
  */
-import { bigChange, type BigChange } from "./bigChange";
+import { bigChange, stepsOver, type BigChange } from "./bigChange";
 import { CHANGE_POLICY, TEMP_BANDS } from "./gauge-policy.generated";
 import { distanceKm } from "./searchGeometry";
 import type { Units } from "./units";
@@ -35,29 +35,34 @@ export interface GaugeAhead {
 
 /**
  * The big change a gauge's arrow tells, or null. Ranked days go by `bigChange`. A GAUGE WITH NO READING TO TRUST (ice, or none since yesterday) keeps
- * its arrow: its forecast's ratio is of the forecast to itself, so it stands, and only how high the water will be may be unknown. A warning below a dam
- * is a rise. Where the forecast's largest move comes after the last day shown, a day shown is told by what the water does up to it.
+ * its arrow: its forecast's ratio is of the forecast to itself, so it stands, and only how high the water will be may be unknown. Where the forecast's
+ * largest move comes after the last day shown, a day shown is told by what the water does up to it; where it has come already, nothing is coming.
+ * A warning below a dam is a rise, and it says no height: one is told only where the forecast itself rises to it.
  */
 export function changeAhead(g: GaugeAhead): MapChange | null {
-  const { now, ahead, change, warnedBy } = g, shown = (d: number | null | undefined): d is number => typeof d === "number" && d >= 1 && d <= ahead.length;
+  const { now, ahead, warnedBy } = g, shown = (d: number | null | undefined): d is number => typeof d === "number" && d >= 1 && d <= ahead.length;
   const most = (to: number) => ahead.slice(0, to).reduce<number | null>((m, p) => (p !== null && (m === null || p > m) ? p : m), null);
+  const far = g.change && g.change.day > ahead.length ? reached(g.moves, g.change.ratio) : null;
+  const change = g.change && g.change.day >= 1 ? { ...g.change, ...far } : null;
   let found: MapChange | null = null;
   if (change && now !== null) {
-    found = bigChange(now, ahead, change.day > ahead.length ? reached(g.moves, change.ratio) : change.ratio);
+    found = bigChange(now, ahead, change.ratio);
   } else if (change && shown(change.day) && (change.ratio >= CHANGE_POLICY.riseRatio || change.ratio <= CHANGE_POLICY.fallRatio)) {
-    found = { dir: change.ratio > 1 ? "up" : "down", day: change.day, percentile: ahead[change.day - 1] ?? change.percentile };
+    found = { dir: change.ratio > 1 ? "up" : "down", day: change.day, percentile: ahead[change.day - 1] ?? (far ? null : change.percentile) };
   }
-  return found?.dir !== "up" && shown(warnedBy) ? { dir: "up", day: warnedBy, percentile: most(warnedBy) } : found;
+  if (found?.dir === "up" || !shown(warnedBy)) return found;
+  const high = most(warnedBy);
+  return { dir: "up", day: warnedBy, percentile: now !== null && high !== null && stepsOver(high, now) > 0 ? high : null };
 }
-/** the furthest the flow goes the same way as `ratio` within the days whose moves are known; `ratio` itself where the first is not */
-function reached(moves: readonly (number | null)[], ratio: number): number {
-  let at = 1, far = 1;
+/** the furthest the flow goes the same way as `ratio` within the days whose moves are known, and its day; null where the first day's is not known */
+function reached(moves: readonly (number | null)[], ratio: number): { ratio: number; day: number } | null {
+  let at = 1, far = { ratio: 1, day: 1 };
   for (const [i, m] of moves.entries()) {
-    if (m === null) return i ? far : ratio;
+    if (m === null) return i ? far : null;
     at *= m;
-    far = ratio > 1 ? Math.max(far, at) : Math.min(far, at);
+    if (ratio > 1 ? at > far.ratio : at < far.ratio) far = { ratio: at, day: i + 1 };
   }
-  return moves.length ? far : ratio;
+  return moves.length ? far : null;
 }
 
 const many = (n: number, verb: string): string => (n === 1 ? `1 river ${verb}s a lot` : `${n} rivers ${verb} a lot`);

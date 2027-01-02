@@ -106,7 +106,7 @@ export function usePhoneStyle(p: StyleProps & {
   const hasAccess = !!info?.access?.length;
   // (T200) and the stocked lakes' badges, on a map that has them
   const hasStocked = !!stocked?.length, hasCharts = !!charts?.length;
-  // (T2195) and the Conditions map's arrows, temperature labels and drops
+  // (T2198) and the Conditions map's arrows, temperature labels and drops
   const hasSigns = !!conditions?.signs?.at.length, hasTemps = !!conditions?.temps?.length, hasDrops = !!conditions?.drops;
   const images = useMemo(() => {
     const g = markBoxImage(furniture.card, furniture.ink);

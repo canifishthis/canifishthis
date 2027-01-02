@@ -422,7 +422,7 @@ export interface GaugeFeed {
   choices?(): Promise<ForecastChoices | null>;
   /** (T2181) How clear the rivers are, for the sections in use (`httpClarity.latest`): null while the feed offers none. Absent: a feed that knows nothing of it. */
   clarity?(handles: string): Promise<RiverClarity | null>;
-  /** (T2195) Where the stretches of that answer are (`httpClarity.places`): null, there are none to be had. */
+  /** (T2198) Where the stretches of that answer are (`httpClarity.places`): null, there are none to be had. */
   clarityPlaces?(c: RiverClarity): Promise<ClarityPlaces | null>;
   /** Whether the feed actually carries this station — see the note on the implementation. */
   published(station: string): Promise<boolean>;

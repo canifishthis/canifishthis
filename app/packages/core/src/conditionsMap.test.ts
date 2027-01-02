@@ -1,4 +1,4 @@
-/** (T2195) The signs of a big change as rivers, the card's line in whole sentences, and a temperature's label. */
+/** (T2198) The signs of a big change as rivers, the card's line in whole sentences, and a temperature's label. */
 import { describe, expect, it } from "vitest";
 import { bigChangeLine, changeAhead, changesAfter, CONDITIONS_MAP_WORDS, onePerRiver, riverOfGauge, signOrder, temperatureLabel, type GaugeAhead, type RiverChange } from "./conditionsMap";
 
@@ -24,6 +24,7 @@ describe("what a gauge's arrow tells", () => {
     expect(changeAhead(gauge({ now: null, ahead: rise, change: { ratio: 0.4, day: 3, percentile: null } }))).toEqual({ dir: "down", day: 3, percentile: 0.97 });
     expect(changeAhead(gauge({ now: null, change: { ratio: 1.4, day: 2, percentile: null } }))).toBeNull();
     expect(changeAhead(gauge({ now: null, change: { ratio: 4, day: 8, percentile: 0.97 } }))).toBeNull();
+    expect(changeAhead(gauge({ now: null, ahead: FLAT.map(() => null), moves: [1, 1.5, 2, 1, 1, 1, 1], change: { ratio: 4, day: 8, percentile: 0.97 } }))).toEqual({ dir: "up", day: 3, percentile: null });
   });
   it("the largest move after the last day shown: only what the water does by then counts", () => {
     const late = { ratio: 3, day: 8, percentile: 0.97 }, ahead = [0.5, 0.5, 0.5, 0.5, 0.6, 0.7, 0.8];
@@ -31,7 +32,11 @@ describe("what a gauge's arrow tells", () => {
     expect(changeAhead(gauge({ ahead, moves: [1, 1, 1, 1, 1.3, 1.3, 1.3], change: late }))).toMatchObject({ dir: "up", day: 7 });
     expect(changeAhead(gauge({ ahead, moves: ahead.map(() => null), change: late }))).toMatchObject({ dir: "up", day: 7 });
   });
-  it("a warning below a dam is a rise, by its day, over a fall too", () => {
+  it("a change whose day has come is none ahead", () => {
+    expect(changeAhead(gauge({ now: 0.6, ahead: [0.85, 0.7, 0.6, 0.6, 0.6, 0.6, 0.6], change: { ratio: 3, day: 0, percentile: 0.9 } }))).toBeNull();
+  });
+  it("a warning below a dam is a rise, by its day, over a fall too, with no height the forecast does not rise to", () => {
+    expect([changeAhead(gauge({ warnedBy: 4 })), changeAhead(gauge({ warnedBy: 4, ahead: FLAT.map(() => 0.08) }))]).toEqual([{ dir: "up", day: 4, percentile: null }, { dir: "up", day: 4, percentile: null }]);
     expect(changeAhead(gauge({ warnedBy: 4, ahead: rise }))).toEqual({ dir: "up", day: 4, percentile: 0.97 });
     expect(changeAhead(gauge({ now: null, ahead: FLAT.map(() => null), change: { ratio: 0.3, day: 2, percentile: 0.1 }, warnedBy: 3 }))).toEqual({ dir: "up", day: 3, percentile: null });
   });
