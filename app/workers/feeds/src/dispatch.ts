@@ -51,6 +51,7 @@ type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
  * Start `workflow` once for `version` (a repeat call for a started version returns the recorded start).
  * `opts.redoAfterMs` (T554 item 5): the caller calls only WHILE THE WORK IS STILL DUE, so a start older than this did not
  * do it: one more start (MAX_STARTS in all), then `overdue` and no further start.
+ * `opts.retryMs` (T2174): how long a start GitHub refused rests before the next try (RETRY_MS unless said).
  */
 export async function dispatchOnce(
   env: DispatchEnv,
@@ -60,7 +61,7 @@ export async function dispatchOnce(
   version: string,
   inputs: Record<string, string>,
   now: Date,
-  opts: { redoAfterMs?: number } = {},
+  opts: { redoAfterMs?: number; retryMs?: number } = {},
 ): Promise<Dispatch> {
   if (!env.GITHUB_DISPATCH_TOKEN) return { state: "no-token" };
   const ref = env.GITHUB_DISPATCH_REF || DEFAULT_REF;
@@ -76,7 +77,7 @@ export async function dispatchOnce(
     if (!late) return prior;
     if (starts >= MAX_STARTS) return { ...prior, overdue: true };
   }
-  if (prior && prior.state === "failed" && now.getTime() - Date.parse(prior.at) < RETRY_MS) return prior;
+  if (prior && prior.state === "failed" && now.getTime() - Date.parse(prior.at) < (opts.retryMs ?? RETRY_MS)) return prior;
 
   const at = now.toISOString();
   let out: Dispatch;
@@ -104,8 +105,8 @@ export async function dispatchOnce(
 }
 
 /** The "what to do" words for an email, from a dispatch result (the button steps when nothing was started). `again`: how often
- *  the caller's own check runs, which is when a refused start is really tried again (T1699). */
-export function dispatchSteps(d: Dispatch | undefined, button: string, again = `every ${RETRY_MS / 3600_000} h`): { text: string; code?: string }[] {
+ *  the caller's own check runs, which is when a refused start is really tried again (T1699). `lateH` (T2174): the hours the caller gives a run to do its work. */
+export function dispatchSteps(d: Dispatch | undefined, button: string, again = `every ${RETRY_MS / 3600_000} h`, lateH = OVERDUE_MS / 3600_000): { text: string; code?: string }[] {
   if (!d || d.state === "no-token") return [{ text: button }];
   if (d.state === "started" && d.overdue)
     return [
@@ -113,11 +114,11 @@ export function dispatchSteps(d: Dispatch | undefined, button: string, again = `
       { text: button },
     ];
   if (d.state === "started" && (d.starts ?? 1) > 1)
-    return [{ text: `The run the worker started at ${d.first} did not finish its work within ${OVERDUE_MS / 3600_000} h, so it started "${d.workflow}" on ${d.ref} again at ${d.at} (the last time it will). Check both runs in GitHub → Actions.` }];
+    return [{ text: `The run the worker started at ${d.first} did not finish its work within ${lateH} h, so it started "${d.workflow}" on ${d.ref} again at ${d.at} (the last time it will). Check both runs in GitHub → Actions.` }];
   if (d.state === "started")
     return [{ text: `Nothing to press: the worker started "${d.workflow}" on ${d.ref} at ${d.at}. Check the run in GitHub → Actions.` }];
   return [
-    { text: (d.starts ? `The run the worker started at ${d.first} did not finish its work within ${OVERDUE_MS / 3600_000} h, and ` : "") +
+    { text: (d.starts ? `The run the worker started at ${d.first} did not finish its work within ${lateH} h, and ` : "") +
         `${d.starts ? "the" : "The"} worker could not start "${d.workflow}"${d.starts ? " again" : ""} (${d.error}). It tries again ${again}; or start it by hand:` },
     { text: button },
   ];

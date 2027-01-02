@@ -59,6 +59,13 @@ BACKUP_BUCKET_NAME = "bc-fishing-regulations-backup"
 SITE_ORIGIN = "https://canifishthis.ca"
 # (T200) "on": the daily read of GoFishBC's stocking list (src/stocking.ts). THE OWNER turns it on; no agent does.
 STOCKING_LIVE = "off"
+# (T2174) "on": the worker starts our own river forecast after each new U.S. weather run (src/riffle.ts, feeds-riffle.yml). THE OWNER turns it on; no agent does.
+RIFFLE_RUN = "off"
+# (T2175) "on": the app may pick RIFFLE, or one of the River Forecast Centre's forecasts, in place of the blend (src/gauges/models.ts). THE OWNER turns it on; no agent does.
+RIFFLE_SHOW = "off"
+# (T2179) SILT, how clear the rivers are. "on": RIFFLE's first run of each day makes it too (src/riffle.ts); and the app is given it (src/gauges/clarity.ts). THE OWNER turns them on; no agent does.
+SILT_RUN = "off"
+SILT_SHOW = "off"
 
 # The same schedule as staging (wrangler.toml explains each minute).
 [triggers]
@@ -75,6 +82,7 @@ crons = [
   "40 10 * * 1",
   "10 11 * * *",
   "30 15 * * *",                 # T200: daily, GoFishBC's stocking list, only when STOCKING_LIVE is "on", src/stocking.ts
+  "12 * * * *",                  # T2174, T2181: hourly, our own river forecast after each new U.S. weather run, only when RIFFLE_RUN is "on", src/riffle.ts
   "20 * * * *",
   "50 * * * *",
 ]

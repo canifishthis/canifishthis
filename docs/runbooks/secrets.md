@@ -18,7 +18,7 @@ Staging = `bc-fishing-feeds-staging` (`app/workers/feeds/wrangler.toml`). Produc
 | `RUN_TOKEN` | staging, prod | Lets our scripts start the worker's jobs (`/run/…`) | A random string. Staging: `deploy/staging/rotate-run-token.sh` (new value, sets it, writes the local copy `app/workers/feeds/.run-token`). Prod: `openssl rand -hex 32`, `secret put`, and save it as `app/workers/feeds/.run-token.prod` (a fresh clone has none: it is not in git) |
 | `REPORT_SALT` | staging, prod | Hashes the ids of problem and crash reports. Without it `/report` and `/crash` answer 503 and `feeds.sh` won't deploy | A random string. **Never rotate**: report ids would stop matching their history. Only if lost: `openssl rand -hex 32` + `secret put` |
 | `NOTIFY_EMAIL_TO` | staging, prod | Where the worker emails you (digests, DFO, crashes) | Your address. It must be verified in Cloudflare → Email Routing → Destination addresses first, then `secret put` |
-| `GITHUB_DISPATCH_TOKEN` | staging, prod | Lets the worker start GitHub workflows (HYDAT, run timing) | GitHub → Settings → Developer settings → Fine-grained tokens: this repo only, Actions read and write. **It expires**: regenerate it there, then `secret put` on both workers |
+| `GITHUB_DISPATCH_TOKEN` | staging, prod | Lets the worker start GitHub workflows (HYDAT, run timing, synopsis, RIFFLE) | GitHub → Settings → Developer settings → Fine-grained tokens: this repo only, Actions read and write. **It expires**: regenerate it there, then `secret put` on both workers |
 | `APNS_KEY`, `APNS_KEY_ID`, `APNS_TEAM_ID` | staging only | iPhone push | `APNS_KEY` = the text of an APNs `.p8` key (developer.apple.com → Keys → + → Apple Push Notifications service); `APNS_KEY_ID` = its 10-character id; `APNS_TEAM_ID` = the team id. Set on prod when push ships |
 
 Plain settings (not secret, in `wrangler.toml`): `NOTIFY_EMAIL_FROM`, `NOTIFY_DIGEST`, `FEEDS_ENV`, `STATUS_URL`,
@@ -39,8 +39,8 @@ Actions.
 
 | Name | Used by | How to replace |
 | --- | --- | --- |
-| `CLOUDFLARE_ACCOUNT_ID` | feeds-hydat, feeds-runtiming | Not a credential. Cloudflare dashboard → the account's id |
-| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | the staging R2 writes of feeds-hydat, feeds-runtiming | Cloudflare → R2 → Manage API tokens → Create: Object Read and Write, the staging bucket only. Set both, then delete the old token |
+| `CLOUDFLARE_ACCOUNT_ID` | feeds-hydat, feeds-runtiming, feeds-synopsis, feeds-riffle | Not a credential. Cloudflare dashboard → the account's id |
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | the staging R2 writes of feeds-hydat, feeds-runtiming, feeds-synopsis, feeds-riffle (which also reads) | Cloudflare → R2 → Manage API tokens → Create: Object Read and Write, the staging bucket only. Set both, then delete the old token |
 | `PROD_R2_ACCESS_KEY_ID`, `PROD_R2_SECRET_ACCESS_KEY` | the production option of feeds-hydat (commented out) | **Not set yet.** Made at the first production launch (`docs/runbooks/release-by-hand.md`), the same way, prod bucket only |
 | `MAPBOX_PUBLIC_TOKEN` | Every phone build (Mapbox is the phone map since T1433; the build reads the environment variable of the same name; token `canifishthis`). No CI job reads it today: tests that run the app config pass a fake | A copy of `~/.canifishthis/mapbox-token`: `gh secret set MAPBOX_PUBLIC_TOKEN < ~/.canifishthis/mapbox-token` |
 | `CLOUDFLARE_API_TOKEN` | nothing at repo level | It must not exist here (deleted 2026-12-10): any workflow run could read it, and a staging deploy would use it silently when the Environment below has none. `gh secret list` shows it → `gh secret delete CLOUDFLARE_API_TOKEN` |

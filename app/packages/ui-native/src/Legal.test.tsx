@@ -89,6 +89,8 @@ describe("Sources and licences (T235)", () => {
       + "Contains information licensed under the Open Government Licence – Canada.");
     // (T2172) the insect hatches stand on three licences: the sightings' own, and these two
     expect(screen.getAllByTestId("licence-also-hatches").map((e) => e.textContent)).toEqual(["Licence: Open Government Licence – Canada ↗", "Licence: Public domain (a work of the United States federal government) ↗"]);
-    expect(screen.getAllByTestId(/^licence-also-/)).toHaveLength(5);
+    // (T2190) our own forecast and clarity: one row, its first licence and six more, each with its words
+    expect(screen.getAllByTestId("licence-also-own_models")).toHaveLength(6);
+    expect(screen.getAllByTestId(/^licence-also-/)).toHaveLength(12);   // (T2192) and one under the gauges' row
   });
 });

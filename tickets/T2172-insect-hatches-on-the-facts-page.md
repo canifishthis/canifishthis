@@ -4,9 +4,9 @@ Status: IN PROGRESS — built, in its pull request.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2172 | Insect hatches on the Facts page | IN PROGRESS — built, in its pull request | — | the merge after 1.1.0, then a look on a phone |
+| T2172 | Insect hatches on the Facts page | IN PROGRESS — built, in its pull request | — | the merge, then a look on a phone |
 
-Release: next release
+Release: this release
 Affects: both apps
 
 Source: owner 2027-01-01: "Also in the facts page could we add a schedule with which insect hatchs are happening? Must be able to find data on that".
@@ -21,6 +21,7 @@ Source: owner 2027-01-01: "Also in the facts page could we add a schedule with w
 - [ ] 2027-01-01 — words that were not in that picture, told in the thread: "Usual dates for B.C. rivers, not checked on this river.", "No young found in
   22 stream surveys", "Grannoms found in 12 of 60 stream surveys", a month's heading ("August: 3", "December: none of these"), where October caddis
   dates come from, the Sources page's row. Default: as built.
+- [x] 2027-01-02 — the release: "We want insect hatches in 1.1.0".
 
 ## What it does
 - Facts, under the answer tiles: a card with how many insects are likely now, the one at its best, and the year as small bars by insect group. The

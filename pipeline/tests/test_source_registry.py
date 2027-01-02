@@ -147,7 +147,7 @@ def test_every_notice_section_names_and_prints_its_licences():
 ROW_ORDER = ("synopsis", "bclaw", "inseason", "dfo", "fwa", "gnis", "osm", "osmland", "protomaps", "abbotsford", "burnaby",
              "portmoody", "squamish", "chilliwack", "terrain", "access", "wildlife_areas", "obstacles", "fishobs", "lakesurveys", "recsites", "bcparks",
              "fwaobstructions", "habitataccess", "thermalscapes", "cabd", "stocking", "depth", "river_places", "hatches", "hydat", "forecast",
-             "runs", "weather", "imagery", "imagery_mapbox", "icons", "access_icons", "switch_fish")
+             "own_models", "runs", "weather", "imagery", "imagery_mapbox", "icons", "access_icons", "switch_fish")
 
 
 def test_the_credit_rows_keep_the_pages_order():
@@ -273,6 +273,9 @@ LIVE_READS = {
     "rfc_forecasts": "app/workers/feeds/src/gauges/forecast.ts",
     "rfc_forecast_layers": "app/workers/feeds/src/gauges/forecast.ts",
     "stocking": "app/workers/feeds/src/stocking.ts",
+    "eccc_weather": "pipeline/gauges/riffle/sources.py",
+    "eccc_rain": "pipeline/gauges/riffle/sources.py",
+    "noaa_gfs": "pipeline/gauges/riffle/sources.py",
     "nuseds": "app/workers/feeds/src/runtiming.ts",
     "open_meteo": "app/packages/data/src/spots/weather.ts",
     "open_meteo_archive": "app/packages/data/src/spots/weather.ts",
@@ -283,7 +286,8 @@ LIVE_READS = {
 #: Province's copyright page, which the forecast credit links)
 NOT_DATA = {"canifishthis.ca", "api.github.com", "api.push.apple.com", "api.sandbox.push.apple.com",
             "errors.pydantic.dev",
-            "notices.dfo-mpo.gc.ca"}     # (T1645) a link in the owner's reminder; the worker reads no notice yet
+            "notices.dfo-mpo.gc.ca",     # (T1645) a link in the owner's reminder; the worker reads no notice yet
+            "noaa-gfs-bdp-pds.s3.amazonaws.com"}   # (T2181) a HEAD only: is the newest U.S. weather run out? RIFFLE's job on GitHub reads the run itself
 
 
 def _host(url: str) -> str:
@@ -309,6 +313,19 @@ def test_every_host_the_feeds_worker_calls_is_a_dataset():
             continue
         found |= set(re.findall(r"https://([a-zA-Z0-9.-]+)", f.read_text(encoding="utf-8")))
     assert found - live - NOT_DATA == set()
+
+
+def test_every_host_our_own_models_read_is_a_dataset():
+    """(T2190) The forecast and clarity jobs fetch for the app too, outside the worker."""
+    live = {_host(d.where) for d in R.DATASETS.values() if d.kind == R.LIVE}
+    files = [f for d in ("riffle", "silt", "dams") for f in (REPO_ROOT / "pipeline/gauges" / d).rglob("*.py")]
+    found = {h for f in files for h in re.findall(r"https://([a-zA-Z0-9.-]+)", f.read_text(encoding="utf-8"))}
+    assert "dd.weather.gc.ca" in found
+    # what they learned from is in no code of this repo, so the list itself is pinned (RIFFLE's and SILT's bundles)
+    assert {k for k, d in R.DATASETS.items() if d.credits == ("own_models",) and d.kind == R.BUILD} == {
+        "ecmwf_hres", "noaa_gefs", "enmods", "bioterrain", "soil_survey", "bedrock", "fire_perimeters", "surficial_geology", "soilgrids",
+        "caravan_qual", "sentinel2", "copernicus_dem", "daymet", "nasa_power", "usgs_water"}
+    assert found - live - {"data-staging.canifishthis.ca"} == set()          # the app's own data
 
 
 # ---- the guards catch what they guard (mutations) --------------------------------------------------------------------

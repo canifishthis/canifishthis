@@ -58,6 +58,20 @@ export const LICENCES = {
     "short": null,
     "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
   },
+  "copernicusDem": {
+    "attribution": "produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
+    "label": "Copernicus DEM licence",
+    "link": null,
+    "short": null,
+    "url": "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM"
+  },
+  "ecccData": {
+    "attribution": "Contains information licenced under the Data Server End-use Licence of Environment and Climate Change Canada.",
+    "label": "Environment and Climate Change Canada Data Services End-use Licence",
+    "link": null,
+    "short": null,
+    "url": "https://github.com/ECCC-MSC/open-data/blob/master/docs/licence/readme_en.md"
+  },
   "esri": {
     "attribution": null,
     "label": "Esri Master Agreement / World Imagery terms of use",
@@ -163,12 +177,26 @@ export const LICENCES = {
     "short": null,
     "url": null
   },
+  "sentinel": {
+    "attribution": "Contains modified Copernicus Sentinel data 2017-2026",
+    "label": "Copernicus Sentinel data legal notice",
+    "link": null,
+    "short": null,
+    "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice"
+  },
   "terrainTiles": {
     "attribution": "Canada terrain data contains information licensed under the Open Government Licence – Canada; United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey; Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration.",
     "label": "Terrain Tiles attribution terms (Mapzen, AWS Open Data)",
     "link": null,
     "short": null,
     "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md"
+  },
+  "usOpenData": {
+    "attribution": "NOAA GFS and GEFS. Daymet V4 R1, ORNL DAAC, doi 10.3334/ORNLDAAC/2129. NASA POWER Project, Langley Research Center. U.S. Geological Survey.",
+    "label": "Public domain (a work of the United States federal government)",
+    "link": null,
+    "short": null,
+    "url": "https://www.usa.gov/government-copyright"
   }
 } as const;
 
@@ -177,18 +205,23 @@ export const PUBLISHERS = {
   "abbotsford": "City of Abbotsford",
   "bcfj": "BC Fishing Journal",
   "burnaby": "City of Burnaby",
+  "caravan_qual": "Jones, Kratzert and van Vliet (Caravan-Qual)",
   "chilliwack": "City of Chilliwack",
+  "copernicus": "Copernicus (European Union and ESA)",
   "cwf": "Canadian Wildlife Federation",
   "dfo": "Fisheries and Oceans Canada",
   "eccc": "Environment and Climate Change Canada",
+  "ecmwf": "European Centre for Medium-Range Weather Forecasts (ECMWF)",
   "esri": "Esri",
   "ffsbc": "Freshwater Fisheries Society of BC",
   "fontawesome": "Fonticons, Inc. (Font Awesome)",
   "gbif": "GBIF.org",
+  "isric": "ISRIC World Soil Information",
   "lucide": "Lucide Contributors",
   "mapbox": "Mapbox",
   "mapzen": "Mapzen (Terrain Tiles, AWS Open Data)",
-  "noaa": "National Oceanic and Atmospheric Administration (NOAA)",
+  "nasa": "NASA (ORNL DAAC; Langley Research Center)",
+  "noaa": "U.S. National Oceanic and Atmospheric Administration (NOAA)",
   "nrcan": "Natural Resources Canada",
   "open_meteo": "Open-Meteo.com",
   "osm": "© OpenStreetMap contributors",
@@ -199,6 +232,7 @@ export const PUBLISHERS = {
   "rfc": "BC River Forecast Centre",
   "squamish": "District of Squamish",
   "usfws": "U.S. Fish and Wildlife Service (Duane Raver; Timothy Knepp)",
+  "usgs": "U.S. Geological Survey",
   "weller": "Weller, J.D. et al. (2023)"
 } as const;
 
@@ -405,8 +439,8 @@ export const CREDITS = {
       }
     ],
     "files": [],
-    "from": "GBIF.org (sightings, with iNaturalist's); Environment and Climate Change Canada (CABIN stream surveys); National Oceanic and Atmospheric Administration (NOAA) (air temperatures)",
-    "heading": "GBIF.org and Environment and Climate Change Canada and National Oceanic and Atmospheric Administration (NOAA)",
+    "from": "GBIF.org (sightings, with iNaturalist's); Environment and Climate Change Canada (CABIN stream surveys); U.S. National Oceanic and Atmospheric Administration (NOAA) (air temperatures)",
+    "heading": "GBIF.org and Environment and Climate Change Canada and NOAA",
     "licence": "ccByNc",
     "name": "Insect hatches",
     "shows": "When river and lake insects hatch. Which of them stream surveys found in a river. How warm a river's spring is.",
@@ -414,7 +448,12 @@ export const CREDITS = {
     "wording": "Insect sightings: GBIF.org and iNaturalist (CC BY-NC 4.0 and freer). CABIN: Contains information licensed under the Open Government Licence – Canada."
   },
   "hydat": {
-    "also": [],
+    "also": [
+      {
+        "licence": "ecccData",
+        "wording": "Contains information licenced under the Data Server End-use Licence of Environment and Climate Change Canada."
+      }
+    ],
     "files": [],
     "from": "Environment and Climate Change Canada",
     "heading": "Environment and Climate Change Canada",
@@ -565,6 +604,42 @@ export const CREDITS = {
     "shows": "Land you may not enter, or may enter only with a permit (such as city watersheds and military land). Treaty land and other Indigenous land.",
     "url": "https://www.openstreetmap.org/copyright",
     "wording": "© OpenStreetMap contributors"
+  },
+  "own_models": {
+    "also": [
+      {
+        "licence": "ecccData",
+        "wording": "Contains information licenced under the Data Server End-use Licence of Environment and Climate Change Canada."
+      },
+      {
+        "licence": "oglBc",
+        "wording": "Contains information licensed under the Open Government Licence – British Columbia."
+      },
+      {
+        "licence": "oglCanada",
+        "wording": "Contains information licensed under the Open Government Licence – Canada."
+      },
+      {
+        "licence": "usOpenData",
+        "wording": "NOAA GFS and GEFS. Daymet V4 R1, ORNL DAAC, doi 10.3334/ORNLDAAC/2129. NASA POWER Project, Langley Research Center. U.S. Geological Survey."
+      },
+      {
+        "licence": "sentinel",
+        "wording": "Contains modified Copernicus Sentinel data 2017-2026"
+      },
+      {
+        "licence": "copernicusDem",
+        "wording": "produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved"
+      }
+    ],
+    "files": [],
+    "from": "European Centre for Medium-Range Weather Forecasts (ECMWF); ISRIC World Soil Information; Jones, Kratzert and van Vliet (Caravan-Qual); Environment and Climate Change Canada; Province of British Columbia; Natural Resources Canada; U.S. National Oceanic and Atmospheric Administration (NOAA); NASA (ORNL DAAC; Langley Research Center); U.S. Geological Survey; Copernicus (European Union and ESA)",
+    "heading": "Our river forecast and clarity",
+    "licence": "ccBy",
+    "name": "Weather, water samples, satellite pictures and ground maps",
+    "shows": "What our river forecast and river clarity learned from.",
+    "url": null,
+    "wording": "This service is based on data and products of the European Centre for Medium-Range Weather Forecasts (ECMWF). Source www.ecmwf.int. ECMWF does not accept any liability whatsoever for any error or omission in the data, their availability, or for any loss or damage arising from their use. SoilGrids 2.0, ISRIC. Caravan-Qual, doi 10.5281/zenodo.21337532."
   },
   "portmoody": {
     "also": [],
@@ -750,6 +825,7 @@ export const CREDIT_ORDER = [
   "hatches",
   "hydat",
   "forecast",
+  "own_models",
   "runs",
   "weather",
   "imagery",

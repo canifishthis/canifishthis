@@ -39,6 +39,15 @@ FEEDS = {
                                      "model points that answer their flow; the app reads (core riverLists.ts). Nothing writes it yet"),
     "river_points": ("river-points/1", "feeds/live/, the second file index.json names under `rivers` (T2165): what the model points of "
                                        "river-lists say today and ahead; the app reads (data feed/rivers.ts). Nothing writes it yet"),
+    "riffle_run": ("riffle-run/1", "R2 private/feeds/riffle/latest.json (T2174): gauges/riffle/run.py writes our own river forecast, "
+                                   "the feeds worker reads it (riffle.ts); never served"),
+    "river_clarity": ("river-clarity/1", "feeds/live/, the file index.json names under `clarity` (T2178): how clear each stretch of river is, today and "
+                                         "the days after; the app reads (core riverClarity.ts). The feeds worker writes it (T2179), off by default"),
+    "clarity_places": ("clarity-places/1", "feeds/live/, the file index.json names under `clarity_places` (T2180): points along the stretches of "
+                                           "river that river-clarity tells of; gauges/silt/run.py writes it to R2 private/feeds/clarity/, the app reads "
+                                           "(core clarityPlaces.ts). The feeds worker does not publish it yet"),
+    "clarity_run": ("clarity-run/1", "R2 private/feeds/clarity/latest.json (T2177): gauges/silt/run.py writes which river-clarity files it "
+                                     "left beside it, last; the feeds worker reads it; never served"),
     "stocking_lakes": ("stocking-lakes/1", "R2 private/feeds/stocking/lakes.json (T200): stocking/matches.py writes "
                                            "it from the reviewed match file, the feeds worker reads it; never served"),
     "stocking_state": ("stocking-state/1", "R2 private/feeds/stocking/state.json (T200): the feeds worker (stocking.ts) "

@@ -23,7 +23,7 @@ import path from 'node:path';
 import { CHROME, open } from './regs-web/cdp.mjs';
 import { project, TARGETS, HOME } from './map-tap.mjs';
 import { waitForRuleBook } from './smoke-rulebook.mjs';
-import { failedOf, notThereYet } from './smoke-missing.mjs';
+import { failedAfterRefetch, notThereYet } from './smoke-missing.mjs';
 
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
@@ -203,12 +203,13 @@ async function mapPaints(b, name) {
   const s = await shot(b, name);
   const p = await pixels(b, s.data);
   must(p.colours >= 150, `the map looks blank: ${p.colours} distinct colours (shot ${s.file})`);
-  const reqs = b.requests.filter((r) => /^https?:/.test(r.url));
+  const read = () => b.requests.filter((r) => /^https?:/.test(r.url));
+  const failed = await failedAfterRefetch(read), reqs = read();
   const tiles = reqs.filter((r) => /\.pmtiles(\?|$)/.test(r.url));
   must(tiles.length > 0, 'no .pmtiles request');
   const badTiles = tiles.filter((r) => r.failed || (r.status && ![200, 206, 304].includes(r.status)));
   must(!badTiles.length, `tile requests failed: ${badTiles.slice(0, 3).map((r) => `${r.url} ${[r.status, r.failed].filter(Boolean).join(' ')}`).join(', ')}`);
-  const bad = reqs.filter((r) => (r.status >= 400 || r.failed) && !/favicon\.ico$/.test(r.url) && !/cdn-cgi|cloudflareinsights/.test(r.url));
+  const bad = reqs.filter((r) => (failed.includes(r) || notThereYet(r)) && !/favicon\.ico$/.test(r.url) && !/cdn-cgi|cloudflareinsights/.test(r.url));
   must(!bad.length, `failed requests: ${bad.slice(0, 4).map((r) => `${r.url} ${[r.status, r.failed].filter(Boolean).join(' ')}`).join(', ')}`);
   return { shot: s, detail: `${p.colours} colours, ${tiles.length} tile requests, ${reqs.length} requests` };
 }
@@ -255,10 +256,10 @@ async function browser() {
         await sleep(5000);
         await dismiss(b);
         const read = b.requests.slice(before).filter((r) => re.test(r.url));
-        const asked = b.requests.slice(before), bad = failedOf(asked);
+        const s = await shot(b, file);   // before the wait below: the map has the same 5 s to paint as ever
+        const bad = await failedAfterRefetch(() => b.requests.slice(before)), asked = b.requests.slice(before);
         const none = asked.some(notThereYet) ? ', no stocking list yet (404)' : '';
         must(!bad.length, `failed requests: ${bad.slice(0, 3).map((r) => `${r.url} ${[r.status, r.failed].filter(Boolean).join(' ')}`).join(', ')}`);
-        const s = await shot(b, file);
         const p = await pixels(b, s.data, standard.data);
         must(p.colours >= 150, `the ${label} map looks blank (${p.colours} colours)`);
         must(p.diff > 0.003, `the ${label} map is the Standard map (${(p.diff * 100).toFixed(2)}% pixels differ)`);

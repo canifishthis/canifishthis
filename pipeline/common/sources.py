@@ -92,6 +92,19 @@ _L = (
             "VERSION.", app="kingsPrinterBc"),
     Licence("Canada-Terms", "Government of Canada terms and conditions (non-commercial reproduction)",
             "https://www.dfo-mpo.gc.ca/terms-avis/terms-conditions-avis-eng.htm", None, app="canadaTerms"),
+    # (T2190) the open weather data behind our own river forecast: not the OGL (read 2027-01-01, version 2.1.1)
+    Licence("ECCC-Data", "Environment and Climate Change Canada Data Services End-use Licence",
+            "https://github.com/ECCC-MSC/open-data/blob/master/docs/licence/readme_en.md",
+            "Contains information licenced under the Data Server End-use Licence of Environment and Climate Change Canada.",
+            app="ecccData"),
+    # (T2190) the two Copernicus notices behind the clarity estimates, word for word; the heights were changed by us
+    Licence("Copernicus-Sentinel", "Copernicus Sentinel data legal notice",
+            "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice",
+            "Contains modified Copernicus Sentinel data 2017-2026", app="sentinel"),
+    Licence("Copernicus-DEM", "Copernicus DEM licence",
+            "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
+            "produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided "
+            "under COPERNICUS by the European Union and ESA; all rights reserved", app="copernicusDem"),
     Licence("CC-BY-4.0", "Creative Commons Attribution 4.0 (CC BY 4.0)", "https://creativecommons.org/licenses/by/4.0/",
             None, spdx="CC-BY-4.0", app="ccBy", short="CC BY 4.0"),
     Licence("CC0-1.0", "Creative Commons Zero (CC0 1.0)", "https://creativecommons.org/publicdomain/zero/1.0/", None,
@@ -113,6 +126,11 @@ _L = (
     # (T1428) the two painted fish on the map's Game fish | Salmon switch: works of US federal employees, no copyright
     Licence("PD-USGov", "Public domain (a work of the United States federal government)",
             "https://www.usa.gov/government-copyright", None, app="pdUsGov"),
+    # (T2190) NOAA, NASA and U.S. Geological Survey records: open, each asks to be named
+    Licence("US-Open-Data", "Public domain (a work of the United States federal government)",
+            "https://www.usa.gov/government-copyright",
+            "NOAA GFS and GEFS. Daymet V4 R1, ORNL DAAC, doi 10.3334/ORNLDAAC/2129. NASA POWER Project, Langley Research Center. "
+            "U.S. Geological Survey.", app="usOpenData"),
     Licence("ISC", "ISC licence", "https://lucide.dev/license", None, spdx="ISC", app="isc"),
     Licence("OGL-Abbotsford", "City of Abbotsford Open Data Licence",
             "https://opendata-abbotsford.hub.arcgis.com/pages/city-of-abbotsford-open-data-licence",
@@ -169,6 +187,13 @@ _P = (
     Publisher("province", "Province of British Columbia"),
     Publisher("dfo", "Fisheries and Oceans Canada"),
     Publisher("eccc", "Environment and Climate Change Canada"),
+    Publisher("noaa", "U.S. National Oceanic and Atmospheric Administration (NOAA)", group="NOAA"),
+    Publisher("nasa", "NASA (ORNL DAAC; Langley Research Center)", group="NASA"),
+    Publisher("usgs", "U.S. Geological Survey"),
+    Publisher("isric", "ISRIC World Soil Information"),
+    Publisher("caravan_qual", "Jones, Kratzert and van Vliet (Caravan-Qual)", group="Caravan-Qual"),
+    Publisher("copernicus", "Copernicus (European Union and ESA)", group="Copernicus"),
+    Publisher("ecmwf", "European Centre for Medium-Range Weather Forecasts (ECMWF)"),
     Publisher("nrcan", "Natural Resources Canada"),
     Publisher("rfc", "BC River Forecast Centre"),
     Publisher("osm", "OpenStreetMap contributors", copyright=True),
@@ -182,7 +207,6 @@ _P = (
     Publisher("ffsbc", "Freshwater Fisheries Society of BC"),
     Publisher("bcfj", "BC Fishing Journal"),
     Publisher("gbif", "GBIF.org"),
-    Publisher("noaa", "National Oceanic and Atmospheric Administration (NOAA)"),
     Publisher("weller", "Weller, J.D. et al. (2023)", group="J.D. Weller and others"),
     Publisher("cwf", "Canadian Wildlife Federation"),
     Publisher("open_meteo", "Open-Meteo.com"),
@@ -285,6 +309,8 @@ class Credit:
     #: a row that honestly spans more licences lists each further one with the words it asks for: (licence, wording).
     #: A dataset under the row is under `licence` or one of these (the registry test guards it)
     also: Tuple[Tuple[str, Optional[str]], ...] = ()
+    #: the heading the row stands under, when it is not its publishers' names (a row that holds many publishers)
+    group: Optional[str] = None
 
     @property
     def publisher_text(self) -> str:
@@ -293,7 +319,7 @@ class Credit:
     @property
     def heading(self) -> str:
         """(T1380) the plain publisher name the Sources page groups this row under (no "©", no citation, no qualifier)"""
-        return " and ".join(PUBLISHERS[p].heading for p, _ in self.publisher)
+        return self.group or " and ".join(PUBLISHERS[p].heading for p, _ in self.publisher)
 
     @property
     def licences(self) -> Tuple[str, ...]:
@@ -384,12 +410,23 @@ _C = (
            "CC-BY-NC-4.0", "Insect sightings: GBIF.org and iNaturalist (CC BY-NC 4.0 and freer). CABIN: " + _OGL_CA_WORDS, "https://www.gbif.org",
            also=(("OGL-Canada-2.0", _OGL_CA_WORDS), ("PD-USGov", None))),
     Credit("hydat", "Hydrometric data (HYDAT and real-time)", (("eccc", None),), "OGL-Canada-2.0", _OGL_CA_WORDS,
-           "https://wateroffice.ec.gc.ca"),
+           "https://wateroffice.ec.gc.ca",
+           # (T2192) the live readings come from the weather service's data server, which has its own licence
+           also=(("ECCC-Data", LICENCES["ECCC-Data"].attribution),)),
     Credit("forecast", "River forecasts (CLEVER, COFFEE, ELF)", (("rfc", None),), "BC-Copyright", FORECAST_WORDS,
            "https://www2.gov.bc.ca/gov/content/environment/air-land-water/water/drought-flooding-dikes-dams/"
            "river-forecast-centre",
            # (T347) the Centre issues on working days: said where the sources are explained
            note="River forecasts are updated on weekdays."),
+    # (T2190) what our own river forecast (RIFFLE, `pipeline/gauges/riffle/`) and clarity (SILT, `pipeline/gauges/silt/`) read and learned from
+    Credit("own_models", "Weather, water samples, satellite pictures and ground maps",
+           tuple((p, None) for p in ("ecmwf", "isric", "caravan_qual", "eccc", "province", "nrcan", "noaa", "nasa", "usgs", "copernicus")), "CC-BY-4.0",
+           "This service is based on data and products of the European Centre for Medium-Range Weather Forecasts (ECMWF). "
+           "Source www.ecmwf.int. ECMWF does not accept any liability whatsoever for any error or omission in the data, their "
+           "availability, or for any loss or damage arising from their use. "
+           "SoilGrids 2.0, ISRIC. Caravan-Qual, doi 10.5281/zenodo.21337532.", None, group="Our river forecast and clarity",
+           also=tuple((lic, LICENCES[lic].attribution) for lic in
+                      ("ECCC-Data", "OGL-BC", "OGL-Canada-2.0", "US-Open-Data", "Copernicus-Sentinel", "Copernicus-DEM"))),
     Credit("runs", "Salmon run timing", (("psf", "Pacific Salmon Explorer"), ("dfo", "NuSEDS")), "PSF-Copyright",
            "Run timing from the Pacific Salmon Explorer, Pacific Salmon Foundation (Salmon Watersheds Program). NuSEDS: " + _OGL_CA_WORDS,
            "https://www.salmonexplorer.ca",
@@ -482,6 +519,11 @@ What: ECCC hydrometric stations and HYDAT (data/source/eccc/hydrometric_stations
 {_words("OGL-Canada-2.0")}
 Note: DFO's salmon regulation pages are not under this licence: see "Fisheries and Oceans Canada -- salmon
       regulation pages" below.""", ("OGL-Canada-2.0",)),
+    NoticeSection("eccc_data", "Environment and Climate Change Canada -- live gauge readings", f"""\
+What: hourly readings of the river gauges, fetched at run time from dd.weather.gc.ca; nothing is committed.
+Licence: {LICENCES["ECCC-Data"].name},
+         {LICENCES["ECCC-Data"].url}
+Attribution: "{LICENCES["ECCC-Data"].attribution}\"""", ("ECCC-Data",)),
     NoticeSection("cities", "City open-data licences (stream layers and local names)", f"""\
 Where: data/source/abbotsford/, burnaby/, port_moody/ and squamish/ (one .geojson each) and data derived from them under data/curated/waters/.
 - City of Abbotsford: {LICENCES["OGL-Abbotsford"].name},
@@ -570,6 +612,23 @@ Terms: Mapbox terms of service, {LICENCES["Mapbox-Terms"].url} ; credit shown on
     NoticeSection("open_meteo", "Open-Meteo (weather)", f"""\
 What: forecast data fetched at run time; nothing is committed.
 Licence: CC BY 4.0 ({LICENCES["CC-BY-4.0"].url}), https://open-meteo.com/en/license ; credit shown in the app.""", ("CC-BY-4.0",)),
+    NoticeSection("own_models", "Weather, ground and river data behind our own river forecast and clarity", f"""\
+What: read by a GitHub job (pipeline/gauges/riffle/, pipeline/gauges/silt/) or learned from before; nothing is committed. All of it was changed:
+      the app shows only what our own models made of it. No publisher named here endorses them.
+- Environment and Climate Change Canada, weather forecasts and rain analysis, Data Services End-use Licence:
+  {LICENCES["ECCC-Data"].url}
+  Attribution: "{LICENCES["ECCC-Data"].attribution}"
+- Province of British Columbia (lab samples, terrain, soil and rock maps, fires): OGL-BC,
+  {LICENCES["OGL-BC"].url}
+- Natural Resources Canada, surficial geology map: OGL-Canada,
+  {LICENCES["OGL-Canada-2.0"].url}
+- NOAA (GFS and GEFS), NASA (Daymet V4 R1, doi 10.3334/ORNLDAAC/2129; POWER Project) and U.S. Geological Survey: open United States government data
+  ({LICENCES["PD-USGov"].url}); credit asked for.
+- ECMWF (past forecasts, through WeatherBench 2), ISRIC (SoilGrids 2.0) and Caravan-Qual (doi 10.5281/zenodo.21337532): CC BY 4.0
+  ({LICENCES["CC-BY-4.0"].url}). "{CREDITS["own_models"].wording}".
+- Copernicus: "{LICENCES["Copernicus-Sentinel"].attribution}" ({LICENCES["Copernicus-Sentinel"].url}); heights
+  {LICENCES["Copernicus-DEM"].attribution} ({LICENCES["Copernicus-DEM"].url}).""",
+                  ("ECCC-Data", "OGL-BC", "OGL-Canada-2.0", "US-Open-Data", "CC-BY-4.0", "Copernicus-Sentinel", "Copernicus-DEM")),
     NoticeSection("code", "Third-party code", """\
 - npm and pip dependencies are not vendored. Each is installed from its registry under its own licence
   (see package.json, app/pnpm-lock.yaml, requirements.txt); there is no committed copy to list."""),
@@ -861,8 +920,8 @@ _D = (
     Dataset("chilliwack_nature_areas", BUILD, _CAT + "local-and-regional-greenspaces", "OGL-Chilliwack", "chilliwack", ("chilliwack",),
             "cities", shows=("the outlines of four nature areas (Chilliwack)",)),
     # ---- conditions ----
-    Dataset("hydrometric_realtime", LIVE, "https://dd.weather.gc.ca/today/hydrometric/", "OGL-Canada-2.0", "eccc",
-            ("hydat",), "canada", shows=("gauge readings",)),
+    Dataset("hydrometric_realtime", LIVE, "https://dd.weather.gc.ca/today/hydrometric/", "ECCC-Data", "eccc",
+            ("hydat",), "eccc_data", shows=("gauge readings",)),
     Dataset("hydat", FILE, _at("hydat"), "OGL-Canada-2.0", "eccc", ("hydat",), "canada", release_key="hydat",
             page="https://wateroffice.ec.gc.ca", covers="the whole archive",
             shows=("flow history",)),
@@ -881,6 +940,39 @@ _D = (
             "bc_copyright", shows=("forecast flows on the Conditions view",)),
     Dataset("rfc_forecast_layers", LIVE, "https://services6.arcgis.com/ubm4tcTYICKBpist/arcgis/rest/services",
             "BC-Copyright", "rfc", ("forecast",), "bc_copyright", shows=("when each forecast was made",)),
+    # ---- our own river forecast and clarity (T2174, T2177, T2190): read by their GitHub job, or learned from ----
+    Dataset("eccc_weather", LIVE, "https://dd.weather.gc.ca", "ECCC-Data", "eccc", ("own_models",), "own_models",
+            shows=("what our river forecast and river clarity learned from",)),
+    Dataset("eccc_rain", LIVE, "https://api.weather.gc.ca/collections/weather:rdpa:10km", "ECCC-Data", "eccc",
+            ("own_models",), "own_models", in_app=False, shows=("the rain that fell, for our river forecast and clarity",)),
+    Dataset("noaa_gfs", LIVE, "https://noaa-gfs-bdp-pds.s3.amazonaws.com", "US-Open-Data", "noaa", ("own_models",),
+            "own_models", in_app=False, shows=("our river forecast and river clarity",)),
+    Dataset("ecmwf_hres", BUILD, "https://storage.googleapis.com/weatherbench2/datasets/hres/", "CC-BY-4.0", "ecmwf",
+            ("own_models",), "own_models", in_app=False, shows=("our river forecast and river clarity",)),
+    *(Dataset(k, BUILD, where, licence, publisher, ("own_models",), "own_models", in_app=False, shows=(says,))
+      for k, where, licence, publisher, says in (
+        ("enmods", "https://catalogue.data.gov.bc.ca/dataset/bc-environmental-monitoring-data-system-results", "OGL-BC", "province",
+         "river clarity"),
+        ("bioterrain", "https://catalogue.data.gov.bc.ca/dataset/bioterrain-mapping-tbt-detailed-polygons-with-short-attribute-table-spatial-view",
+         "OGL-BC", "province", "silt, slides and gullies, for river clarity"),
+        ("soil_survey", "https://catalogue.data.gov.bc.ca/dataset/soil-survey-spatial-view", "OGL-BC", "province",
+         "the ground, for river clarity"),
+        ("bedrock", "https://catalogue.data.gov.bc.ca/dataset/bedrock-geology", "OGL-BC", "province", "rock types, for river clarity"),
+        ("fire_perimeters", "https://catalogue.data.gov.bc.ca/dataset/bc-wildfire-fire-perimeters-historical", "OGL-BC", "province",
+         "burned land, for river clarity"),
+        ("surficial_geology", "https://open.canada.ca/data/en/dataset/317ebf06-e053-b10f-6092-bfe0c1af8703", "OGL-Canada-2.0", "nrcan",
+         "river clarity"),
+        ("soilgrids", "https://docs.isric.org/globaldata/soilgrids/", "CC-BY-4.0", "isric", "river clarity"),
+        ("caravan_qual", "https://zenodo.org/records/21337532", "CC-BY-4.0", "caravan_qual",
+         "how muddy 7 rivers were, for river clarity"),
+        ("sentinel2", "https://dataspace.copernicus.eu/explore-data/data-collections/sentinel-data/sentinel-2", "Copernicus-Sentinel", "copernicus",
+         "river clarity"),
+        ("copernicus_dem", "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
+         "Copernicus-DEM", "copernicus", "slope and height, for river clarity"),
+        ("daymet", "https://daac.ornl.gov/cgi-bin/dsviewer.pl?ds_id=2129", "US-Open-Data", "nasa", "past rain, heat and snow"),
+        ("nasa_power", "https://power.larc.nasa.gov", "US-Open-Data", "nasa", "past weather at the gauges"),
+        ("noaa_gefs", "https://registry.opendata.aws/noaa-gefs-reforecast/", "US-Open-Data", "noaa", "weather forecasts of 2000 to 2015"),
+        ("usgs_water", "https://waterservices.usgs.gov", "US-Open-Data", "usgs", "how muddy rivers get after rain"))),
     # ---- run timing ----
     Dataset("runtiming", FILE, _at("run_timing"), "PSF-Copyright", "psf", ("runs",), "psf",
             page="https://www.salmonexplorer.ca", covers="the run-timing curves parsed from the Salmon Explorer "

@@ -34,6 +34,7 @@ async function drive(url, { proc, close: end }, { width, height, init, offline, 
   const errors = [];
   // T129 `network`: every request the page makes, in order — url, and when it finished, the bytes on the wire
   // (`encodedDataLength`: headers + the body as sent, i.e. gzip for a .gz file) — or `failed`
+  // (and `canceled`: the page itself stopped it)
   const requests = [], byId = new Map();
   const onNetwork = (m) => {
     if (m.method === 'Network.requestWillBeSent' && !m.params.redirectResponse) {
@@ -43,7 +44,7 @@ async function drive(url, { proc, close: end }, { width, height, init, offline, 
       byId.set(m.params.requestId, r); requests.push(r);
     } else if (m.method === 'Network.responseReceived') { const r = byId.get(m.params.requestId); if (r) r.status = m.params.response.status; }
     else if (m.method === 'Network.loadingFinished') { const r = byId.get(m.params.requestId); if (r) { r.bytes = m.params.encodedDataLength; r.doneAt = Date.now(); } }
-    else if (m.method === 'Network.loadingFailed') { const r = byId.get(m.params.requestId); if (r) { r.failed = m.params.errorText; r.doneAt = Date.now(); } }
+    else if (m.method === 'Network.loadingFailed') { const r = byId.get(m.params.requestId); if (r) { r.failed = m.params.errorText; r.canceled = m.params.canceled === true; r.doneAt = Date.now(); } }
   };
   ws.addEventListener('message', e => { const m = JSON.parse(e.data); if (network && m.method?.startsWith('Network.')) onNetwork(m);
     if (m.id && wait.has(m.id)) { const [res, rej] = wait.get(m.id); wait.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); }
