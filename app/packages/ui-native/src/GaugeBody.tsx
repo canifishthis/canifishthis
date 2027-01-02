@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
-import { GAUGE_PAGE_WORDS, localDate, now as clockNow, OUTLOOK_WORDS as W, standing as standingOf, standingLong, type ClarityStep } from "@app/core";
+import { GAUGE_PAGE_WORDS, localDate, now as clockNow, OUTLOOK_WORDS as W, standing as standingOf, standingLong, tidalMeanLine, type ClarityStep } from "@app/core";
 import type { StationId } from "@app/data";
 import { gaugeReadingVM, measuredLine, noRecordLine, readingAt, readingQuantityOf, useBig, useDam, useGaugeOutlook, useNoSignal, useSeries, useStationChart, useStationReading, type PanelFeed } from "@app/ui";
 import { ErrorState } from "./ErrorState";
@@ -48,6 +48,8 @@ export function GaugeBody({ source, station, palette, feed, notes, tidal = false
   // a number newer than the one the list of gauges compared has its own rank in the gauge's file
   const own = !noSignal && !noRecord && !r?.ranked && r?.figure ? c?.ownRank ?? null : null;
   const rank = own ?? (r?.ranked && r.percentile !== null ? r.percentile : null);
+  // a level the tide moves is ranked by a whole day's average, said beside the word for such a number too
+  const mean = r?.mean ?? (own !== null && rq && (tidal || c?.tidal) && day.state === "ready" && day.value ? tidalMeanLine(rq.quantity, day.value) : null);
   const ranked = (!!r?.ranked || own !== null) && !noRecord && !off;
   const today = localDate(clockNow());
   const drawn = ranked && o.state === "ready" && o.outlook.rows.length > 0;
@@ -68,7 +70,7 @@ export function GaugeBody({ source, station, palette, feed, notes, tidal = false
         <NowHead palette={palette} standing={ranked && rank !== null ? standingOf(rank) : "no-record"} of={quantity} at={ranked ? rank : null} day={today} said={own !== null ? standingLong(own) : r!.standing ?? W.normalFor(today)}
                  flow={c!.discharge ?? null} level={c!.level ?? null} step={clarity?.on(today) ?? null} clarity={clarity?.colours} rise={big} dam={dam}>
           {(noRecord || (!ranked && r!.standing)) && <Text testID="gauge-standing" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{noRecord ?? r!.standing}</Text>}
-          {r!.mean && !noRecord && <Text testID="gauge-mean" style={{ ...TYPE.body, color: palette.ink }}>{r!.mean}</Text>}
+          {mean && !noRecord && <Text testID="gauge-mean" style={{ ...TYPE.body, color: palette.ink }}>{mean}</Text>}
           {r!.age && <Text testID="gauge-age" style={{ ...TYPE.meta, color: palette.sub }}>{(c && rq && measuredLine(readingAt(c, rq.quantity), !!c.kept)) ?? r!.age}</Text>}
         </NowHead>
       )}

@@ -109,11 +109,12 @@ export const sharedFixesIos = {
       }
 
       if (ITEMS.includes('t728')) {
-        await ctx.step(`${look} T728: Conditions map on Level; the card's Flow pick leaves it on Level`, async () => {
+        await ctx.step(`${look} T728: Conditions map with Water temperature on; Level picked on a gauge's page leaves the map's layers alone`, async () => {
           await toMap(ctx);
           ctx.flow('tab', { TAB: 'Conditions' }); await sleep(2500);
           ctx.flow('tap-text', { TEXT: 'Choose layers.*' }); await sleep(1200);
-          ctx.flow('tap-text', { TEXT: 'Level' }); await sleep(800);
+          // (T2198) the map has no Flow / Level of its own; Water temperature is off unless somebody turns it on, so it is the one that could be lost
+          ctx.flow('tap-text', { TEXT: 'Water temperature.*' }); await sleep(800);
           shot('t728-layers-before');
           const before = d.nodes().filter((n) => /^option-/.test(n.id)).map((n) => `${n.id}:${n.desc}`);
           ctx.flow('tap-text', { TEXT: 'Done' }); await sleep(1500);
@@ -128,14 +129,16 @@ export const sharedFixesIos = {
           try { for (const ID of ['more-from-gauge', 'gauge-detailed-toggle']) { ctx.flow('scroll-to-id', { ID }); ctx.flow('tap-id', { ID }); await sleep(2500); } ctx.flow('scroll-to-id', { ID: 'chart-quantity' }); } catch { /* said below */ }
           await sleep(1000);
           shot('t728-card-level');
-          if (!has(ctx, 'chart-quantity')) { await pageBack(ctx); ctx.skip('no Flow / Level chart (chart-quantity) on the card, scrolled'); }
-          ctx.flow('tap-text', { TEXT: 'Flow' }); await sleep(1500);
-          shot('t728-card-flow');
-          await pageBack(ctx); await sleep(2000);
+          const leave = async () => { if (has(ctx, 'gauge-back')) { ctx.flow('tap-id', { ID: 'gauge-back' }); await sleep(1500); } await pageBack(ctx); };
+          const tempOff = async () => { ctx.flow('tap-text', { TEXT: 'Water temperature.*' }); await sleep(800); ctx.flow('tap-text', { TEXT: 'Done' }); await sleep(800); };
+          if (!has(ctx, 'chart-quantity')) { await leave(); await sleep(2000); ctx.flow('tap-text', { TEXT: 'Choose layers.*' }); await sleep(1200); await tempOff(); ctx.skip('no Flow / Level chart (chart-quantity) on the card, scrolled'); }
+          ctx.flow('tap-text', { TEXT: 'Level' }); await sleep(1500);
+          shot('t728-card-level-picked');
+          await leave(); await sleep(2000);
           ctx.flow('tap-text', { TEXT: 'Choose layers.*' }); await sleep(1200);
           shot('t728-layers-after');
           const after = d.nodes().filter((n) => /^option-/.test(n.id)).map((n) => `${n.id}:${n.desc}`);
-          ctx.flow('tap-text', { TEXT: 'Done' }); await sleep(800);
+          await tempOff();
           return `layers before: ${before.join(', ') || '(no option ids in the tree)'} · after: ${after.join(', ') || '(none)'} (judge from the shots)`;
         });
       }
