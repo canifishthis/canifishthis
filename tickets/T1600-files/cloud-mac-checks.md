@@ -199,6 +199,7 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 - T2172 (insect hatches), release pass, any phone: the Elk River's Facts, press "Insect hatches": the page opens at its top. Press a bar, a group and
   "Green drakes": each answers at once. Back (button or edge swipe) goes to the Facts where you left them, not off the river. Then Roche Lake, and once
   in dark with the phone's largest text: no word is cut.
+  Opened from the map, the small map at the top of the Facts still pans and zooms, before and after the hatch page was open.
 - T2149 (tab switching), an Android phone, before the merge: `run.mjs tab-times` and `switch` on rc.3 and on the branch's build. Map,
     Conditions, Facts and back, after panning a while: faster than rc.3, no flash of grey, and each tab in its own colours. Then the same after
     a change of light or dark, and after satellite on and off. Then `cond-open`: Norrish Creek back near rc.1's 383 ms, and far fewer than 600 reads.

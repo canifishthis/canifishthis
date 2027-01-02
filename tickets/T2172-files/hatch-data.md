@@ -13,7 +13,7 @@ Read and worked out on 2026-12-31 and 2027-01-01. The sightings, scripts and the
 | Salmonflies | Pteronarcys | sightings, by spring air | 336 |
 | Golden stoneflies | Hesperoperla, Calineuria | sightings, one list | 94 |
 | Yellow sallies | Isoperla | sightings, by spring air | 123 |
-| Summer grannom | Brachycentrus americanus | sightings, one list; few are from B.C. | 22 |
+| Summer grannom | Brachycentrus americanus | sightings, one list, from all 52; few are from B.C. | 22 |
 | October caddis | Dicosmoecus gilvipes | sightings, by spring air: warm 100; cool 7 and eight reports from the Elk (August 27 to October 9); none for a cold spring | 108 |
 | Net-spinning caddis | Hydropsyche | sightings, one list | 298 |
 | Pale morning duns | Ephemerella | sightings, one list | 62 |
@@ -39,6 +39,8 @@ Read and worked out on 2026-12-31 and 2027-01-01. The sightings, scripts and the
 - So a date here is a usual time, weeks wide, not a forecast. The cold dates of salmonflies rest on 11 sightings. Summer grannom, golden stoneflies,
   net-spinning caddis, pale morning duns and speckled mayflies got no better
   with temperature, and have one list.
+- The cool dates of October caddis were set by hand: the 7 sightings alone give August 21 and 29, September 17 and 19, but the Elk's reports have loads of them on
+  September 26 and still name them on October 9, so the best time ends on the first of these and the last date is the second.
 - Corrected after review: October caddis were first cut from all Dicosmoecus. In cold places those are D. atripes, which flies in July and August; the
   anglers' October caddis is D. gilvipes. Summer grannom first kept an older cut by another air table, which could not be worked out again.
 - August water temperature was tried too: it helped less, and not at all for salmonflies.

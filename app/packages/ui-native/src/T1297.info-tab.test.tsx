@@ -270,6 +270,18 @@ describe("(T2172) insect hatches on the Facts page", () => {
     fireEvent.click(screen.getByTestId("hatch-back"));
     expect([screen.queryByTestId("hatch-page"), !!screen.getByTestId("info-hatch"), under()]).toEqual([null, true, false]);
   });
+  it("another water shows its facts, and so does the first one when it is gone back to", async () => {
+    const at = (item: string) => <LayoutWidthContext.Provider value={390}><WaterInfo source={source("lake", [12]) as never} item={item as ItemId} tapSid={12 as SectionId}
+      palette={LIGHT} runs={runs} offered lakes={{ file: "ready", facts: FACTS }} tiles={{} as never} lakeFeed={{ facts: FACTS } as never} onView={() => undefined} /></LayoutWidthContext.Provider>;
+    const r = render(at(LAKE));
+    fireEvent.click(await screen.findByTestId("info-hatch"));
+    expect(screen.getByTestId("hatch-page")).toBeTruthy();
+    r.rerender(at("gnis:other"));
+    await screen.findByTestId("info-hatch");
+    r.rerender(at(LAKE));
+    await screen.findByTestId("info-hatch");
+    expect(screen.queryByTestId("hatch-page")).toBeNull();
+  });
   it("a river's point that could not be read is said, with Try again, and no dates are drawn", async () => {
     held.facts = { ...facts([]), stream: { mouth_elev: 300, source_rise: 500, length: 20 } };
     let asked = 0;
