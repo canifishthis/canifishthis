@@ -89,12 +89,13 @@ export const CLARITY_ASKED = [{ clarity: 5, fill: 0 }, { clarity: 4, fill: 0.25 
 /** The question on a river's Conditions page (rule 33: words are the owner's; the test holds them whole). */
 export const CLARITY_ASK_WORDS = {
   back: "Back", tell: "Tell us",
-  title: "How clear is the water?", where: "Tap where you saw it", off: "Remove the place",
+  title: "At the river? Tell us how clear\u00a0it\u00a0is", ask: "How clear is the water?", where: "Tap where you saw it", off: "Remove the place",
   today: "Today", day: "Day",
   photo: "Photo", photoNote: "We remove its location. No faces, please.", added: "Added",
   depth: "See down to", add: "Add", by: "How did you measure?", card: "White card", meter: "Meter",
   cardHow: "How deep can you see a white card?", meterHow: "What does the meter say?",
   cm: "cm", ntu: "NTU", bad: { card: "1 to 1000 cm", meter: "0 to 4000 NTU" },
+  done: "Done",
   send: "Send", sending: "Sending…",
   sent: "Thank you.", queued: "Thank you. Sent when you are online.",
   memory: "Keep the app open until you are online.", refused: "Could not be sent.",

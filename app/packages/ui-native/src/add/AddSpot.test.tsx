@@ -368,11 +368,11 @@ describe("step 3, This visit", () => {
     await mountAt({ at: { lat: 49.1, lon: -121.9 } });
     press("Next");
     press("4 of 5, Good");
-    press("2 of 5 drops, Dirty");
-    const set = [id("add-rating-word").textContent, id("add-clarity-word").textContent];
+    press("Dirty");
+    const drop = () => id("add-drop-2").getAttribute("aria-checked"), set = [id("add-rating-word").textContent, drop()];
     press("4 stars, press again to clear");
-    press("2 of 5 drops, Dirty");
-    expect([set, id("add-rating-word").textContent, id("add-clarity-word").textContent]).toEqual([["Good", "Dirty"], "", ""]);
+    press("Clarity 2 of 5, Dirty. Press to clear it");
+    expect([set, id("add-rating-word").textContent, drop()]).toEqual([["Good", "true"], "", "false"]);
   });
 
   it("the day chips never run ahead of now: the arrows' later day is disabled on today", async () => {
@@ -542,7 +542,7 @@ describe("a visit to a saved spot", () => {
     const { saved } = mount({ visitOf: "near" });
     await settle();
     press("4 of 5, Good");
-    press("3 of 5 drops, Stained");
+    press("Stained");
     type("add-notes", "second day, same hole");
     press("Save visit");
     await waitFor(() => expect(saved).toHaveLength(1));

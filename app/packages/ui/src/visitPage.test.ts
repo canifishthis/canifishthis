@@ -37,7 +37,7 @@ describe("spotPageView", () => {
     expect(v.subtitle).toBe("Vedder River · Steelhead · 2 visits");
     expect(v.cards[0]!.label).toBe("Sat 28 Nov, day 4 of 5 stars, water 3 of 5 (Stained).");
     expect(v.cards[0]!.stars.stars.filter((x) => x.on)).toHaveLength(4);
-    expect(v.cards[0]!.clarity.drops.filter((x) => x.on)).toHaveLength(3);
+    expect(v.cards[0]!.clarity).toEqual({ value: 3, max: 5, word: "Stained", label: "Water clarity 3 of 5: Stained" });
     expect(v.cards[1]!.notes).toBe("Blown out.");
   });
 

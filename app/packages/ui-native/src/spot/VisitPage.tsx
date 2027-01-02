@@ -143,16 +143,15 @@ export function VisitPage(p: VisitPageProps) {
         </View>
       )}
 
-      <View style={{ flexDirection: "row", gap: 28, flexWrap: "wrap" }}>
-        <Block palette={palette} title={W.visit.day}>
-          <Stars vm={stars} palette={palette} size={20} testID="visit-stars" onPress={editing ? p.onRating : undefined} />
-        </Block>
-        <Block palette={palette} title={W.visit.clarity}>
-          <Drops vm={clarity} palette={palette} size={16} testID="visit-drops" onPress={editing ? p.onClarity : undefined} />
-          {clarity.word ? <Text style={{ ...TYPE.caption, color: palette.sub }}>{clarity.word}</Text> : null}
-          {!editing && p.tell}
-        </Block>
-      </View>
+      <Block palette={palette} title={W.visit.day}>
+        <Stars vm={stars} palette={palette} size={20} testID="visit-stars" onPress={editing ? p.onRating : undefined} />
+      </Block>
+      <Block palette={palette} title={W.visit.clarity}>
+        {/* not said: words, as five drops with none chosen ask for an answer */}
+        {clarity.value === null && !editing ? <Text testID="visit-drops" style={{ ...TYPE.small, color: palette.faint }}>{clarity.label}</Text>
+          : <Drops vm={clarity} palette={palette} testID="visit-drops" onPress={editing ? p.onClarity : undefined} />}
+        {!editing && p.tell}
+      </Block>
 
       {/* (T1701) a record of another day is read again as a whole by the button below: one ask, not two */}
       {!editing && p.onRefresh && !(vm.stale && p.onReread) && needsRefresh(record) && (
