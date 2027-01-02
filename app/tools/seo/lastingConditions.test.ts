@@ -12,10 +12,11 @@ import { LIGHT } from "../../packages/ui-native/src/theme";
 afterEach(() => setPrerenderAnswers(null));
 const SEC = 7 as SectionId;
 const member = (o: Partial<Panel["members"][number]> = {}) => ({ station: "G" as never, role: "up" as const, areaKm2: 60, years: { discharge: 40, level: 40 }, regulated: false, sameRiver: true, ...o });
-const source = (o: { own?: boolean; regulated?: boolean; members?: boolean } = {}) => ({
+const source = (o: { own?: boolean; regulated?: boolean; members?: boolean; lake?: boolean } = {}) => ({
   ...outlookGauge({ runs: [runOf("CLEVER")] }), handles: "h1",
   water: async () => ({ item: "gnis:1", name: "Lead Creek", kind: "stream", sections: [SEC], areaHa: null }),
-  waterFor: async () => ({ item: "gnis:1", name: "Lead Creek", kind: "stream" }), lakeStationsFor: async () => new Map(), gaugePoints: async () => [],
+  waterFor: async () => ({ item: "gnis:1", name: "Lead Creek", kind: "stream" }), lakeStationsFor: async () => new Map(o.lake ? [[SEC, "L"]] : []),
+  gaugePoints: async () => [{ station: "L", name: "Lead Lake near Town", lat: 49, lon: -122 }],
   panelsFor: async () => new Map(o.members === false ? [] : [[SEC, { areaKm2: 50, members: [member({ regulated: o.regulated === true })] }]]),
   panelRoutes: async () => [{ station: "G", name: "Lead Creek near Town", lat: 49, lon: -122, role: "up", path: [SEC], alongM: 3200 }],
   gaugeWaters: async () => ({ waters: ["gnis:1"], gauges: new Map([["G", { item: o.own === false ? "gnis:2" : "gnis:1", section: SEC }]]) }),
@@ -52,6 +53,9 @@ describe("the Conditions tab built ahead", () => {
   });
   it("no gauge of its own: the best one to check, and no number of flow", async () => {
     expect((await built(source({ own: false }))).text).toBe("|Best gauge to check|Lead Creek near Town|About 3.2 km upstream|");
+  });
+  it("a lake's gauge is not called a river gauge", async () => {
+    expect((await built(source({ lake: true }))).text).toBe("|Lead Lake near Town|");
   });
   it("no gauge at all: nothing is claimed", async () => {
     expect((await built(source({ members: false }))).text).toBe("|");

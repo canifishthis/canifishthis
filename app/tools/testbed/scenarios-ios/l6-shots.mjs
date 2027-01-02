@@ -123,7 +123,13 @@ export const t836Ios = {
         // (T1317) the photos are the visit's: its page (from the visit's card) holds the thumbnails the viewer opens from
         ctx.flow('scroll-to', { TEXT: 'Open this visit: .*' });
         // (T2098) "Add a visit" stays at the foot over the page: the scroll stops with the card under it, and the press would be its
-        swipe(ctx, `visit-clear-${look}`, '50%, 60%', '50%, 40%', 600); await d.sleep(800);
+        const clear = () => {
+          const ns = d.nodes(), at = (re) => ns.find((n) => re.test(n.text) || re.test(n.desc))?.box;
+          const card = at(/^Open this visit: /), foot = at(/^Add a visit/);
+          return !!card && (!foot || (card.y0 + card.y1) / 2 < foot.y0 - 8);
+        };
+        for (let i = 0; i < 3 && !clear(); i++) { swipe(ctx, `visit-clear-${look}-${i}`, '50%, 60%', '50%, 40%', 600); await d.sleep(800); }
+        if (!clear()) throw new Error("the visit's card stays under \"Add a visit\"");
         ctx.flow('tap-text', { TEXT: 'Open this visit: .*' }); await d.sleep(2000);
         ctx.flow('scroll-to', { TEXT: 'Photo 1 of .*' });
         shot(`1-thumbs-${look}`);

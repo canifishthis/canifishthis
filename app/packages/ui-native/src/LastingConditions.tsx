@@ -25,7 +25,7 @@ export function LastingConditions({ source, section, here, lead, palette }: {
       {held(HELD.days)}
       {v && (
         <View testID="lasting-gauge" style={{ padding: SOFT_PAD, gap: SPACE.s1, ...cardFace(palette) }}>
-          <Text style={{ ...TYPE.meta, color: palette.sub }}>{v.gauge.own ? W.gauge : W.bestGauge}</Text>
+          {!v.gauge.lake && <Text style={{ ...TYPE.meta, color: palette.sub }}>{v.gauge.own ? W.gauge : W.bestGauge}</Text>}
           {/* a plain link: this page is read before any script runs (react-native-web's `href`, which react-native does not type) */}
           <Text {...({ href: gaugePath(v.gauge.station, v.gauge.name) } as object)} style={{ ...TYPE.bodyStrong, color: palette.accent }}>{v.gauge.name}</Text>
           {v.gauge.far && <Text style={{ ...TYPE.meta, color: palette.ink }}>{W.away(v.gauge.far.about, v.gauge.far.way)}</Text>}

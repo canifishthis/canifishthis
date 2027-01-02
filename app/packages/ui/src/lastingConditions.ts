@@ -7,7 +7,7 @@ import { aboutKm, metresApart, monthAbbr, type Band } from "@app/core";
 import { usualShares, type PanelRoute, type SectionId, type StationId, type WaterSource } from "@app/data";
 import { useAsync, type Async } from "./async";
 
-export interface LastingGauge { readonly station: string; readonly name: string; /** it stands on this water */ readonly own: boolean; readonly far: { readonly about: string; readonly way: "up" | "down" | null } | null }
+export interface LastingGauge { readonly station: string; readonly name: string; /** it stands on this water */ readonly own: boolean; /** it reads a lake */ readonly lake?: true; readonly far: { readonly about: string; readonly way: "up" | "down" | null } | null }
 export interface LastingConditions {
   readonly gauge: LastingGauge;
   readonly controlled: boolean;
@@ -34,7 +34,7 @@ export async function readLasting(source: Reads, section: SectionId, here: { lat
   const months = async (st: StationId) => { const y = (await source.gaugeSeries(st, "year", "discharge"))?.value; return normalMonths(y?.yearBand ?? y?.band ?? []); };
   if (lake !== null) {
     const at = (await source.gaugePoints()).find((p) => p.station === lake);
-    return at ? { gauge: { station: lake, name: at.name, own: true, far: null }, controlled: false, months: [] } : null;
+    return at ? { gauge: { station: lake, name: at.name, own: true, lake: true, far: null }, controlled: false, months: [] } : null;
   }
   const panel = (await source.panelsFor([section])).get(section);
   if (!panel?.members.length) {
