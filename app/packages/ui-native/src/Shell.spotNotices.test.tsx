@@ -66,6 +66,7 @@ const settled = () => act(async () => { await new Promise((r) => setTimeout(r, 4
 
 it("no closure: open today, and the best day marked", async () => {
   await open(false);
+  // 1: one day marked; 3500: how long the test waits, in ms; no number of the release
   await waitFor(() => expect(said()).toEqual({ today: "Open today", best: 1 }), { timeout: 3500 });
 }, 30_000);
 
