@@ -47,7 +47,7 @@ export function GaugeBody({ source, station, palette, feed, notes, tidal = false
   const off = !!c?.offRecord?.includes(quantity);
   // a number newer than the one the feed compared is placed in the page's own normal range (`newerRank`)
   const own = c && rq && !noSignal && !noRecord && !r?.ranked ? newerRank({ ...c, tidal: tidal || c.tidal }, rq.quantity, rq.figure, readingAt(c, rq.quantity), o) : null;
-  const rank = typeof own === "number" ? own : r?.ranked ? r.percentile : null;
+  const rank = typeof own === "number" ? own : r?.ranked && r.percentile !== null ? r.percentile : null;
   const ranked = (!!r?.ranked || typeof own === "number") && !noRecord && !off;
   const today = localDate(clockNow());
   const drawn = ranked && o.state === "ready" && o.outlook.rows.length > 0;
@@ -65,7 +65,7 @@ export function GaugeBody({ source, station, palette, feed, notes, tidal = false
       {failed && <ErrorState palette={palette} size="body" testID="gauge-feed-failed" message={GAUGE_PAGE_WORDS.feedFailed} />}
       {r?.noReading && <SoftCard palette={palette}><Text testID="gauge-no-reading" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{r.noReading}</Text></SoftCard>}
       {current && (
-        <NowHead palette={palette} standing={ranked && rank !== null ? standingOf(rank) : "no-record"} of={quantity} at={ranked ? rank : null} day={today} said={typeof own === "number" ? standingLong(own) : r!.standing ?? W.normalFor(today)}
+        <NowHead palette={palette} standing={ranked && typeof rank === "number" ? standingOf(rank) : "no-record"} of={quantity} at={ranked ? rank : null} day={today} said={typeof own === "number" ? standingLong(own) : r!.standing ?? W.normalFor(today)}
                  flow={c!.discharge ?? null} level={c!.level ?? null} step={clarity?.on(today) ?? null} clarity={clarity?.colours} rise={big} dam={dam}>
           {(noRecord || (!ranked && own !== "loading" && r!.standing)) && <Text testID="gauge-standing" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{noRecord ?? r!.standing}</Text>}
           {r!.mean && !noRecord && <Text testID="gauge-mean" style={{ ...TYPE.body, color: palette.ink }}>{r!.mean}</Text>}

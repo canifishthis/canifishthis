@@ -64,3 +64,17 @@ describe("the word is about the number beside it", () => {
     expect([said("gauge-standing"), screen.queryByTestId("next-days") !== null]).toEqual([null, true]);
   });
 });
+
+describe("only readings kept on the phone", () => {
+  // MUTATION PIN (the Mac, Bulkley River at Quick with the signal off, 2027-01-02): "No forecast for this gauge", where its forecast had only not been read
+  it("says nothing of a forecast, says that the past years are missing, and Try again brings both", async () => {
+    let kept = true;
+    page({ runs: [runOf("CLEVER")], kept: () => kept });
+    await waitFor(() => expect(screen.queryByTestId("past-year-pending")?.querySelector("[role=button]")).toBeTruthy());
+    expect([screen.queryByTestId("next-days") !== null, said("next-days-none"), screen.queryByTestId("past-year"), said("now-word")]).toEqual([true, null, null, "Normal"]);
+    kept = false;
+    fireEvent.click(screen.getByTestId("past-year-pending").querySelector("[role=button]")!);
+    await waitFor(() => expect(screen.queryByTestId("past-year")).toBeTruthy());
+    expect([screen.queryByTestId("past-year-pending"), said("next-days-none"), screen.queryByTestId("next-days-look") !== null]).toEqual([null, null, true]);
+  });
+});

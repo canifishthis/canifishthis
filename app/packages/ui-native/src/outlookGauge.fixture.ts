@@ -22,8 +22,9 @@ const series = (span: string, runs: readonly Forecast[], model?: string): Series
 };
 
 /** `reading` replaces parts of the live reading; `lost` is asked before each series read, and true fails it */
-export const outlookGauge = (o: { runs?: readonly Forecast[]; reading?: Partial<Reading>; lost?: () => boolean } = {}): Pick<WaterSource, "gaugeNow" | "gaugeSeries" | "gaugeParameters"> => ({
+export const outlookGauge = (o: { runs?: readonly Forecast[]; reading?: Partial<Reading>; lost?: () => boolean; /** asked before each series read: true answers as a phone that kept only readings */ kept?: () => boolean } = {}): Pick<WaterSource, "gaugeNow" | "gaugeSeries" | "gaugeParameters"> => ({
   gaugeParameters: async () => ["discharge"],
   gaugeNow: async () => ({ fetchedAt: now(), value: { discharge: 30, level: null, percentile: 0.45, standing: "normal", at: new Date(now() - H).toISOString(), ...o.reading } as Reading }),
-  gaugeSeries: async (_st, span, _q, model) => { if (o.lost?.()) throw new Error("no signal"); return { fetchedAt: now(), value: series(span, o.runs ?? [], model) }; },
+  gaugeSeries: async (_st, span, _q, model) => { if (o.lost?.()) throw new Error("no signal"); const only = o.kept?.() ?? false, s = series(span, only ? [] : o.runs ?? [], model);
+    return { fetchedAt: now(), value: only ? { ...s, priorYears: [], readingsOnly: true as const } : s }; },
 });

@@ -22,6 +22,8 @@ export interface GaugeOutlook {
   /** asks again after a failure */
   readonly again: () => void;
   readonly state: "loading" | "failed" | "ready";
+  /** only readings kept on the phone could be had: what this gauge's forecasts and past years are is not known, so nothing is said to be absent */
+  readonly partial: boolean;
   /** what the days chart is built from, less its size; null: no reading or no normal range */
   readonly days: Omit<NextDaysInput, "width" | "height" | "nowLabel"> | null;
   readonly outlook: Outlook;
@@ -121,7 +123,10 @@ export function useGaugeOutlook(source: Pick<WaterSource, "gaugeSeries">, statio
   const year: Async<Series | null> = useSeries(source, station, "year", quantity, undefined, enabled, ask.n);
   // `dam` undefined: not read yet, and until it is a forecast may be one that must not be shown
   const now = near.state === "failed" || year.state === "failed" ? "failed" : near.state === "ready" && year.state === "ready" && dam !== undefined ? "ready" : "loading";
-  const state = useRetried(ask, now, String(station)) ? "failed" : now;
+  const only = (a: Async<Series | null>) => a.state === "ready" && !!a.value?.readingsOnly;
+  const partial = now === "ready" && (only(near) || only(year));
+  const lost = useRetried(ask, partial ? "failed" : now, String(station));   // asked again by itself, as a failed read is
+  const state = partial ? "ready" : lost ? "failed" : now;
   const runs = near.state === "ready" ? near.value?.forecasts ?? NO_RUNS : NO_RUNS;
   // the year is always asked with no pick, so its run is the one a gauge draws before anybody picks
   // a gauge with only the forecasts a reader has to ask for (`forecastDrawn`) draws none, and its list says so in its first row
@@ -141,6 +146,6 @@ export function useGaugeOutlook(source: Pick<WaterSource, "gaugeSeries">, statio
     const range = held.length > 1 && run?.model === OWN_MODEL ? { at: held.map((h) => h.at), low: held.map((h) => h.low), high: held.map((h) => h.high) } : null;
     const days = n ? { at: n.at, values: n.values, band: n.band, readingsFrom: n.fineFrom, forecast: dam ? null : s, range,
                        bandOn: (day: string) => band[indexOfDay(day)] ?? null, clarityOn } : null;
-    return { again: ask.again, state, days, outlook: days ? outlookOf(days) : { rows: [] }, run, from: quantity === "level" || dam ? null : from, missing: run && !dam ? missing : null, band, ...yearsOf(y) };
-  }, [near, year, runs, use, state, ask.again, clarityOn, dam, from, missing, quantity]);
+    return { again: ask.again, state, partial, days, outlook: days ? outlookOf(days) : { rows: [] }, run, from: quantity === "level" || dam || partial ? null : from, missing: run && !dam && !partial ? missing : null, band, ...yearsOf(y) };
+  }, [near, year, runs, use, state, partial, ask.again, clarityOn, dam, from, missing, quantity]);
 }

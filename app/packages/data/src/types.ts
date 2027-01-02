@@ -396,6 +396,8 @@ export interface Series {
   change?: SourceChange | null;
   /** (T2082) No `change`, and a forecast runs here: it can't tell if the river will rise or fall (the feed's `changeUnknown`). Absent otherwise. */
   changeUnknown?: true;
+  /** (T2196) Drawn from readings kept on the phone alone: the gauge's own file was never read, so its forecasts and past years are not known, not absent. */
+  readingsOnly?: true;
   /** (T1956) The B.C. day `change` and each forecast's own change compare with: the day the feed wrote them, on a kept copy not today. */
   changeFrom?: string;
   /**

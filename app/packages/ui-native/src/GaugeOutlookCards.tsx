@@ -109,10 +109,10 @@ function Said({ palette, label, word, beta, drop, children }: { palette: Palette
  * the word, its numbers under it, the clarity beside it, the bar from low to high, and what is coming. An estimate has a stretch on the bar where a
  * gauge has an arrow, and no numbers.
  */
-export function NowHead({ palette, standing, of = null, at, day, said, flow = null, level = null, could = null, step, clarity, rise, dam = null, children }: {
+export function NowHead({ palette, standing, of = "discharge", at, day, said, flow = null, level = null, could = null, step, clarity, rise, dam = null, children }: {
   palette: Palette; standing: Standing;
-  /** what the word is about, said first; null: flow where there is one */
-  of?: Quantity | null;
+  /** what the word is about: it names the head, and its number is first */
+  of?: Quantity;
   /** where it stands among past years, 0 to 1; a pair: somewhere in between; null: no record */
   at: number | readonly [number, number] | null;
   day: string;
@@ -129,15 +129,14 @@ export function NowHead({ palette, standing, of = null, at, day, said, flow = nu
   children?: ReactNode;
 }) {
   const unit = CONDITIONS_WORDS.unit;
-  const about = of ?? (flow === null && level !== null ? "level" : "flow");
   const numbers = [flow !== null ? `${figureIn(flow, "discharge")}\u00a0${unit.discharge}` : null, level !== null ? `${figureIn(level, "level")}\u00a0${unit.level}` : null].filter((t): t is string => !!t);
-  if (about === "level") numbers.reverse();
+  if (of === "level") numbers.reverse();
   const word = bandShort(standing), warning = dam ? (dam.by ? W.bigRise(dayName(dam.by)) : null) : rise ? W.rising(rise.up, rise.to, dayName(rise.day)) : null;
   return (
     <SoftCard palette={palette} testID="water-now">
       <View style={{ gap: SPACE.s3 }}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: SPACE.s4, rowGap: SPACE.s3 }}>
-          <Said palette={palette} label={about === "level" ? W.levelNow : W.flowNow} word={word ?? numbers[0] ?? W.noStep}>
+          <Said palette={palette} label={of === "level" ? W.levelNow : W.flowNow} word={word ?? numbers[0] ?? W.noStep}>
             {word && numbers.length > 0 && <Text testID="now-numbers" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{numbers.join(" · ")}</Text>}
             {!word && numbers[1] && <Text testID="now-numbers" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{numbers[1]}</Text>}
             {could && <Text testID="now-could" style={{ ...TYPE.body, color: palette.sub }}>{could}</Text>}
@@ -233,7 +232,7 @@ export function NextDaysCard({ palette, o, quantity, clarity: offered, rise, dam
           </>
         )}
       </View>
-      {!o.run && <Text testID="next-days-none" style={{ ...TYPE.meta, color: palette.sub, marginTop: SPACE.s2 }}>{dam?.warns === "no" ? W.damControls : W.noForecast}</Text>}
+      {!o.run && (!o.partial || dam?.warns === "no") && <Text testID="next-days-none" style={{ ...TYPE.meta, color: palette.sub, marginTop: SPACE.s2 }}>{dam?.warns === "no" ? W.damControls : W.noForecast}</Text>}
     </SoftCard>
   );
 }
@@ -248,6 +247,7 @@ export function PastYearCard({ palette, o, quantity }: { palette: Palette; o: Ga
   const y = shown.find((v) => v.year === picked) ?? shown[shown.length - 1];
   const unit = CONDITIONS_WORDS.unit[quantity];
   const vm = y ? buildPastYear({ year: y.year, values: y.values, band: o.band, width: width || 320, height: YEAR_H, at }) : null;
+  if (o.partial) return <PartPending palette={palette} what={NET_WORDS.part.pastYears} state="failed" onRetry={o.again} testID="past-year-pending" />;
   if (!y || !vm) return null;
   const r = vm.read, word = bandShort(r.standing);
   return (

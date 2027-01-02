@@ -244,7 +244,8 @@ export function useSeries(
   const key = seriesKey(station, span, parameter, model);
   const v = useFeedVersion("gauges");
   const got = useAsync(
-    () => (station ? askOnce(source, key, () => source.gaugeSeries(station, span, parameter, model))
+    // (T2196) asked again, the answer held is the one that was not good enough
+    () => (station ? askOnce(source, key, () => source.gaugeSeries(station, span, parameter, model), again ? 0 : undefined)
                    : Promise.resolve(null)),
     again ? `${key}#${v}#${again}` : `${key}#${v}`,
     station !== null && enabled,
