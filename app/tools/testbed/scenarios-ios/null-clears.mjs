@@ -34,8 +34,8 @@ const FRAMES = [
   { id: 'tulameen', q: 'Tulameen River', row: 'Show Tulameen River,.*', clears: false },
   { id: 'okanagan', q: 'Okanagan River', row: 'Show Okanagan River,.*', clears: true },
 ];
-// style.ts colorExpression("stream", "standing", resolveTheme("light")): the 0..100 stops, and `missing`
-const RAMP = ['5C3A12', 'B98443', 'E08A2B', '12857C', '1E86B8', '1D4ED8', '122A8F']
+// style.ts colorExpression("stream", "standing", resolveTheme("light")): the 0..100 colours (themes/light.json color.flow.f1, f2, f4, f5, f7), and `missing`
+const RAMP = ['933208', 'AD7107', '00656D', '4769FF', '122A8F']
   .map((h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)));
 const MISSING = [0xd5, 0xd5, 0xd5];
 // the card's day row (shell/ConditionsFoot.tsx): its buttons are `conditions-day-<d>` (0 is Now, 1..7 the days ahead) inside
