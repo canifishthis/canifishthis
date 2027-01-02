@@ -339,3 +339,6 @@ export function WaterDrop({ step, water, edge, paper }: { step: keyof typeof WAT
 export function RiverLine({ colour, width, dashed = false, w = 32 }: { colour: string; width: number; dashed?: boolean; w?: number }) {
   return <Svg aria-hidden width={w} height={12}><Path d={`M1 6H${w - 1}`} stroke={colour} strokeWidth={width} {...(dashed ? { strokeDasharray: "4,3" } : {})} /></Svg>;
 }
+
+/** (T2172) the line of a drawing that is no icon, on a 48 grid (the insects, `info/BugArt.tsx`) */
+export const DRAWN_LINE = { strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;

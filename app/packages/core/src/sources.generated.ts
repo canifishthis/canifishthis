@@ -44,6 +44,13 @@ export const LICENCES = {
     "short": "CC BY 4.0",
     "url": "https://creativecommons.org/licenses/by/4.0/"
   },
+  "ccByNc": {
+    "attribution": null,
+    "label": "Creative Commons Attribution-NonCommercial 4.0 (CC BY-NC 4.0)",
+    "link": null,
+    "short": null,
+    "url": "https://creativecommons.org/licenses/by-nc/4.0/"
+  },
   "ccBySaNc": {
     "attribution": null,
     "label": "Creative Commons Attribution-NonCommercial-ShareAlike 4.0 (CC BY-NC-SA 4.0)",
@@ -208,6 +215,7 @@ export const PUBLISHERS = {
   "esri": "Esri",
   "ffsbc": "Freshwater Fisheries Society of BC",
   "fontawesome": "Fonticons, Inc. (Font Awesome)",
+  "gbif": "GBIF.org",
   "isric": "ISRIC World Soil Information",
   "lucide": "Lucide Contributors",
   "mapbox": "Mapbox",
@@ -418,6 +426,26 @@ export const CREDITS = {
     "shows": "How far up a stream salmon and steelhead can swim (a model).",
     "url": "https://catalogue.data.gov.bc.ca",
     "wording": "Contains information licensed under the Open Government Licence – British Columbia: Freshwater fish habitat accessibility model (Province of B.C.)"
+  },
+  "hatches": {
+    "also": [
+      {
+        "licence": "oglCanada",
+        "wording": "Contains information licensed under the Open Government Licence – Canada."
+      },
+      {
+        "licence": "pdUsGov",
+        "wording": null
+      }
+    ],
+    "files": [],
+    "from": "GBIF.org (sightings, with iNaturalist's); Environment and Climate Change Canada (CABIN stream surveys); U.S. National Oceanic and Atmospheric Administration (NOAA) (air temperatures)",
+    "heading": "GBIF.org and Environment and Climate Change Canada and NOAA",
+    "licence": "ccByNc",
+    "name": "Insect hatches",
+    "shows": "When river and lake insects hatch. Which of them stream surveys found in a river. How warm a river's spring is.",
+    "url": "https://www.gbif.org",
+    "wording": "Insect sightings: GBIF.org and iNaturalist (CC BY-NC 4.0 and freer). CABIN: Contains information licensed under the Open Government Licence – Canada."
   },
   "hydat": {
     "also": [
@@ -794,6 +822,7 @@ export const CREDIT_ORDER = [
   "stocking",
   "depth",
   "river_places",
+  "hatches",
   "hydat",
   "forecast",
   "own_models",

@@ -47,6 +47,8 @@ const source = (kind: string, sections: number[], areaHa: number | null = 1234) 
   water: async () => ({ item: LAKE, name: "Test Lake", kind, sections: sections as unknown as SectionId[], areaHa }),
   waterBox: async () => BOX,
 });
+const facts = (access_points: unknown[]) => ({ species: [], reach: null, falls: [], dams: [], rapids: [], stream: null, stream_lakes: [],
+  lake: null, access: null, access_osm: null, falls_osm: [], fishways: [], access_points });
 const runs = { facts: null, problem: "failed", loading: false, chosen: [], pentad: 58 } as never;
 // a phone's layout (T1362: the Facts map's height and the title row are the phone's), whatever width jsdom's window has
 const mount = (src: ReturnType<typeof source>, over: Record<string, unknown> = {}) =>
@@ -122,8 +124,6 @@ describe("(T1297) no map without a chart: a lake with no depth lines, and a stre
 describe("(T1332, M2) a lake's public access points on its pinned map", () => {
   // (T1536 A) the key is on the map, behind its Key button
   const openKey = () => fireEvent.click(screen.getByTestId("info-depth-map-map-key").querySelector("[data-testid=map-key-chip]")!);
-  const facts = (access_points: unknown[]) => ({ species: [], reach: null, falls: [], dams: [], rapids: [], stream: null, stream_lakes: [],
-    lake: null, access: null, access_osm: null, falls_osm: [], fishways: [], access_points });
   const POINTS = [
     { kind: "launch", lon: -122.41, lat: 49.35, name: "North launch", source: "rec", camp_sites: null, possibly_private: null },
     { kind: "camp", lon: -122.40, lat: 49.36, name: "Lakeside", source: "rec", camp_sites: 40, possibly_private: null },
@@ -257,5 +257,38 @@ describe("(T1506, T1535) a charted lake's map keeps its place from the first fra
     mount(source("lake", [99]), { lakes: { file: "ready", facts: FACTS } });
     await screen.findByTestId("info-runs-failed");   // the page is drawn (its runs line says so) before the absence is asserted
     expect(screen.queryByTestId("info-depth-map-space")).toBeNull();
+  });
+});
+
+describe("(T2172) insect hatches on the Facts page", () => {
+  it("the small chart opens the hatch page over the facts, and back shuts it", async () => {
+    mount(source("lake", [12]));
+    fireEvent.click(await screen.findByTestId("info-hatch"));
+    expect(screen.getByTestId("hatch-note").textContent).toContain("Usual dates, most of them for Interior lakes");
+    const under = () => !!screen.getByTestId("info-hatch").closest('[aria-hidden="true"], [inert]');
+    expect(under()).toBe(true);                     // the facts beneath take no focus and are not read out
+    fireEvent.click(screen.getByTestId("hatch-back"));
+    expect([screen.queryByTestId("hatch-page"), !!screen.getByTestId("info-hatch"), under()]).toEqual([null, true, false]);
+  });
+  it("another water shows its facts, and so does the first one when it is gone back to", async () => {
+    const at = (item: string) => <LayoutWidthContext.Provider value={390}><WaterInfo source={source("lake", [12]) as never} item={item as ItemId} tapSid={12 as SectionId}
+      palette={LIGHT} runs={runs} offered lakes={{ file: "ready", facts: FACTS }} tiles={{} as never} lakeFeed={{ facts: FACTS } as never} onView={() => undefined} /></LayoutWidthContext.Provider>;
+    const r = render(at(LAKE));
+    fireEvent.click(await screen.findByTestId("info-hatch"));
+    expect(screen.getByTestId("hatch-page")).toBeTruthy();
+    r.rerender(at("gnis:other"));
+    await screen.findByTestId("info-hatch");
+    r.rerender(at(LAKE));
+    await screen.findByTestId("info-hatch");
+    expect(screen.queryByTestId("hatch-page")).toBeNull();
+  });
+  it("a river's point that could not be read is said, with Try again, and no dates are drawn", async () => {
+    held.facts = { ...facts([]), stream: { mouth_elev: 300, source_rise: 500, length: 20 } };
+    let asked = 0;
+    mount({ ...source("stream", [12], null), waterPoint: async () => { if (asked++ === 0) throw new Error("no geo"); return { lat: 50, lon: -120 }; } } as never);
+    expect((await screen.findByTestId("info-hatch-failed")).textContent).toContain("The app could not load the insect hatches");
+    expect(screen.queryByTestId("info-hatch")).toBeNull();
+    fireEvent.click(screen.getByTestId("info-hatch-retry"));
+    expect(await screen.findByTestId("info-hatch")).toBeTruthy();
   });
 });
