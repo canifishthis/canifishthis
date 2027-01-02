@@ -117,9 +117,9 @@ export function nativeRenderer(refs: NativeRefs, report: (e: unknown) => void, m
       const m = refs.map();
       return m ? visibleSections(await m.queryRenderedFeatures({ layers: [...VISIBLE_LAYERS] })) : [];
     },
-    drawn: async (layers) => {
+    drawn: async (layers, box) => {
       const m = refs.map();
-      return m ? (await m.queryRenderedFeatures({ layers: [...layers] })).length > 0 : false;
+      return m ? (await (box ? m.queryRenderedFeatures(box, { layers: [...layers] }) : m.queryRenderedFeatures({ layers: [...layers] }))).length > 0 : false;
     },
     // the same pick as the copy's (T175), measured
     waterBox: async (ids) => {

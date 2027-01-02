@@ -558,6 +558,23 @@ describe.each(Object.entries(PLATFORMS))("the map adapter contract: %s", (_name,
     expect(fine.mock.calls).toEqual([[true], [false]]);
   });
 
+  it("(T2211) whether land of No entry or no fishing is DRAWN on screen, said when it changes, and only in the band asked", async () => {
+    const closed = vi.fn(), all = "no_access,eco_reserve,park_closed";
+    let drawn = true;
+    answer = (layers) => (layers.join() === all && drawn ? [{ id: "" }] : []);
+    const view = render(<P.Map {...base({ data: undefined, highlight: undefined, onClosedLand: closed })} />);
+    await waitFor(() => expect(native.props ?? web.map).toBeTruthy());
+    P.settle();
+    await waitFor(() => expect(closed.mock.calls).toEqual([[true]]));
+    expect(log.filter((l) => l.startsWith("query")).at(-1)).toBe(`query viewport ${all}`);
+    drawn = false;
+    P.settle();
+    await waitFor(() => expect(closed.mock.calls).toEqual([[true], [false]]));
+    view.rerender(<P.Map {...base({ data: undefined, highlight: undefined, onClosedLand: closed, closedLandBand: { top: 80, height: 200 } })} />);
+    P.settle();
+    await waitFor(() => expect(log.filter((l) => l.startsWith("query")).at(-1)).toMatch(/80.*280/));
+  });
+
   it("(T1296 review, W46) a failed on-screen query is reported to onError, never dropped: the visible set and the shallow bands", async () => {
     const errors: string[] = [];
     answer = (layers) => { throw new Error(`no query: ${layers.join()}`); };

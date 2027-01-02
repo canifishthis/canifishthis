@@ -33,7 +33,8 @@ export function useChartOnMap({ charts, rest, page, fill, box, camera }: {
   /** what is being had, or could not be: a chart for the map, or the whole one to read */
   const [file, setFile] = useState<{ sheet: string; what: "map" | "read"; state: "opening" | "failed" } | null>(null);
   const on = charts?.list.find((c) => c.sheet === laid?.sheet && c.corners) ?? null;
-  const active = !!charts && (open || !!on);
+  const getting = file?.state === "opening" && file.what === "map";
+  const active = !!charts && (open || !!on || getting);
 
   const asked = useRef(0);
   const drop = useCallback(() => { asked.current += 1; setFile(null); }, []);
@@ -42,7 +43,7 @@ export function useChartOnMap({ charts, rest, page, fill, box, camera }: {
     const n = ++asked.current, wanted = () => asked.current === n;
     setFile({ sheet, what, state: "opening" });
     get(wanted).then((then) => { if (wanted()) { setFile(null); then?.(); } },
-                     (e: unknown) => { reportFailure(e); if (wanted()) setFile({ sheet, what, state: "failed" }); });
+                     (e: unknown) => { reportFailure(e); if (wanted()) { setFile({ sheet, what, state: "failed" }); setOpen(true); } });   // the menu says it
   }, []);
   const read = useCallback((c: DepthChart) => {
     if (!charts || (file?.state === "opening" && file.what === "read" && file.sheet === c.sheet)) return;      // a second tap while it opens
@@ -59,6 +60,17 @@ export function useChartOnMap({ charts, rest, page, fill, box, camera }: {
       return () => setLaid({ sheet: c.sheet, image, far });
     });
   }, [charts, ask, drop, read]);
+
+  /** (T2211) The word Chart on the map: the newest chart that has a place on it is laid at once, and the menu opens where there is a choice. With none of them
+   *  placed, or one laid or on its way already, the menu alone. */
+  const show = useCallback(() => { setUsed(true); setOpen(true); }, []);
+  const press = useCallback(() => {
+    const first = charts?.list.find((c) => c.corners);   // newest first (`parseDepthCharts`)
+    if (!charts || !first || on || getting) { show(); return; }
+    setUsed(true);
+    if (charts.list.length > 1) setOpen(true);
+    pick(first);
+  }, [charts, on, getting, pick, show]);
 
   const scan = useMemo<MapScan | null>(() => (on?.corners && laid
     ? { key: on.sheet, image: laid.image, far: laid.far, corners: on.corners, paper } : null), [laid, on, paper]);
@@ -78,7 +90,7 @@ export function useChartOnMap({ charts, rest, page, fill, box, camera }: {
     /** a white page hides what lies under it: no launch marks, so no key for them */
     covered: !!on && paper,
     lockTo: active ? CHART_MAP_LOCK : null,
-    show: useCallback(() => { setUsed(true); setOpen(true); }, []),
+    show, press,
     close: useCallback(() => { drop(); setOpen(false); }, [drop]),
     pick, read, setPaper, onMenuHeight: setMenu, onMapHeight: setPaneHeight,
   };

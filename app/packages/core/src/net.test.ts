@@ -37,6 +37,9 @@ describe("bad connections in words", () => {
     expect(partLine(NET_WORDS.part.salmon, "failed", false)).toBe("The app could not load the salmon rules");
     expect(partLine(NET_WORDS.part.salmon, "ready", false)).toBeNull();
   });
+  it("(T2211) a wait past five seconds, and the stocked fish that did not come", () => {
+    expect([NET_WORDS.waiting.still, NET_WORDS.part.failed(NET_WORDS.part.stocked), NET_WORDS.part.retry]).toEqual(["Still loading", "The app could not load the stocked fish", "Try again"]);
+  });
   it("the B.C. Synopsis is offered with its size and time", () => {
     expect(NET_WORDS.pdf.offer(25_041_728, 500)).toBe("The B.C. Synopsis is 25.0 MB — about 8 min on this connection.");
     expect(NET_WORDS.pdf.offer(25_041_728, null)).toBe("The B.C. Synopsis is 25.0 MB.");

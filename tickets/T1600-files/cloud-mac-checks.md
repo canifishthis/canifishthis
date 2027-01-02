@@ -608,6 +608,14 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     (d) Clear the app's data or install anew, open Chilliwack River > Conditions on a slow line: a loading sign, then "Flow now"; never "Estimate for this spot" first. No word is cut with the largest text on (a).
     (e) Conditions map on a place with an unsure day (North Thompson near Blue River on 2027-01-02): those days wear a "?", and under the days stands "? Forecast unsure"; also with the largest text.
 
+89. T2211, seven fixes of the screens audit. BEFORE MERGE, a build of its branch's last commit on an Android phone or emulator and the iPhone simulator, on staging's data.
+    (a) Conditions, over the Fraser Valley: press each day in turn. The day buttons never move up or down. River names with arrows read as one label ("Chehalis Wed"). Press "rivers rise a lot": the grey patch says "Other rivers".
+    (b) Layers > Private land on, then Key on Conditions: the private land sample looks like the land on the map, and the key names Gauge and Not fishable. Facts > Runs: lakes are as strong as rivers.
+    (c) Open Vedder River > Facts, and then > Map: "No entry or no fishing" stands under the small map, and at the foot of the Map tab; it goes when you zoom in where no such land is in view. Open the small map to full size: same. The map never swings or closes the app (iPhone).
+    (d) Cultus Lake > Facts: one press on Chart lays the chart on the map. A second press opens the list where a lake has more than one.
+    (e) Search "fraser river gauge": "Show all 19 gauges" (the number may differ), open one, go back with the phone's Back and with the page's own: both return to the list.
+    (f) No signal after a clean start: Conditions says "Could not load the river readings" with Try again; Facts > Stocked says "The app could not load the stocked fish". Largest text: no word is cut in (a) to (f).
+
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).
 The tests for deliberate breaks (T1041, new test files only): their logic ran in the cloud.

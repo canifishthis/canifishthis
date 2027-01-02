@@ -44,6 +44,8 @@ export const NET_WORDS = Object.freeze({
     regs: "Loading the regulations",
     offline: "Offline. The page loads when you are back online.",
     retrying: (n: number) => `Connection lost. Trying again (${n})`,
+    /** (T2211) under the turning fish once it has turned for 5 seconds */
+    still: "Still loading",
   },
   /** a part of a page that is not there yet, or cannot come */
   part: {
@@ -64,6 +66,8 @@ export const NET_WORDS = Object.freeze({
     pastYears: "the past years of this gauge",
     /** (T1689) the Conditions tab: which gauges speak for the water, or their file, could not be read */
     gauges: "the gauges for this water",
+    /** (T2211) the stocked fish of a lake, and of the map */
+    stocked: "the stocked fish",
     /** (T368) a lazy part whose code could not be fetched */
     code: "Couldn’t load this part of the app. Check your connection.",
   },

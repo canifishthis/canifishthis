@@ -155,11 +155,11 @@ export function describeBy(near: readonly NearPlace[]): NearPlace | null {
   return near.filter((p) => !NEAR_NEVER.includes(p.name)).sort((a, b) => cost(a) - cost(b) || a.name.localeCompare(b.name))[0] ?? null;
 }
 
-/** "near Fernie · 3 km away", "at Hope", or "near Fernie · under 1 km away" ("away", T2144: without it the number read as the river's length). */
+/** "3 km from Fernie", "at Hope", or "under 1 km from Fernie" (T2211: "3 km away" was read as the distance from the reader). */
 export function wherePhrase(p: { name: string; km: number } | null): string | null {
   if (!p) return null;
   if (p.km < 0.05) return `at ${p.name}`;
-  return `near ${p.name} · ${p.km < 1 ? "under 1 km" : `${Math.round(p.km)} km`} away`;
+  return `${p.km < 1 ? "under 1 km" : `${Math.round(p.km)} km`} from ${p.name}`;
 }
 
 /*
@@ -181,7 +181,7 @@ export function nearRowSub(kind: string, km: number): string {
 }
 
 /**
- * The line under a searched water: "Stream · Region 4 · MU 4-1 · near Fernie · 3 km" (T247: where it is, from `areaPhrase`; two waters of one name differ by it). A name shared by several waters with no town to
+ * The line under a searched water: "Stream · Region 4 · MU 4-1 · 3 km from Fernie" (T247: where it is, from `areaPhrase`; two waters of one name differ by it). A name shared by several waters with no town to
  * tell it apart says so ("Stream · no town within 25 km"); a unique name needs no where.
  */
 export function waterRowSub(kind: string, near: { name: string; km: number } | null, dup: boolean,
@@ -190,10 +190,10 @@ export function waterRowSub(kind: string, near: { name: string; km: number } | n
   return [kindWord(kind), area || null, where].filter(Boolean).join(" · ");
 }
 
-/** A searched water's name with its where, as spoken (the "·" is noise read aloud): "Elk River, near Fernie, 3 km". */
+/** A searched water's name with its where, as spoken (the "·" is noise read aloud): "Elk River, 3 km from Fernie". */
 export function spokenName(name: string, near: { name: string; km: number } | null, area: string = ""): string {
   const where = wherePhrase(near);
-  return [name, area ? area.replace(/ · /g, ", ") : null, where ? where.replace(" · ", ", ") : null].filter(Boolean).join(", ");
+  return [name, area ? area.replace(/ · /g, ", ") : null, where].filter(Boolean).join(", ");
 }
 
 /**
@@ -292,6 +292,8 @@ export const SEARCH_BAR = {
   /** (T2100, owner 2026-12-28 "A: Best match") the line that lists every place found, and the waters under the places */
   allPlaces: (n: number) => (n === 1 ? "Show 1 place" : `Show all ${n} places`),
   otherWaters: "Other waters",
+  /** (T2211) the line that lists every gauge found */
+  allGauges: (n: number) => `Show all ${n} gauges`,
   /** The heading over the group names that only point (`seeLine`): names the regulations print, not waters. */
   seeHead: "In the regulations",
   /** The sheet before two letters are typed. */

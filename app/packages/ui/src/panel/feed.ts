@@ -22,6 +22,8 @@ export type PanelFeed = {
   /** (T2181) How clear the rivers are (`GaugeFeed.clarity`). */
   clarity?: GaugeFeed["clarity"];
   clarityPlaces?: GaugeFeed["clarityPlaces"];
+  /** (T2211) Sends again what hangs (`GaugeFeed.stuck`). */
+  stuck?: GaugeFeed["stuck"];
 };
 
 /**

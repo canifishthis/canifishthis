@@ -113,7 +113,7 @@ type Data = NonNullable<MapProps["data"]>;
 
 export function Map({ at, theme, view, modes, groups, hide, show, initial, data, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, chrome, onError,
                       onMoved, onMapPoint, onLongPress, onOpenLab, highlight, inSeason, water, waterLine, selection = "outline", marker, style, gauges,
-                      onVisible, onDepthFine, pins, bare, creditsChip, creditsWindow, cornerButton, fit, status, standing, temps, lakes, stocked, charts, salmon, method, issue, known, conditions, halves, closedParts, runs, parked, focus, veil, near,
+                      onVisible, onDepthFine, onClosedLand, closedLandBand, pins, bare, creditsChip, creditsWindow, cornerButton, fit, status, standing, temps, lakes, stocked, charts, salmon, method, issue, known, conditions, halves, closedParts, runs, parked, focus, veil, near,
                       basemap, marks, onPressMark, spots, me, onImageryError: _noTileErrors,
                       onRegion: _noPrefetch, insetTop = 0, cornerHeight, rail, creditsBottom = 0, zoomControls, trace, info, scan, lockTo, onOpenLink, useBackLayer, modalBack, onDrawn, lookKey, onLookDrawn, corridors, stretch, litLine }: MapProps) {
   // (T1446) the atlas's key map in force BEFORE any effect reads or writes a feature (`tile-keys.ts`, the one boundary)
@@ -150,7 +150,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   // Callbacks through refs: the SDK handlers are registered once, and an inline arrow from a caller must not
   // re-register them (or, for the style, swap it).
   live.cb.current = { onError, onMoved, onMapPoint, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge,
-                      onVisible, onDepthFine, onLongPress } satisfies Handlers;
+                      onVisible, onDepthFine, onClosedLand, onLongPress } satisfies Handlers;
   const { report, gone } = useMapReport(live);
   /** (T317) the boundary marks and their press, read by the tap (`onPress`) and the label measure (`anchorMarks`) */
   const marksNow = useRef(marks);
@@ -241,7 +241,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   const { litText, litWritten, colouringSwapped } = useFeatureState(live, {
     highlight, water, near, inSeason, selection, colouring, adapter, renderer, sectionData, gen, styled, drawn, report });
   const { reportVisible, settleAsk, copyDraw, wantWhole, onRendered } = useDrawn(live, {
-    highlight, fit, onDrawn, onVisible, onDepthFine, map: mapRef, renderer, hold, looks, sayLook, litText, litWritten, gen, styled,
+    highlight, fit, onDrawn, onVisible, onDepthFine, onClosedLand, closedLandBand, map: mapRef, renderer, hold, looks, sayLook, litText, litWritten, gen, styled,
     setDrawn, report });
   const mapAt = useZoomButtons(live, bare, renderer);
   const copyData = useWaterCopyKeep(live, { at, highlight, water, waterLine, copy: copyRef, look, renderer, labelWater: colouring.water, report });

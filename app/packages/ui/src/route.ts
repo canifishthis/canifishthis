@@ -177,7 +177,8 @@ export type RouteAction =
    * (T1194) A gauge dot tapped on the Conditions map (or `?gauge=`): that gauge's page. Built ONLY by `openGauge`
    * (openWater.ts). Only from browse mode.
    */
-  | { type: "openGauge"; station: StationId; /** keep the open water under it (T2196) */ over?: true }
+  | { type: "openGauge"; station: StationId; /** keep the open water under it (T2196) */ over?: true;
+      /** (T2211) Picked from search's list: the search stays open under it, and Back returns to that list. */ found?: true }
   /** (T48) Open or close search over the map on screen. */
   | { type: "search"; open: boolean }
   /** `parts` (T1140): onto the Map with its list of parts open (`WaterFrame.parts`; on another view it means nothing). */
@@ -312,8 +313,8 @@ export function reduce(r: Route, a: RouteAction): Route {
         const from: BrowseRoute = r.adding === null ? r : { ...r, adding: null };
         return f === null ? r : { mode: "water", from: a.fromSearch ? { ...from, search: false } : from, stack: [f] };
       }
-      // (T1194) the gauge's page over the browse state, search closed (a tap on a dot beside open results ends them)
-      case "openGauge": return { mode: "gauge", station: a.station, from: r.search ? { ...r, search: false } : r };
+      // (T1194) the gauge's page over the browse state, search closed (a tap on a dot beside open results ends them; one picked from them does not)
+      case "openGauge": return { mode: "gauge", station: a.station, from: r.search && !a.found ? { ...r, search: false } : r };
       // a spot opens over the map it was picked on (the rail's menu); back returns to that map
       case "openSpot": return { ...r, spot: a.id, adding: null, search: false };
       case "savedSpot": return { mode: "browse", tab: "spots", spot: a.id, adding: null, search: false };

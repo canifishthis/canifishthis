@@ -15,7 +15,7 @@
  * the session's profile (D8), the sheet a `SheetKey` the page opens like any press would. A bad value throws, naming it,
  * so a typo in a test never opens some other page silently.
  */
-import { HORIZONS, WATER_VIEWS, parseSheetKey, mapHorizon, type Horizon, type SheetKey, type Tab, type Who, bcNow, isIsoDay, isoDayNumber, loadOnceBy, reportFailure, reportOnce, shiftDay } from "@app/core";
+import { HORIZONS, WATER_VIEWS, parseSheetKey, mapHorizon, type Horizon, type InfoSegment, type SheetKey, type Tab, type Who, bcNow, isIsoDay, isoDayNumber, loadOnceBy, reportFailure, reportOnce, shiftDay } from "@app/core";
 import { isItemId, timedFetch, type ItemId, type StationId } from "@app/data";
 import { openGauge, openWater } from "./openWater";
 import type { StreamPlace } from "@app/data/regs/place";
@@ -28,9 +28,9 @@ import { HOME, reduce, waterFrame, type BrowseTab, type LatLon, type Route, type
  *  is read once at start and gone at the first write; `ix` is read, never written. (T369, owner
  *  2026-11-04: the address holds what defines the view a reader would share or reload into) `here` / `tap` the tapped
  *  point, `browse` the tab, `spot` an open spot, `date` the chosen day when not today, `forecast` / `horizon` the Conditions
- *  forecast day; transient UI (folds, scroll memory) is not in it. */
+ *  forecast day, `facts` (T2211) the Facts map that is chosen or the Facts page that is open; transient UI (folds, scroll memory) is not in it. */
 export const ROUTE_KEYS = ["regs", "blk", "m", "whole", "ix", "part", "view", "tab", "sheet", "scroll", "show", "fit",
-                          "here", "tap", "browse", "spot", "date", "forecast", "horizon", "gauge"] as const;
+                          "here", "tap", "browse", "spot", "date", "forecast", "horizon", "gauge", "facts"] as const;
 const BROWSE_TABS: readonly BrowseTab[] = ["map", "conditions", "runs", "spots", "more"];
 /** (T369 D11, T2090) `browse=<tab>`: the tab the map's address was copied on, read one way for the web and the phone's app link. Null: not named. */
 export function linkTab(q: URLSearchParams, bad: LinkBad): BrowseTab | null {
@@ -63,7 +63,14 @@ export function fitOf(v: string): FitBox | string {
 }
 
 /** (T369) What the address keeps beside the route: the Shell's one day (null: today) and the Conditions horizon. */
-export interface AddressState { day: Date | null; horizon: Horizon }
+export interface AddressState { day: Date | null; horizon: Horizon; facts?: FactsPlace }
+/** (T2211) the Facts pages that have a page of their own behind their card (`WaterViews.tsx`) */
+export const FACTS_TOPICS = ["runs", "stocked", "hatch"] as const;
+/** the Facts page open on a water (null: an unnamed reach) */
+export interface FactsTopicAt { readonly item: ItemId | null; readonly key: string }
+/** (T2211) The Facts map that is chosen, and the Facts page that is open: a reload comes back to both. */
+export interface FactsPlace { readonly map: InfoSegment; readonly topic: FactsTopicAt | null }
+const FACTS_MAPS: readonly InfoSegment[] = ["stocked", "depth"];   // Runs is where it starts, and goes unsaid
 /**
  * (T582, T580 F3) WHAT THE ADDRESS KEEPS: the regulations day (it is a plan, and a link carries it), and NOT the Conditions
  * horizon. The phone has no address, so a cold start there is on Now; the web used to restore the horizon from the address
@@ -72,7 +79,7 @@ export interface AddressState { day: Date | null; horizon: Horizon }
  * still names the horizon it was sent from, and both platforms read it alike (`parseStartLink`). The in-memory hold of a
  * recreated activity (`place.address`) keeps both, on both platforms.
  */
-export const addressKept = (a: AddressState): AddressState => ({ day: a.day, horizon: 0 });
+export const addressKept = (a: AddressState): AddressState => ({ day: a.day, horizon: 0, ...(a.facts ? { facts: a.facts } : {}) });
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 /** A point as the address writes it: 5 decimals (about a metre). */
 const pt = (p: LatLon) => `${p.lat.toFixed(5)},${p.lon.toFixed(5)}`;
@@ -119,6 +126,8 @@ export function routeSearch(r: Route, current = "", place: StreamPlace | null = 
     if (f.item !== null && f.gauge && f.view === "conditions") q.set("gauge", f.gauge);
     // (T203, T369) the map framed on the whole water (a search Open's) — said, so a water named alone is its own part
     if (f.whole) q.set("whole", "1");
+    const topic = extra?.facts?.topic;
+    if (f.view === "info" && topic && topic.item === f.item && (FACTS_TOPICS as readonly string[]).includes(topic.key)) q.set("facts", topic.key);
   } else if (r.mode === "gauge") {
     // (T1194) a gauge's page: its station; Back from a reload lands on the Conditions map (`parseStartLink`)
     q.set("gauge", r.station);
@@ -126,6 +135,7 @@ export function routeSearch(r: Route, current = "", place: StreamPlace | null = 
     // (T369 D11) browsing: the tab (the Map tab unsaid) and an open spot
     if (r.tab !== HOME.tab) q.set("browse", r.tab);
     if (r.spot !== null) q.set("spot", r.spot);
+    else if (r.tab === "runs" && extra?.facts && FACTS_MAPS.includes(extra.facts.map)) q.set("facts", extra.facts.map);
   }
   if (extra) {
     if (extra.day && ymd(extra.day) !== ymd(now)) q.set("date", ymd(extra.day));
@@ -191,6 +201,8 @@ export interface StartLink {
   notice: StartNotice | null;
   /** (T369 D10) the Conditions forecast horizon the link was on; null: Now. */
   horizon?: Horizon | null;
+  /** (T2211) the Facts map or the Facts page the address was on. Absent: none named. */
+  facts?: FactsPlace;
   /** (T369 D5) the link was a TAPPED frame's: where on the water ("you are here"; null: a tap with no point). Resolved
    *  with the place (`resolveStartLink`) into the frame's tap. Absent: not a tap. */
   tap?: { at: LatLon | null } | null;
@@ -452,12 +464,15 @@ export function parseStartLink(search: string, now: Date = bcNow()): StartLink |
     if (gaugeS !== null && (show !== null || fit !== null || spot !== null || named !== null))
       bad("gauge", "a station beside show=, fit=, spot= or browse= (a link opens one place)");
     if (show !== null && !isItemId(show)) bad("show", "an item id");
+    const factsS = q.get("facts");
+    if (factsS !== null && !(tab === "runs" && (FACTS_MAPS as readonly string[]).includes(factsS))) bad("facts", `${FACTS_MAPS.join("|")} beside browse=runs`);
     if (show !== null && fit !== null) bad("fit", "a box beside show= (a link frames one or the other)");
     const browse = reduce(HOME, { type: "tab", tab });
     const route = gaugeS !== null ? reduce(reduce(HOME, { type: "tab", tab: "conditions" }), openGauge(gaugeS as StationId))
       : spot !== null ? reduce(browse, { type: "openSpot", id: spot }) : browse;
     return { route, day, regs: { tab: "keep", sheet: null, scroll: 0 }, who: null, theme: null,
-             arrive: show as ItemId | null, place: null, notice: past ? "day-past" : null, horizon, ...(fit ? { fit } : {}) };
+             arrive: show as ItemId | null, place: null, notice: past ? "day-past" : null, horizon, ...(fit ? { fit } : {}),
+             ...(factsS !== null ? { facts: { map: factsS as InfoSegment, topic: null } } : {}) };
   }
   if (item !== null && !isItemId(item)) bad("regs", "an item id");
   // (T1010) a water's link opens on the water: a box beside it would be two places at once
@@ -500,8 +515,11 @@ export function parseStartLink(search: string, now: Date = bcNow()): StartLink |
   const start = pageStartOn(view, regs, (k) => q.has(k), "start link");
   // (T1140) a PLAIN link names the water alone: nothing in it says which view, part or place of the page to open
   const plain = item !== null && where === null && !NOT_PLAIN_KEYS.some((k) => q.has(k));
+  const factsS = q.get("facts");
+  if (factsS !== null && !(view === "info" && (FACTS_TOPICS as readonly string[]).includes(factsS))) bad("facts", `${FACTS_TOPICS.join("|")} beside view=info`);
   const link: StartLink = { route, day, regs: start.regs, who, theme, arrive: item as ItemId | null, place,
                             notice: past ? "day-past" : null, horizon, tap, ...(start.dropped.length ? { dropped: start.dropped } : {}),
-                            ...(plain ? { plain: true as const } : {}) };
+                            ...(plain ? { plain: true as const } : {}),
+                            ...(factsS !== null ? { facts: { map: "runs" as const, topic: { item: item as ItemId | null, key: factsS } } } : {}) };
   return link;
 }

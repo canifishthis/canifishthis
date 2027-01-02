@@ -12,7 +12,7 @@
  */
 import { useEffect, useMemo, useRef } from "react";
 import {
-  MAP_KEY, NEAR_KM, foldLakes, WATER_STATUS, SEARCH_BAR, SEARCH_FIND, boxAround, closedKey, duplicateNames, extentOf, nameKey, rankNear, seeLine, townBox, waterCaption,
+  MAP_KEY, NEAR_KM, closeGauges, foldLakes, WATER_STATUS, SEARCH_BAR, SEARCH_FIND, boxAround, closedKey, duplicateNames, extentOf, nameKey, rankNear, seeLine, townBox, waterCaption,
   finfishOn, waterAnswers, waterStatusOn, watersNear, pointResult,
   reported, type AreaAsk, type PointResult, type Bbox, type Extent, type LatLon, type SalmonDot, type SalmonFacts, type SalmonMapStatus, type StatusIndex, type WaterStatus } from "@app/core";
 import type { ItemId, NameHit, NearHit, PlaceHit, PointerHit, WaterSource, SectionId } from "@app/data";
@@ -228,6 +228,8 @@ export interface SearchPick {
   town: PlaceHit | null;
   /** (T2100) "Show all 6 places" pressed: every place found is listed, until the text changes. */
   allPlaces?: true;
+  /** (T2211) "Show all 17 gauges" pressed: every gauge found is listed, until the text changes. */
+  allGauges?: true;
   /** (T2200) "Show all 72 lakes" pressed: the group (its biggest lake) whose lakes are listed, until the text changes. */
   openLakes?: ItemId;
 }
@@ -256,6 +258,8 @@ export type SearchAction =
   | { t: "go"; target: SearchTarget }
   /** (T2100) The line "Show all 6 places". */
   | { t: "places" }
+  /** (T2211) The line "Show all 17 gauges". */
+  | { t: "gauges" }
   /** (T2200) The line "Show all 72 lakes" of the group whose biggest lake is `item`. */
   | { t: "lakes"; item: ItemId }
   /** "All results" from a town's list. */
@@ -277,11 +281,13 @@ export function searchStep(s: SearchPick, a: SearchAction):
     case "typed":
       return { pick: NO_PICK, leave: null };
     case "back":
-      return { pick: s.allPlaces || s.openLakes ? { ...NO_PICK, ...(s.allPlaces && { allPlaces: true }), ...(s.openLakes && { openLakes: s.openLakes }) } : NO_PICK, leave: null };
+      return { pick: s.allPlaces || s.allGauges || s.openLakes ? { ...NO_PICK, ...(s.allPlaces && { allPlaces: true }), ...(s.allGauges && { allGauges: true }), ...(s.openLakes && { openLakes: s.openLakes }) } : NO_PICK, leave: null };
     case "lakes":
       return { pick: { ...s, openLakes: a.item }, leave: null };
     case "places":
       return { pick: { ...s, allPlaces: true }, leave: null };
+    case "gauges":
+      return { pick: { ...s, allGauges: true }, leave: null };
     case "select":
       // (T1482) a point, like a town, needs no second step: the map shows it at once; there is nothing to open
       if (a.target.kind === "place") return { pick: { ...s, selected: null, town: a.target.place }, leave: null };
@@ -434,7 +440,7 @@ export interface SearchSession {
   lakeGroups?: ReadonlyMap<ItemId, string>;
   /** (T1482) the point the search text reads as ("49.0975, -121.9671", the town it is near); null: none */
   point: PointResult | null;
-  /** (T2196) the river gauges whose name or number matches */
+  /** (T2196) the river gauges whose name or number matches, all of them (T2211) */
   gauges: readonly GaugeHit[];
 }
 
@@ -469,7 +475,11 @@ export function useSearchSession(source: WaterSource, memory: SearchMemory, open
   }, `search-gauges:${idOfSource(source)}`, open && !!feed);
   // for the words the list was answered for, so the rows change together and not at every letter
   const asked = typed ? last.current.query ?? "" : "";
-  const gauges = useMemo(() => (asked ? gaugeHits(asked, points.value ?? []) : NO_GAUGES), [asked, points.value]);
+  // (T2211) a slip is forgiven only where nothing has the very name typed: "elk lake" is not a slip for a gauge
+  const close = useMemo(() => { let of: ((q: string, limit: number) => GaugeHit[]) | null = null;
+    return (q: string, limit: number) => (of ??= closeGauges((points.value ?? []).flatMap((g) => (g.name ? [{ ...g, name: g.name }] : []))))(q, limit); }, [points.value]);
+  const sure = !!results.named || !!results.exact?.size;
+  const gauges = useMemo(() => (asked ? gaugeHits(asked, points.value ?? [], sure ? null : close) : NO_GAUGES), [asked, points.value, sure, close]);
   const held = last.current;
   const busy = typed && !answered && hits.state !== "failed" && !held.waters.length && !held.places.length
     && !held.pointers.length && !held.cuts?.length;

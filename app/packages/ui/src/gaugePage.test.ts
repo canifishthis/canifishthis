@@ -37,6 +37,15 @@ describe("(T1194) the reading as the page says it", () => {
   });
 });
 
+describe("(T2211) with no signal the number stays, and so does what ice does to it", () => {
+  it("the ice line is its own; with a signal the standing says it", () => {
+    const at = new Date(FED).toISOString();
+    expect(gaugeReadingVM(reading({ percentile: null, ice: true }), null, FED, false, at)).toMatchObject({ figure: "8.01 m³/s", ice: "Ice can make this reading too high." });
+    expect(gaugeReadingVM(reading(), null, FED, false, at).ice).toBeNull();
+    expect(gaugeReadingVM(reading({ percentile: null, ice: true }), null, FED).ice).toBeNull();
+  });
+});
+
 describe("(T1685) the time said is the shown quantity's own", () => {
   const ago = (h: number) => new Date(FED - h * 3_600_000).toISOString();
   it("an older flow is said with its own age, not the level's", () => {

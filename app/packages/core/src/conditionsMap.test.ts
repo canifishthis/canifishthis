@@ -74,8 +74,10 @@ describe("the card's line", () => {
     expect(line(at("Elk", 2), at("Bull", 2))!.text).toBe("2 rivers rise a lot on Sun");
     expect(line(at("Elk", 2), at("Bull", 2), at("Coldwater", 5))).toMatchObject({ text: "3 rivers rise a lot, most Sun", short: "3 rivers rise a lot" });
   });
-  it("as many on two days: the sooner is named", () => {
-    expect(line(at("Elk", 5), at("Bull", 2))!.text).toBe("2 rivers rise a lot, most Sun");
+  // MUTATION PIN (T2211): "2 rivers rise a lot, most Sun" with one of them on Sunday
+  it("(T2211) a day that no more than half of them share is not named", () => {
+    expect(line(at("Elk", 5), at("Bull", 2))).toMatchObject({ text: "2 rivers rise a lot", short: "2 rivers rise a lot" });
+    expect(line(at("Elk", 2), at("Bull", 2), at("Coldwater", 5), at("Tulameen", 6))!.text).toBe("4 rivers rise a lot");
   });
   it("drops are said where nothing rises, and only marked where something does", () => {
     const drop = at("Bull", 4, { dir: "down", percentile: 0.05 });
@@ -102,6 +104,6 @@ it("the words, whole", () => {
   expect(Object.values(W).flatMap((w): unknown[] => (typeof w === "object" ? Object.values(w) : [w])).map((w) => (typeof w === "function" ? (w as (x: never) => string)("Mon" as never) : w))).toEqual([
     "Day", "Low", "Normal", "High", "Clear", "Stained", "Dirty", "Not known", "No forecast", "?", "Forecast unsure", "Forecast", "Clarity forecast ends Mon", "Key", "Map key",
     "Flow, compared with past years on this date", "A big change is coming. The colour is the flow it will reach.",
-    "Gauge on this river", "No gauge, estimated from other rivers", "No estimate", "How clear the water is: not known",
+    "Gauge on this river", "No gauge, estimated from other rivers", "No estimate", "Gauge", "Other rivers", "How clear the water is: not known",
     "many rivers rise a lot", "many rivers drop a lot", "Mon rivers rise a lot", "Mon rivers drop a lot", " on Mon", ", most Mon"]);
 });

@@ -5,7 +5,7 @@
 import { useEffect, useRef } from "react";
 import type { MapProps } from "../map-props";
 import type { WebMapRefs } from "./refs";
-import { DEPTH_FINE_LAYERS } from "../sections";
+import { CLOSED_LAND_LAYERS, DEPTH_FINE_LAYERS } from "../sections";
 
 /** A query that failed: to the caller's `onError` (the app shows and reports it), never swallowed. */
 function fail(onError: WebMapRefs["lookError"], e: unknown) {
@@ -75,22 +75,27 @@ export function useVisible({ map, renderer, lookError }: WebMapRefs, onVisible: 
  * visible set is: `false` for a screen with none (an empty screen too: a pan away clears the key's line), said only when it
  * changes, and a failed query reported, never a stale answer. The native half is `../native/useDrawn.ts` `reportVisible`.
  */
-export function useDepthFine({ map, renderer, lookError }: WebMapRefs, onDepthFine: MapProps["onDepthFine"]) {
-  const cbRef = useRef(onDepthFine);
-  cbRef.current = onDepthFine;
+export function useDepthFine(refs: WebMapRefs, onDepthFine: MapProps["onDepthFine"]) { useLayersDrawn(refs, DEPTH_FINE_LAYERS, onDepthFine); }
+
+/** (T2211) Whether land of "No entry or no fishing" is drawn on screen (`MapProps.onClosedLand`), or in `band` of it. */
+export function useClosedLand(refs: WebMapRefs, onClosedLand: MapProps["onClosedLand"], band: MapProps["closedLandBand"]) { useLayersDrawn(refs, CLOSED_LAND_LAYERS, onClosedLand, band); }
+
+function useLayersDrawn({ map, renderer, lookError }: WebMapRefs, layers: readonly string[], on: ((drawn: boolean) => void) | undefined, band?: MapProps["closedLandBand"]) {
+  const cbRef = useRef(on);
+  cbRef.current = on;
   useEffect(() => {
     const m = map.current, r = renderer.current;
-    if (!m || !r || !onDepthFine) return;
+    if (!m || !r || !on) return;
     let last: boolean | null = null;
     const report = () => {
-      r.drawn(DEPTH_FINE_LAYERS).then((drawn) => {
+      r.drawn(layers, band && [[0, band.top], [m.getContainer().clientWidth, band.top + band.height]]).then((drawn) => {
         if (drawn !== last) { last = drawn; cbRef.current?.(drawn); }
       }).catch((e: unknown) => fail(lookError, e));
     };
     m.on("idle", report);
     if (m.isStyleLoaded()) report();
     return () => { m.off("idle", report); };
-  }, [onDepthFine !== undefined]);
+  }, [on !== undefined, band?.top, band?.height]);
 }
 
 /** The style layer whose features carry `region_id` (layers.source.json `region`: a near-invisible fill). */

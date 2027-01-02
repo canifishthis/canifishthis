@@ -94,9 +94,11 @@ export const SECOND_TAP_MS = 400;
 /** (T2200) When the scroll to the picked row is made again, ms after the pick. */
 const SETTLE_MS = [60, 200, 400, 800];
 
-export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWater, onOpenPlace, onOpenGauge, onAddSpot, onClose, statusIndex, source, salmon = null, salmonView = false, day = null, total, recents = [], onRecent, onClearRecents, active = null }: {
+export function SearchSheet({ open, covered = false, top, palette, session, pick, onAct, onOpenWater, onOpenPlace, onOpenGauge, onAddSpot, onClose, statusIndex, source, salmon = null, salmonView = false, day = null, total, recents = [], onRecent, onClearRecents, active = null }: {
   /** Search is open (route `search`). Closed: the sheet slides (or fades) away and its rows go. */
   open: boolean;
+  /** (T2211) A page opened from the list stands over it: Escape is that page's. */
+  covered?: boolean;
   /**
    * Close search (route `search` off; the map stays where search left it, T730). A WIDE screen's panel calls it from its
    * ✕ at the top-right and from Escape anywhere on the page (owner 2026-10-22 late); a phone's sheet from a swipe down
@@ -212,7 +214,7 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
    * given up the focus, so the field's own Escape would no longer hear it. Typed or not, a town's list or not, it is
    * the whole search that goes (escapeCloses.web.ts; a dialog over the page keeps its own Escape).
    */
-  useEscapeCloses(open && panel !== null, onClose);
+  useEscapeCloses(open && panel !== null && !covered, onClose);
 
   const rows = useMemo(() => (open ? sheetRows(pick, session, recents) : []), [open, pick, session, recents]);
   // (T2125) aloud: what was found once the typing rests, and what a tap showed on the map behind

@@ -81,12 +81,16 @@ export const CONDITIONS_MAP_WORDS = {
   flow: "Flow, compared with past years on this date",
   sign: "A big change is coming. The colour is the flow it will reach.",
   own: "Gauge on this river", estimated: "No gauge, estimated from other rivers",
-  noEstimate: "No estimate", clarityUnknown: "How clear the water is: not known",
+  noEstimate: "No estimate",
+  /** (T2211) the plain dot, where a gauge stands */
+  gauge: "Gauge",
+  /** (T2211) the grey while only the rivers that change a lot are in colour: a press made it, and some of them have a gauge */
+  otherRivers: "Other rivers", clarityUnknown: "How clear the water is: not known",
   /** spoken after a day's name, for its arrows */
   daySaid: { up: "many rivers rise a lot", down: "many rivers drop a lot" },
   rise: (n: number) => many(n, "rise"),
   drop: (n: number) => many(n, "drop"),
-  /** after the count: every one on that day, or most of them */
+  /** after the count: every one on that day, or more than half of them */
   allOn: (day: string) => ` on ${day}`,
   mostOn: (day: string) => `, most ${day}`,
 } as const;
@@ -128,7 +132,7 @@ const MARKED_SHARE = 0.15;
 
 export interface ChangeLine {
   readonly dir: BigChange["dir"];
-  /** "3 rivers rise a lot, most Fri" */
+  /** "3 rivers rise a lot, most Fri": "most" only where more than half of them reach it on that day (T2211) */
   readonly text: string;
   /** the same without its day, for a narrow phone: kept where the day is the same for all */
   readonly short: string;
@@ -150,8 +154,8 @@ export function bigChangeLine(inView: readonly RiverChange[], dayName: (day: num
   const ups = rivers.filter((c) => c.dir === "up"), downs = rivers.filter((c) => c.dir === "down"), said = ups.length ? ups : downs;
   if (!said.length) return null;
   const marked = (rs: readonly RiverChange[]) => new Set(byDay(rs).filter(([, n]) => n >= Math.max(1, rivers.length * MARKED_SHARE)).map(([d]) => d));
-  const W = CONDITIONS_MAP_WORDS, days = byDay(said), day = dayName(days[0]![0]), all = days.length === 1;
-  const count = ups.length ? W.rise(ups.length) : W.drop(downs.length), text = count + (all ? W.allOn(day) : W.mostOn(day));
+  const W = CONDITIONS_MAP_WORDS, days = byDay(said), [first, most] = days[0]!, day = dayName(first), all = days.length === 1;
+  const count = ups.length ? W.rise(ups.length) : W.drop(downs.length), text = count + (all ? W.allOn(day) : most * 2 > said.length ? W.mostOn(day) : "");
   return { dir: ups.length ? "up" : "down", text, short: all ? text : count, up: marked(ups), down: marked(downs) };
 }
 

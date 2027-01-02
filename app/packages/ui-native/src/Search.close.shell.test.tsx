@@ -63,7 +63,7 @@ const pull = (id: string, dy: number, vy: number) => act(() => {
   fireGestureHandler(getByGestureTestId(id), [
     { translationY: 0 }, { translationY: dy / 2 }, { translationY: dy, velocityY: vy }]);
 });
-const open = async () => { act(() => { fireEvent.focus(field()); }); await settle(); };
+const open = async () => { act(() => { fireEvent.click(field()); }); await settle(); };
 const recentTags = () => screen.queryAllByTestId(/^search-recent-/).map((e) => e.textContent);
 
 describe("(a) a swipe down closes search on a phone", () => {

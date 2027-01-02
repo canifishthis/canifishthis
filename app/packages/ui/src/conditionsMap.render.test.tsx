@@ -118,7 +118,7 @@ describe("(T2198) useConditionsMap", () => {
     const { result } = hook({ feed: withClarity });
     await waitFor(() => expect(result.current.marks?.drops).toBeTruthy());
     act(() => result.current.setOnly(true));
-    expect([result.current.marks!.drops, result.current.clarity, result.current.known!.at(2)]).toEqual([null, "none", 1]);
+    expect([result.current.marks!.drops, result.current.clarity, result.current.known!.at(2)]).toEqual([null, "held", 1]);
   });
   it("not a proven pair, or another tab in front: nothing", async () => {
     for (const given of [{ paired: false }, { on: false }]) {

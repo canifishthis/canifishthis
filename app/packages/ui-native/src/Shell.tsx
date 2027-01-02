@@ -91,6 +91,7 @@ import { useResumed } from "./shell/useResumed";
 import { useEscapeBack } from "./escapeBack";
 import { useInert } from "./inert";
 import { PageShownContext, useGiveBack } from "./useSay";
+import { TopicPlaceContext, type TopicPlace } from "./info/topicPlace";
 import { useShellSearch } from "./shell/useShellSearch";
 import { FirstRunNotice, useFirstRun } from "./FirstRunNotice";
 import { FirstRunStrip } from "./FirstRunStrip";
@@ -245,7 +246,7 @@ export function Shell(p: ShellProps) {
     }
     else if (p.initialRoute?.mode === "gauge" && camera.current === startsAt) search.landOnGauge(p.initialRoute.station);
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- once, on mount
-  useEscapeBack(nav.leave, nav.escapeBack && !searching);   // T214 item 2: on the desktop web Escape is the page's ‹ (a no-op on a phone)
+  useEscapeBack(nav.leave, nav.escapeBack && (!searching || pageOpen));   // T214 item 2: on the desktop web Escape is the page's ‹ (a no-op on a phone)
   /** One placeholder line, never cycled while on screen; a new one each return to the Map tab (T1401, below). */
   const [placeholder, setPlaceholder] = useState(() => placeholderFor(Math.random() * 1e6));
   /*
@@ -289,7 +290,7 @@ export function Shell(p: ShellProps) {
                                 searching, epoch: syncState.epoch, settled: mapSettled, gearSettled,
                                 salmonOnDemand: !!(p.prefetch && loader),
                                 runTiming: p.runTiming ?? null, stocking: p.stocking ?? null, depthCharts: p.depthCharts ?? null, runSpeciesStore: p.runSpeciesStore ?? null,
-                                initialHorizon: p.initialHorizon ?? 0, startsAt: camera.current,
+                                initialHorizon: p.initialHorizon ?? 0, initialInfo: p.initialFacts?.map, startsAt: camera.current,
                                 // (T1934) a desktop's search panel and Conditions card stand beside the map's middle, not across it
                                 cover: { top: tabsRail ? 0 : topBarBottom(), bottom: room.footCover, width: side ? room.areaW - SIDE_PANEL : room.areaW, height: room.areaH },
                                 // (T1189) the card's Info view asks the run timing the Info map asks: one load path
@@ -326,7 +327,12 @@ export function Shell(p: ShellProps) {
   // (T369 D10) the day and the Conditions horizon are the address's (and a recreated activity's): told on each change
   const tellAddress = useRef(p.onAddress);
   tellAddress.current = p.onAddress;
-  useEffect(() => { tellAddress.current?.({ day: mapDay, horizon: col.pickedHorizon }); }, [mapDay, col.pickedHorizon]);
+  // (T2211) and the Facts map chosen, and the Facts page open (told by the page itself, which draws no Shell anew)
+  const topic = useRef(p.initialFacts?.topic ?? null), said = useRef({ day: mapDay, horizon: col.pickedHorizon, map: col.infoPick });
+  said.current = { day: mapDay, horizon: col.pickedHorizon, map: col.infoPick };
+  const sayAddress = useCallback(() => { const { map, ...on } = said.current; tellAddress.current?.({ ...on, facts: { map, topic: topic.current } }); }, []);
+  const topicPlace = useMemo<TopicPlace>(() => ({ start: () => topic.current, tell: (t) => { topic.current = t; sayAddress(); } }), [sayAddress]);
+  useEffect(sayAddress, [mapDay, col.pickedHorizon, col.infoPick, sayAddress]);
   /** (T385) the water header's Share: the same address (route + day + horizon) on the production site */
   const share = useShare(p.share ?? null, loader, route, { day: mapDay, horizon: col.pickedHorizon });
   const hasGaugePage = useGaugePageCheck(loader);
@@ -705,7 +711,7 @@ export function Shell(p: ShellProps) {
         )}
         {topBar && !searching && !room.keyOpen && me?.notice && room.areaH > 0 && room.railFoot > 0 && <LocationNotice notice={me.notice} dismiss={me.dismiss} railFoot={room.railFoot} area={{ w: room.areaW, h: room.areaH }} palette={palette} />}
         {topBar && (
-          <SearchSheet open={searching} top={barBottom} palette={palette} session={session} pick={searchMemory.pick}
+          <SearchSheet open={searching} covered={pageOpen} top={barBottom} palette={palette} session={session} pick={searchMemory.pick}
                        onAct={search.searchAct}
                        // the one way out of search into a water: the one opener, with the view this map puts in front;
                        // it consumes the search, so back lands on the map at the water (owner 2026-10-22 late)
@@ -765,7 +771,7 @@ export function Shell(p: ShellProps) {
     <View key="water" collapsable={false} style={pane.holding ? heldStyle(held?.tabs ? tabsH : 0) : { flex: 1 }} pointerEvents={pane.holding ? "none" : winOpen ? "box-none" : "auto"}
           aria-hidden={pane.holding}>
       <FactsWindowContext.Provider value={browseKept ? factsWin.store : null}>
-        <MapLayerContext.Provider value={1}><PaneReadyContext.Provider value={pane.hold}><PageShownContext.Provider value={!pane.holding}>{water}</PageShownContext.Provider></PaneReadyContext.Provider></MapLayerContext.Provider>
+        <MapLayerContext.Provider value={1}><PaneReadyContext.Provider value={pane.hold}><PageShownContext.Provider value={!pane.holding}><TopicPlaceContext.Provider value={topicPlace}>{water}</TopicPlaceContext.Provider></PageShownContext.Provider></PaneReadyContext.Provider></MapLayerContext.Provider>
       </FactsWindowContext.Provider>
     </View>
   );

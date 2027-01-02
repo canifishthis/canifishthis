@@ -179,7 +179,7 @@ describe("Level", () => {
 describe("every state is a shown state", () => {
   it("the gauge feed is not here (offline): said apart from 'no reading now', no tiles", () => {
     show(ready(null));
-    expect(screen.getByTestId("forecast-row-sentence").textContent).toBe("Cowichan: no live gauge data");
+    expect(screen.getByTestId("forecast-row-sentence").textContent).toBe("Could not load the river readings");
     expect(screen.queryByTestId("forecast-row-day-0")).toBeNull();
   });
 

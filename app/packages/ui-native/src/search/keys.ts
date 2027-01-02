@@ -60,10 +60,10 @@ export const goStop = (rowKey: string): string => `go:${rowKey}`;
 /** A pointer's water by its place in the pointer's list: two names in one pointer may lead to the same water. */
 export const seeStop = (rowKey: string, at: number): string => `see:${rowKey}:${at}`;
 export const recentStop = (q: string): string => `recent:${q}`;
-/** A stop that opens a water: the page moves on, so the focus is not handed back to the field after it. (T2100) The selected
+/** A stop that opens a water: the page moves on, so the focus is not handed back to the field after it, nor after a gauge. (T2100) The selected
  *  water's own row is one: it is the row with an open action after it. */
 export const leavesSearch = (stops: readonly string[], stop: string): boolean =>
-  stop.startsWith("go:") || stop.startsWith("see:") || stops.includes(goStop(stop));
+  stop.startsWith("go:") || stop.startsWith("see:") || stop.startsWith("gauge:") || stops.includes(goStop(stop));
 
 /** A stop's element id on the page (no spaces: `aria-activedescendant` is one id). */
 export const stopDomId = (stop: string): string => `search-stop-${encodeURIComponent(stop)}`;

@@ -1001,7 +1001,8 @@ export function paintFor(layerId: string, mode: string, tokens: Tokens,
 
   const opacity = (STYLE_META.opacities ?? {})[layerId];
   if (opacity !== undefined && type) {
-    const o = tokens[opacity];
+    // (T2211) on the Runs map a lake wears its run's colour whole, as the rivers and the areas do: seen through, it was none of the key's colours
+    const o = mode === "runs" ? 1 : tokens[opacity];
     // a zoom curve where the layer declares one (`opacity.ramp`): the token at full strength, times each factor
     const ramp = (STYLE_META.opacityRamps ?? {})[layerId];
     if (o !== undefined)
