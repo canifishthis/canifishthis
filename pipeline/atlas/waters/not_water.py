@@ -7,7 +7,7 @@ touched, and that is only safe for a polygon that stands alone: one a stream lin
 (the line gave it one) and one with a name has it too, so both are refused. The sea drawn as a lake is another case
 (`splits.sea_shapes`): that is water, and it is drawn.
 
-A LAKE THAT IS GONE WITH A CREEK STILL DRAWN THROUGH IT (T2205, Heal Lake, a landfill since 1991) names that creek's blue
+A LAKE THAT IS GONE WITH A CREEK STILL DRAWN THROUGH IT (T2208, Heal Lake, a landfill since 1991) names that creek's blue
 line in its row (`creek`). `to_creek` then takes the lake's key off the creek's pieces before the graph is built: the
 creek runs on through the place as one stream, every government line stays, and the polygon stands alone. Without
 `creek`, or with other lines through the lake than the one it names, the build refuses it as before.

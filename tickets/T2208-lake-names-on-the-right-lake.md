@@ -1,10 +1,10 @@
-# T2205 — Lake names stand on the right lake, and real names replace labels
+# T2208 — Lake names stand on the right lake, and real names replace labels
 
 Status: IN PROGRESS — built, in its pull request; it shows after the Mac's data build.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2205 | Lake names stand on the right lake, and real names replace labels | IN PROGRESS | — | the Mac's data build and check; merge |
+| T2208 | Lake names stand on the right lake, and real names replace labels | IN PROGRESS | — | the Mac's data build and check; merge |
 
 Release: this release
 Affects: data
@@ -16,6 +16,8 @@ the project's files (`after-1-1-0/stocked-lake-check/out/`).
 
 The cause: the Province keeps other names for each stocked lake, and they were copied to every lake with the same official name, or
 placed by the lake number alone.
+
+The commits up to 41e7dd0d9 say T2205: another ticket took that number on main first.
 
 ## Names shown after the build
 | lake (wbk) | today | after |
