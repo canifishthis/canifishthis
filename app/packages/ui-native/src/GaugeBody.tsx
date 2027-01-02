@@ -3,13 +3,12 @@
  * the plain chart in a fold. The website's gauge page still draws `GaugeReading`. What a reading may say (no reading, no signal, no record, the tide's
  * average) is `gaugeReadingVM`'s, the same as there. Flow is charted where the gauge measures it, else level.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
 import { GAUGE_PAGE_WORDS, localDate, now as clockNow, OUTLOOK_WORDS as W, standing as standingOf, type ClarityStep } from "@app/core";
 import type { StationId } from "@app/data";
 import { gaugeReadingVM, measuredLine, noRecordLine, readingAt, readingQuantityOf, useBig, useDam, useGaugeOutlook, useNoSignal, useSeries, useStationChart, useStationReading, type PanelFeed } from "@app/ui";
 import { ErrorState } from "./ErrorState";
-import { Fold } from "./Fold";
 import { NextDaysCard, NowHead, OutlookPending, PastYearCard } from "./GaugeOutlookCards";
 import type { GaugeReadingSource } from "./GaugeReading";
 import { LoadingState } from "./LoadingState";
@@ -22,13 +21,15 @@ import { TYPE } from "./type";
 
 export interface ClarityHere { readonly on: (day: string) => ClarityStep | null; readonly colours: ClarityColours }
 
-export function GaugeBody({ source, station, palette, feed, notes, tidal = false, clarity }: {
+export function GaugeBody({ source, station, palette, feed, notes, tidal = false, clarity, onCredit }: {
   source: GaugeReadingSource; station: StationId; palette: Palette;
   feed?: Partial<PanelFeed> | null;
   notes?: (quantity: "discharge" | "level" | null) => readonly string[];
   tidal?: boolean;
   /** the clarity of the gauge's own stretch by day; absent: none is offered */
   clarity?: ClarityHere;
+  /** the Centre's own words while a forecast of its is drawn, for the page's sources; "" when none is */
+  onCredit?: (credit: string) => void;
 }) {
   const [width, setWidth] = useState(0);
   const measure = (e: LayoutChangeEvent) => { const w = Math.round(e.nativeEvent.layout.width); if (w > 0 && w !== width) setWidth(w); };
@@ -51,6 +52,8 @@ export function GaugeBody({ source, station, palette, feed, notes, tidal = false
   const current = !!r?.figure;
   // the Centre's own words while a forecast of its is drawn, here or in the detailed chart
   const said = [...new Set([drawn ? o.run?.disclaimer : null, ...plain.disclaimers].filter((t): t is string => !!t))];
+  const credit = said.join("\n\n");
+  useEffect(() => { onCredit?.(credit); }, [credit, onCredit]);
   const noted = notes?.(c ? quantity : null) ?? [];
   const chart = <View onLayout={measure} style={{ gap: SPACE.s3 }}><StationChart vm={plain} palette={palette} colour={palette.live} /></View>;
   return (
@@ -71,11 +74,6 @@ export function GaugeBody({ source, station, palette, feed, notes, tidal = false
       {o.state === "ready" && !off && <PastYearCard palette={palette} o={o} quantity={quantity} />}
       {noted.map((n) => <Text key={n} testID="gauge-note" style={{ ...TYPE.meta, color: palette.sub }}>{n}</Text>)}
       <SoftCard palette={palette}>{drawn || r?.noReading ? <About palette={palette} label={W.detailed} testID="gauge-detailed" toggleID="gauge-detailed-toggle">{chart}</About> : chart}</SoftCard>
-      {said.length > 0 && (
-        <Fold palette={palette} testID="gauge-sources">
-          {said.map((d) => <Text key={d} testID="forecast-disclaimer" style={{ ...TYPE.meta, color: palette.faint }}>{d}</Text>)}
-        </Fold>
-      )}
     </View>
   );
 }

@@ -7,24 +7,24 @@ import { DISCLAIMER, outlookGauge, runOf } from "./outlookGauge.fixture";
 import { LIGHT } from "./theme";
 
 afterEach(cleanup);
-beforeEach(clearPanelCache);
+beforeEach(() => { clearPanelCache(); credit = ""; });
 const said = (id: string) => screen.queryByTestId(id)?.textContent?.replace(/\u00a0/g, " ") ?? null;
 const feedOf = (row: object = {}) => ({ index: async () => ({ stations: { G: { percentile: 0.45, parameter: "discharge", ...row } } }) }) as never;
-const page = (o: Parameters<typeof outlookGauge>[0], row?: object) => render(<GaugeBody source={outlookGauge(o) as never} station={"G" as never} palette={LIGHT} feed={feedOf(row)} />);
+let credit = "";
+const page = (o: Parameters<typeof outlookGauge>[0], row?: object) => render(<GaugeBody source={outlookGauge(o) as never} station={"G" as never} palette={LIGHT} feed={feedOf(row)} onCredit={(t) => { credit = t; }} />);
 
 describe("the forecast at a gauge", () => {
-  it("the Province's run is drawn, and its own words are in the page's sources", async () => {
+  it("the Province's run is drawn, and its own words go to the page's sources", async () => {
     page({ runs: [runOf("CLEVER")] });
     await waitFor(() => expect(screen.queryByTestId("next-days")).toBeTruthy());
     expect([said("next-days-none"), screen.queryByText(DISCLAIMER)]).toEqual([null, null]);
-    fireEvent.click(screen.getByTestId("gauge-sources").querySelector("[role=button]")!);
-    expect(screen.getAllByTestId("forecast-disclaimer").map((e) => e.textContent)).toEqual([DISCLAIMER]);
+    await waitFor(() => expect(credit).toBe(DISCLAIMER));
   });
   // MUTATION PIN: the first run there is, drawn unasked. ELF and our own are drawn only when a reader picks them
   it.each(["ELF", "RIFFLE"])("a gauge with %s alone draws none unasked", async (model) => {
     page({ runs: [runOf(model)] });
     await waitFor(() => expect(said("next-days-none")).toBe("No forecast for this gauge"));
-    expect(screen.queryByTestId("forecast-disclaimer")).toBeNull();
+    expect(credit).toBe("");
   });
   // MUTATION PIN: the dam asked for after the forecast is drawn
   it("below a dam the Province's run is not shown, nor where the dam can't be told ahead", async () => {

@@ -43,7 +43,7 @@ export function GaugeScreen({ station, source, loader, palette, theme, feed, onB
   onOpenWater: (item: string) => void;
 }) {
   const { page, lost, again } = useGaugePage(loader, station);
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useState(false), [credit, setCredit] = useState("");
   const labelScale = useScaleUpTo(LABEL_SCALE);
   const ports = useContext(SharePortContext);
   // the website's page for this gauge (only where the site has one: the same rule as Share) — its Open and Share
@@ -81,7 +81,7 @@ export function GaugeScreen({ station, source, loader, palette, theme, feed, onB
               <Text testID="gauge-station" style={{ ...TYPE.meta, color: palette.sub }}>{GAUGE_PAGE_WORDS.stationLine(station)}</Text>
             </View>
             <View testID="gauge-columns" style={wide ? { flexDirection: "row", alignItems: "flex-start", gap: SPACE.s5 } : { gap: SPACE.s4 }}>
-            <View style={wide ? { flex: 3, minWidth: 0 } : null}><GaugeBody source={source} station={station} palette={palette} feed={feed}
+            <View style={wide ? { flex: 3, minWidth: 0 } : null}><GaugeBody onCredit={setCredit} source={source} station={station} palette={palette} feed={feed}
                        clarity={clarity} notes={(q) => gaugeNotes(facts, q)} tidal={facts.tidal} /></View>
             <View style={wide ? { flex: 2, minWidth: 0 } : null}>
             <View testID="gauge-serves" style={{ padding: SOFT_PAD, gap: SPACE.s1, ...cardFace(palette) }}>
@@ -108,7 +108,7 @@ export function GaugeScreen({ station, source, loader, palette, theme, feed, onB
             </View>
             {/* (T1194, owner 2026-11-26: "Variant B") ONE CLOSING CARD, as the website's: the sources, then (only where the site has a page for this gauge) one full-width primary and a full-width outline Share */}
             <View testID="gauge-foot" style={{ marginTop: SPACE.s4, padding: SOFT_PAD, gap: SPACE.s3, alignItems: "center", ...cardFace(palette) }}>
-              <View style={{ alignSelf: "stretch" }}><Fold plain palette={palette} testID="gauge-sources-fold"><SourceRow vm={conditionsSourcesOf()} palette={palette} testID="gauge-sources" /></Fold></View>
+              <View style={{ alignSelf: "stretch" }}><Fold plain palette={palette} testID="gauge-sources-fold">{credit !== "" && <Text testID="forecast-disclaimer" style={{ ...TYPE.meta, color: palette.faint }}>{credit}</Text>}<SourceRow vm={conditionsSourcesOf()} palette={palette} testID="gauge-sources" /></Fold></View>
               {share && (
                 <View style={{ alignSelf: "stretch", gap: SPACE.s3 }}>
                   <Button palette={palette} label={GAUGE_PAGE_WORDS.openOnSite} testID="gauge-open-site" style={{ alignSelf: "stretch" }}
