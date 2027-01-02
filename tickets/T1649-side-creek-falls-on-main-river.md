@@ -1,12 +1,12 @@
 # T1649 — Check again: falls and dams of side creeks listed on the main river
 
-Status: OPEN — checked again 2026-12-22, it holds for most rows; no fix before the owner decides
+Status: PARTIAL — left (Claude): the Mac runs facts and deliver again and compares with expected-change.csv
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1649 | Check again: falls and dams of side creeks listed on the main river | OPEN | — | the owner decides if a rule is worth a data build |
+| T1649 | Check again: falls and dams of side creeks listed on the main river | PARTIAL | 46638babe | left (Claude): the Mac runs facts and deliver again and compares with expected-change.csv |
 
-Release: future
+Release: this release
 Affects: data
 
 Source: accuracy audit of launches, depth charts and obstacles, 2026-12-22, on staging release r-82fc4a03690c (report:
@@ -31,7 +31,8 @@ survey name equal to the app's river (Inwood, Red Canyon, John Brown, Cow, Yello
 A wrong dam also brings the line "There is a dam on this river. Fish may not get past the dam." (Bulkley).
 
 Beside it, other causes:
-- Fraser River km 11 dam: FISS 32711 names the Fraser, but the point is on Tilbury Slough. Perhaps a flood gate.
+- Fraser River km 11 dam: its record says Crescent Slough (100-006000). Perhaps a flood gate. (This line named FISS 32711 on
+  Tilbury Slough until 2027-01-02: that is another point, which the app gives to no water.)
 - Helmcken Falls says 14 m (FISS 23526: 13.7 m). Published height: 141 m.
 - Allendale Lake Dam (D220102-00) and Clark Meadows dam (D220121-00) are "Decommissioned" in the live dam layer now.
 
@@ -61,6 +62,22 @@ Of 35 moves picked at random, 32 were right, 2 wrong and 1 unclear. 100 m is saf
 guards, not tested yet: keep the river when its name already matches the survey, and refuse a river that drops less than the
 falls. Points at a creek mouth can still get a wrong km (Seton Dam is 3.8 km up the Seton River).
 
+## The fix (owner 2027-01-02, findings page, card hunt3-screens-fraser-dam: "Yes, fix it")
+The card: "With the next data build, take out the 65 dams and falls already proven to be on the wrong river, and the Fraser's at
+km 11.2." No rule was built: `pipeline/atlas/water_facts/wrong_river.py` lists the 67 points (66 rows), and the facts stage leaves
+them out. They are not moved to their own creek, and the map's marks stay.
+- **Build step:** facts, then deliver. No atlas, reach or tiles.
+- **Named by kind and place, not by FISS number:** the Province numbers the points again with a new download. Most are one higher
+  in the file of 2027-01-02 than in the list above. A listed place the source no longer holds stops the build.
+- **What changes:** [66 rows on 60 waters](T1649-files/expected-change.csv), made with the real builder on the Province's files of
+  2027-01-02 and staging's waters (r-320ad7c78d1a). Without the list it gave all 78 `falls` and 41 `dams` rows staging has on
+  these waters. OSM and the habitat model could not be read there.
+- **Two rows change instead of going:** Ksi Gingolx km 42.8 says 6 m, not 8 (another survey point of the river itself), and
+  Sandcut Falls loses its 6 m.
+- **The dam sentence** goes on nine waters for salmon: Alouette, Bulkley, Chilliwack Creek, Coldwater, Fraser, Hope Slough, Pemberton
+  Creek, Saar, Salmon (gnis:20525); it stays where another dam stands below the limit. Steelhead: see the last column.
+- Not checked by anyone: the 19 others that differ from their code, Chilliwack km 9.4 (40 m falls) among them.
+
 ## Check (done, except where the result says so)
 1. Go through the 89 rows on a map; 16 were matched by name and height only and may be another point.
 2. Check the mark on the map as well: it stands at the surveyed place, so only the river list should be wrong.
@@ -68,6 +85,7 @@ falls. Points at a creek mouth can still get a wrong km (Seton Dam is 3.8 km up 
    Count what moves, and what moves wrongly.
 
 ## Acceptance
-A verdict per row and the count for the rule, shown to the owner before any build.
+The new sidecar differs from the old one in `falls`, `falls_osm`, `dams` and `reach` as expected-change.csv says, and nowhere else
+(beside what PR 1637 moves). Before the fix: A verdict per row and the count for the rule, shown to the owner before any build.
 
-Depends: —. Size: S for the check, M for a fix (needs a data build). Owner: yes. Default: nothing changes until he answers.
+Depends: —. Size: S for the check, M for a fix (needs a data build). Owner: answered 2027-01-02.
