@@ -212,9 +212,10 @@ export const damWords = (row: ModelRow | undefined): Pick<ModelRow, "dam" | "war
 /** (T2195) RIFFLE at a gauge that it takes to stand in ice: the days by themselves, for the reading is too high and nothing may be put on it or counted from it. Where
  *  it stands far from that reading it says so as any forecast does (`far`), which the app puts in words. */
 export function aloneInIce(run: Run, g: GaugeNow): Alone {
-  const told = alone(OWN_MODEL, run, { ...g, flow: null, rankNow: null, high: null, lastFlow: [g.today, 0] });
-  const far = again(OWN_MODEL, told.row, told.change, farModels(forecastStarts({ [OWN_MODEL]: run }, g.now), g.now, g.flow));
-  return { ...told, ...far, row: { ...far.row, ice: true } };
+  const told = alone(OWN_MODEL, run, { ...g, flow: null, rankNow: null, high: null, lastFlow: g.flow !== null ? [g.today, g.flow] : g.lastFlow });
+  const far = farModels(forecastStarts({ [OWN_MODEL]: run }, g.now), g.now, g.flow), doubted = far.length ? far : offStepModels(told.row.ahead?.["1"], g.rankNow);
+  const marked = again(OWN_MODEL, told.row, told.change, doubted);
+  return { ...told, ...marked, row: { ...marked.row, ice: true } };
 }
 
 /** The model is less certain of this gauge: the app says "The app is not sure of this forecast." beside each day and the change. */

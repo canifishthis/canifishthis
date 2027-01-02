@@ -276,12 +276,12 @@ def test_a_run_reads_the_days_since_its_state_and_keeps_one_two_days_back(b, cal
 
 def test_in_ice_the_real_flow_is_told_with_its_own_range_and_the_steps_after_get_both(b, calm):
     plain, *_ = run.run(b, start(b), MORNING)
-    b._trees["ice_chance"] = Tree(lambda x: np.r_[1, 0.5, 0.2, np.zeros(N - 5), 1, 1].astype("f8"))
+    b._trees["ice_chance"] = Tree(lambda x: np.r_[1, 0.4, 0.2, np.zeros(N - 5), 1, 1].astype("f8"))
     out, *_, lifted = run.run(b, start(b), MORNING)
     was, now = ([x["stations"][f"08AA{i:03d}"] for i in range(3)] for x in (plain, out))
     assert now[0]["flow"] == pytest.approx([v / 2 for v in was[0]["flow"]], rel=0.01)  # sure of ice: the whole step, one halving
     assert now[0]["from"][0] == pytest.approx(now[0]["flow"][0] * 2 ** (-0.5 * ice.WIDER), rel=0.01) and now[0]["to"][0] == pytest.approx(now[0]["flow"][0] * 2 ** (0.2 * ice.WIDER), rel=0.01)
-    assert now[1]["flow"] == pytest.approx([v / 2**0.5 for v in was[1]["flow"]], rel=0.01)  # half sure: half of it
+    assert now[1]["flow"] == pytest.approx([v / 2**0.25 for v in was[1]["flow"]], rel=0.01)  # less sure: a quarter of it, and the row says so
     assert now[2] == was[2]  # hardly likely: nothing
     assert [r.get("ice") for r in now] == [True, True, None]
     assert out["stations"]["08AA298"] == plain["stations"]["08AA298"]  # a level is what it is, ice or not

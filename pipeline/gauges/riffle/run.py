@@ -135,7 +135,7 @@ def as_file(b: Bundle, f: model.Forecast, height: np.ndarray, off: tuple[np.ndar
         told = (lambda x: [round(float(v), 3) for v in x]) if i in place else (lambda x: [sig(2**v) for v in x])
         row: dict = {"level" if i in place else "flow": told(x)}
         row["high"] = [round(float(v), 2) for v in f.high[:, i]] if np.isfinite(b["q98"][i]) else None
-        if iced[i] >= 0.5:
+        if iced[i] > 0:  # also where only part of it is taken off: what goes on from the readings must know
             row["ice"] = True
         if b["unsure"][i] or gap[i] > gaps.UNSURE:
             row["unsure"] = True

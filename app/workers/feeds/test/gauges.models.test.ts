@@ -234,6 +234,18 @@ describe("the gauge run with each forecast offered", () => {
     expect([r.models.models.RIFFLE.stations[A].ahead["1"].far, r.models.models.RIFFLE.stations[A].change.far]).toEqual([true, true]);
   });
 
+  it("in ice a forecast keeps the doubts that any has: no rank where no flow came for weeks, a mark where it would jump to another band", () => {
+    const at = (v: number) => riffleRun(riffleOf(result({ a: nine(v) })), "a")!, rank = (v: number) => (v < 12 ? 0.9 : 0.5);
+    const g = { now: NOW.getTime(), flow: 14, rankNow: 0.5, envelope: clim[A].discharge, rank, high: null, lastFlow: [TODAY, 14] as const, today: TODAY };
+    const silent = { ...g, flow: null, rankNow: null, lastFlow: [addDays(TODAY, -60), 14] as const };
+    expect([aloneInIce(at(10), silent).row.aheadDays, alone("RIFFLE", at(10), silent).row.aheadDays]).toEqual([undefined, undefined]);
+    for (const rankNow of [0, 1]) {   // one of the two is in another band than the forecast, whatever this gauge's record
+      const mark = (a: ReturnType<typeof alone>) => a.row.ahead?.["1"]?.far;
+      expect(mark(aloneInIce(at(10), { ...g, flow: 10, rankNow }))).toBe(mark(alone("RIFFLE", at(10), { ...g, flow: 10, rankNow })));
+    }
+    expect([0, 1].some((rankNow) => aloneInIce(at(10), { ...g, flow: 10, rankNow }).row.ahead?.["1"]?.far)).toBe(true);
+  });
+
   it("the archive that the scores read has no day that ours told for a gauge in ice", () => {
     const doc: any = result({ a: nine(1), b: nine(1) });
     doc.stations.a.ice = true;

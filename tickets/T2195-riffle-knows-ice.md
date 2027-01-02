@@ -34,4 +34,6 @@ Winters held out in turn. Autumn 2022 to 2025, days 1 to 5, 231 gauges, four run
 
 Days without ice where the step still saw a chance of it: within 25 % 83 instead of 86. Range: 82 of 100 days inside. Days 6 to 9 were learned and checked on the forecasts of 2019 to 2022 only.
 
+Independent review done, its points fixed.
+
 Not tested: gauges in ice that have sent nothing for a day or more, dam gauges by themselves, and what SILT should make of ice.
