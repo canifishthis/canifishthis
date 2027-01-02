@@ -103,7 +103,7 @@ interface RowLake { readonly name: string; readonly areaHa: number | null; reado
  * decimals that told it from its own group are left out, unless another result of the name (`others`, their lines) would then read alike.
  */
 export function lakeGroupWords(lakes: readonly RowLake[], same: string | null, others: readonly (string | null)[]): { sub: string; spoken: string } {
-  const big = lakes[0]!, whole = (line: string) => line.replace(/(\d+\.\d+) km/, (_, km: string) => `${Math.round(Number(km))} km`);
+  const big = lakes[0]!, whole = (line: string) => line.replace(/(\d{1,5}\.\d{1,5}) km/, (_, km: string) => `${Math.round(Number(km))} km`);
   const where = same === null ? [areaPhrase(big.regions ?? [], []), wherePhrase(big.near)].filter(Boolean).join(" · ")
     : others.some((o) => o !== null && whole(o) === whole(same)) ? same : whole(same);
   const mus = areaPhrase([], [...new Set(lakes.flatMap((l) => l.mus ?? []))].sort((a, b) => a.localeCompare(b, "en", { numeric: true })));
