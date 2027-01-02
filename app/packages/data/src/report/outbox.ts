@@ -24,7 +24,7 @@
  *   ONCE      a payload carries its own id (made on the device); the endpoint stores by id, so a report re-sent after an
  *             answer was lost is stored once.
  */
-import { reportFailure, type ReportPayload } from "@app/core";
+import { loadOnceBy, reportFailure, type ReportPayload } from "@app/core";
 import { timedFetch } from "../net/timeout";
 
 /** (T2171) what an outbox sends: a problem report, or a clarity answer (an outbox of its own, with its own stores and address) */
@@ -215,15 +215,13 @@ export function createReportOutbox<P extends Outgoing = ReportPayload>(o: {
     tell();
   };
   /** the run under way, of the small ones and of the big: at most one of each */
-  const runs = new Map<boolean, Promise<{ sent: number; stopped: boolean }>>();
+  const runs = loadOnceBy<boolean, { sent: number; stopped: boolean }>();
   /** why the last run stopped with a report still queued: no line, or an answer that says later */
   let stoppedOffline = false;
   const run = (big: boolean) => {
-    const going = runs.get(big);
-    if (going) return going;
     const next = () => queue.get().find((q) => isBig(q) === big);
-    if (!next()) return Promise.resolve({ sent: 0, stopped: false });
-    const started = (async () => {
+    return runs.get(big, async () => {
+      if (!next()) await null;   // `forget` below must come after it is held
       let sent = 0;
       // over in the same breath as its last look at the queue: one added just after starts a run of its own
       try { for (let gone = next(); gone; gone = next()) {
@@ -250,10 +248,8 @@ export function createReportOutbox<P extends Outgoing = ReportPayload>(o: {
         queue.edit((now) => now.filter((q) => q.id !== id));
         tell();
       }
-      return { sent, stopped: false }; } finally { runs.delete(big); }
-    })();
-    runs.set(big, started);
-    return started;
+      return { sent, stopped: false }; } finally { runs.forget(big); }
+    });
   };
   return {
     async send(p0) {
