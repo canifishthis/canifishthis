@@ -65,7 +65,7 @@ function Days({ col, palette }: { col: MapColouring; palette: Palette }) {
         return (
           <Pressable key={d} testID={`conditions-day-${d}`} accessibilityRole="radio" accessibilityLabel={[tile?.label ?? horizonChipLabel(d, on, today), line?.up.has(d) && W.daySaid.up, line?.down.has(d) && W.daySaid.down].filter(Boolean).join(", ")} aria-checked={on}
                      onPress={() => col.pickDay(d)} {...hitProps({ w: 36, h: MIN_HIT })}
-                     style={{ flexGrow: 1, flexShrink: 1, flexBasis: four ? "25%" : "auto", minWidth: four ? 0 : 30, minHeight: MIN_HIT, alignItems: "center", justifyContent: "center", borderLeftWidth: (four ? i % 4 : i) ? 1 : 0, borderLeftColor: palette.line2,
+                     style={{ flexGrow: 1, flexShrink: 1, flexBasis: four ? "25%" : "auto", minWidth: four ? 0 : 30, minHeight: MIN_HIT, alignItems: "center", justifyContent: "center", borderLeftWidth: (four ? i % 4 : i) ? 1 : 0, borderLeftColor: palette.line2, borderBottomWidth: four && i < 4 ? 1 : 0, borderBottomColor: palette.line2,
                               borderTopWidth: 3, borderTopColor: on ? palette.accent : "transparent", backgroundColor: on ? palette.card : palette.wash }}>
             <Text {...LABEL_PROPS} style={{ ...(on ? TYPE.metaBold : TYPE.metaSemi), color: on ? palette.ink : palette.sub }}>{chip}</Text>
             <View aria-hidden style={{ flexDirection: "row", alignItems: "center", minHeight: 16 }}>

@@ -34,7 +34,7 @@ export function StockingBody({ stock, rows, today, note, source, alert, palette 
       <FactsCard title={Y.usual} palette={palette}>
         {stock.sizes.length > 1 && (
           <View style={{ alignSelf: "flex-start" }}>
-            <SoftSwitch palette={palette} label={Y.sizes} testID="stocked-size" options={[null, ...stock.sizes].map((z) => ({ key: z ?? "all", label: named(z), on: z === size, onPress: () => setSize(z) }))} />
+            <SoftSwitch fill palette={palette} label={Y.sizes} testID="stocked-size" options={[null, ...stock.sizes].map((z) => ({ key: z ?? "all", label: named(z), on: z === size, onPress: () => setSize(z) }))} />
           </View>
         )}
         {months.usual && <Text testID="stocked-usual" style={words}>{`${Y.mostYears} `}<Text style={TYPE.bodyStrong}>{months.usual}</Text></Text>}

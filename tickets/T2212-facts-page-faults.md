@@ -21,7 +21,7 @@ Source: the screens audit of 2027-01-02, the cards `hunt3-screens-…` on the fi
 
 ## What changed
 - **Runs.** A day that counts only in some years is pale, with "Some years" in the key, and as the tag when today is such a day. Fish that swim the whole river have no stop bar. A water with no
-  run of any salmon says "No salmon or steelhead run is recorded on this water." whichever fish is picked. Card and page take a month from its fourth day on, by one rule (`monthsOn`); an insect's months are
+  run of any salmon says "No salmon or steelhead run is recorded on this water. No record does not mean no fish." whichever fish is picked. Card and page take a month from its fourth day on, by one rule (`monthsOn`); an insect's months are
   all those its page's list has it in.
 - **Stocking.** "Usually next" shows only when a lake got fish in one of the last two years and in consecutive years, or gets them every second year and this is the year. On staging's data 594 lakes have it, 37 fewer.
 - **Insects.** The card's rows begin with those at their best today; the card says "8 likely now"; on the page each row ends with its months and no bar is faded.
