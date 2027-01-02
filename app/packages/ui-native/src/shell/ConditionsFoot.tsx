@@ -1,6 +1,6 @@
 /**
  * (T2198, jasij 2027-01-02 "1. Arrow at the gauge") THE CONDITIONS MAP'S CARD, one for all of it: the days (an arrow under a day on which many
- * rivers in view change a lot), the colours from low to high and what the drops say, how many rivers in view change a lot (a press leaves
+ * rivers in view change a lot, a "?" under one whose forecast is unsure), the colours from low to high and what the drops say, how many rivers in view change a lot (a press leaves
  * only those in colour) and whose forecast it is. The card is the one of every map (`MapCard`): the whole
  * key and the list of forecasts open over the row that opened them.
  *
@@ -59,14 +59,17 @@ function Days({ col, palette }: { col: MapColouring; palette: Palette }) {
     <View testID="conditions-days" accessibilityRole="radiogroup" accessibilityLabel={W.days} {...radioKeyProps()}
           style={{ flexDirection: "row", borderWidth: 1, borderColor: palette.ink, borderRadius: palette.r.box }}>
       {ROW_HORIZONS.map((d, i) => {
-        const on = d === col.dayAhead, chip = dayChip(today, d), signs = [...(line?.up.has(d) ? ["moveUp" as const] : []), ...(line?.down.has(d) ? ["moveDown" as const] : [])];
+        const on = d === col.dayAhead, chip = dayChip(today, d), tile = tiles.find((t) => t.day === d), signs = [...(line?.up.has(d) ? ["moveUp" as const] : []), ...(line?.down.has(d) ? ["moveDown" as const] : [])];
         return (
-          <Pressable key={d} testID={`conditions-day-${d}`} accessibilityRole="radio" accessibilityLabel={[tiles.find((t) => t.day === d)?.label ?? horizonChipLabel(d, on, today), line?.up.has(d) && W.daySaid.up, line?.down.has(d) && W.daySaid.down].filter(Boolean).join(", ")} aria-checked={on}
+          <Pressable key={d} testID={`conditions-day-${d}`} accessibilityRole="radio" accessibilityLabel={[tile?.label ?? horizonChipLabel(d, on, today), line?.up.has(d) && W.daySaid.up, line?.down.has(d) && W.daySaid.down].filter(Boolean).join(", ")} aria-checked={on}
                      onPress={() => col.pickDay(d)} {...hitProps({ w: 36, h: MIN_HIT })}
                      style={{ flexGrow: 1, flexShrink: 1, flexBasis: "auto", minWidth: 30, minHeight: MIN_HIT, alignItems: "center", justifyContent: "center", borderLeftWidth: i ? 1 : 0, borderLeftColor: palette.line2,
                               borderTopWidth: 3, borderTopColor: on ? palette.accent : "transparent", backgroundColor: on ? palette.card : palette.wash }}>
             <Text {...LABEL_PROPS} style={{ ...(on ? TYPE.metaBold : TYPE.metaSemi), color: on ? palette.ink : palette.sub }}>{chip}</Text>
-            <View aria-hidden style={{ flexDirection: "row", height: 16 }}>{signs.map((s) => <Icon key={s} name={s} colour={palette.ink} size={16} />)}</View>
+            <View aria-hidden style={{ flexDirection: "row", alignItems: "center", minHeight: 16 }}>
+              {signs.map((s) => <Icon key={s} name={s} colour={palette.ink} size={16} />)}
+              {tile?.state === "unsure" && <Text {...LABEL_PROPS} style={{ ...TYPE.metaBold, lineHeight: 16, color: palette.ink }}>{W.unsureMark}</Text>}
+            </View>
           </Pressable>
         );
       })}
@@ -144,7 +147,14 @@ export function ConditionsFoot({ col, palette, theme }: { col: MapColouring; pal
       <View style={{ paddingHorizontal: SPACE.s3, paddingTop: SPACE.s3 }}>
         {row.state === "failed" ? <PartPending palette={palette} what={BASIN_DAYS_WORDS.part} state="failed" onRetry={row.again} testID="conditions-failed" />
           : row.state === "ready" && row.vm.offline ? <Text testID="conditions-offline" style={{ ...TYPE.small, color: palette.ink }}>{row.vm.sentence}</Text>
-          : <Days col={col} palette={palette} />}
+          : <>
+              <Days col={col} palette={palette} />
+              {row.state === "ready" && row.vm.tiles.some((t) => t.state === "unsure") && (
+                <View testID="conditions-unsure" style={{ paddingTop: SPACE.s2 }}>
+                  <Entry palette={palette} mark={<Text aria-hidden style={{ ...TYPE.metaBold, color: palette.ink }}>{W.unsureMark}</Text>}>{W.unsure}</Entry>
+                </View>
+              )}
+            </>}
         {/* the list of forecasts opens over this */}
         <View style={{ paddingBottom: SPACE.s1 }} onLayout={(e) => setLow(Math.round(e.nativeEvent.layout.height))}>
           <LastRow col={col} palette={palette} small={small} open={from.open} toggle={toggleFrom} />

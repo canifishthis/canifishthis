@@ -257,6 +257,11 @@ export interface DonorViewOptions {
   own?: { lat: number; lon: number; name: string; label: string; key: string; live: boolean } | null;
 }
 
+/** (T1841, T1866) The marks an answer carries: those of the gauges that make half of it or more. */
+export function doubtsOf(rows: readonly Pick<DonorRow, "weight" | "far" | "apart">[]): { readonly far: boolean; readonly apart: boolean } {
+  const half = (mark: "far" | "apart") => rows.reduce((a, r) => a + (r[mark] ? r.weight : 0), 0) >= 0.5;
+  return { far: half("far"), apart: half("apart") };
+}
 /** (T1866) "Browns River near Courtenay: A big rise expected. The app is not sure of this forecast.": a gauge's own forecast, with what to know before trusting it. */
 const ownForecastLine = (r: DonorRow, said: string): string =>
   [`${r.route?.name || r.station}: ${said}.`, forecastDoubt(r, comparedDay(r.changeFrom)), r.lowWater ? lowWaterCaveat(changeRatio(r.percentile!)) : null].filter(Boolean).join(" ");
@@ -444,10 +449,9 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
   }
 
   // (T1841, T1866) said of the spot where gauges with such a forecast make half of its answer or more
-  const half = (mark: "far" | "apart") => rows.reduce((a, r) => a + (r[mark] ? r.weight : 0), 0) >= 0.5;
   // (T1956) the day that gives most of the answer its forecast; gauges of today beside one old one: today
   const than = o.horizon === "change" ? comparedDay(mostWeight(rows, wallIso(o.day)), wallIso(o.day)) : null;
-  const doubt = forecastDoubt({ far: half("far"), apart: half("apart") }, than);
+  const doubt = forecastDoubt(doubtsOf(rows), than);
 
   // (T1903) a rise that ELF alone gives for half of the answer or more is not one the app is sure of (`CHANGE_LOW_WATER_RISE`)
   const rise = o.horizon === "change" && rises(changeRatio(e.percentile));

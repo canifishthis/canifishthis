@@ -84,10 +84,13 @@ describe("(T2198) useConditionsMap", () => {
     await waitFor(() => expect(result.current.known).not.toBeNull());
     expect([1, 2, 3, 9].map((s) => result.current.known!.at(s))).toEqual([1, 1, 0, 0]);
   });
-  it("a change that has come by the day shown is in the river's colour, not an arrow", async () => {
-    const { result } = hook({ day: 3 });
-    await waitFor(() => expect(result.current.marks).not.toBeNull());
-    expect([result.current.marks!.signs!.at, result.current.line]).toEqual([[], null]);
+  // MUTATION PIN (T2207): the day on which most rivers rise, pressed, lost every arrow and the line under the days
+  it("a change keeps its arrow and its line on its own day; once that is past it is in the river's colour alone", async () => {
+    const on = hook({ day: 3 }).result, after = hook({ day: 4 }).result;
+    await waitFor(() => expect([on.current.line, after.current.marks]).not.toContain(null));
+    expect(on.current.marks!.signs!.at.map((s) => s.station)).toEqual(["UP"]);
+    expect(on.current.line!.up).toEqual(new Set([3]));
+    expect([after.current.marks!.signs!.at, after.current.line]).toEqual([[], null]);
   });
   it("only those rivers, and back again; with none in view the colours come back by themselves", async () => {
     const { result } = hook();
