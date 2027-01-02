@@ -79,7 +79,8 @@ function Days({ col, palette }: { col: MapColouring; palette: Palette }) {
 }
 
 /** what of it is on the map now; `drops`: they are named here, where no card under the map names them */
-export interface ConditionsKeyOn { readonly clarity: boolean; readonly only: boolean; readonly gauges: boolean; readonly temperature: boolean; readonly drops?: boolean }
+export interface ConditionsKeyOn { readonly clarity: boolean; readonly only: boolean; readonly gauges: boolean; readonly temperature: boolean; readonly drops?: boolean;
+  /** (T2211) the readings are not in: the grey is not named */ readonly unread?: boolean }
 const DROPS = ["clear", "stained", "dirty"] as const;
 
 /** every mark on the map now, in words; `children`: the rows of what Layers puts on it */
@@ -94,7 +95,7 @@ export function ConditionsKey({ on, palette, theme, children }: { on: Conditions
         { key: "estimated", words: W.estimated, mark: { line: flow, w: 3 } },
         ...(on.clarity ? [{ key: "unknown", words: W.clarityUnknown, mark: { line: flow, w: 3, dash: "4 3" } }] : []),
         // (T2211) its grey is nearly the ground's: a thin edge in the ink
-        { key: "none", words: on.only ? W.otherRivers : W.noEstimate, mark: { line: ungaugedColour(theme), w: 3, outline: palette.ink } },
+        ...(on.unread ? [] : [{ key: "none", words: on.only ? W.otherRivers : W.noEstimate, mark: { line: ungaugedColour(theme), w: 3, outline: palette.ink } }]),
         // (T2211) a gauge's own dot, in the colour of its flow, and the ring of one that reports its level alone
         ...(on.gauges ? [{ key: "gauge", words: W.gauge, mark: { node: <Round size={14} style={{ borderWidth: 2, borderColor: palette.card, backgroundColor: flow }} /> } },
                          { key: "ring", words: LEVEL_RING_KEY, mark: { node: <Round size={16} style={{ borderWidth: 2.5, borderColor: ring.ring, backgroundColor: ring.fill }} /> } }] : []),
@@ -108,10 +109,10 @@ export function ConditionsKey({ on, palette, theme, children }: { on: Conditions
   );
 }
 
-function WholeKey({ col, palette, theme }: { col: MapColouring; palette: Palette; theme: string }) {
+function WholeKey({ col, palette, theme, unread }: { unread: boolean; col: MapColouring; palette: Palette; theme: string }) {
   const on = col.layers.effective;
   return (
-    <ConditionsKey palette={palette} theme={theme} on={{ clarity: col.over.clarity === "shown", only: col.over.only, gauges: on.layers.gauges === true, temperature: on.layers.temperature === true && col.dayAhead === 0 }}>
+    <ConditionsKey palette={palette} theme={theme} on={{ unread, clarity: col.over.clarity === "shown", only: col.over.only, gauges: on.layers.gauges === true, temperature: on.layers.temperature === true && col.dayAhead === 0 }}>
       {on.groups.obstacles === true && <ObstacleKeyGroup palette={palette} far={col.obstaclesFar} />}
       <RiverPlaceKeyRow col={col} palette={palette} />
       {on.groups.ownership === true && <PrivateLandKeyGroup palette={palette} theme={theme} far={col.landFar} />}
@@ -133,7 +134,7 @@ function LastRow({ col, palette, small, open, toggle }: { col: MapColouring; pal
     <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", columnGap: SPACE.s2 }}>
       {room && (
         <View style={{ flexShrink: 1 }}>
-          <View testID="conditions-big-room" aria-hidden importantForAccessibility="no-hide-descendants" pointerEvents="none" style={{ ...cell, opacity: 0 }}>
+          <View testID="conditions-big-room" aria-hidden importantForAccessibility="no-hide-descendants" pointerEvents="none" style={{ ...cell, paddingRight: SPACE.s2, opacity: 0 }}>
             <Icon name="moveUp" colour={palette.ink} size={16} />
             <Text style={words}>{small ? room.short : room.text}</Text>
             <Icon name="next" colour={palette.sub} size={16} />
@@ -173,7 +174,7 @@ export function ConditionsFoot({ col, palette, theme }: { col: MapColouring; pal
   const { clarity } = col.over, ends = typeof clarity === "object" ? clarity.ends : null, toggleKey = one(key, from), toggleFrom = one(from, key);
   return (
     <MapCard testID="conditions-card" palette={palette}
-             popup={key.open ? { title: W.key, onShut: toggleKey, body: <WholeKey col={col} palette={palette} theme={theme} /> }
+             popup={key.open ? { title: W.key, onShut: toggleKey, body: <WholeKey col={col} palette={palette} theme={theme} unread={unread} /> }
                : from.open && col.forecastFrom ? { title: FORECAST_FROM_WORDS.from, onShut: toggleFrom, list: true, above: low, body: <ForecastFromList from={col.forecastFrom} palette={palette} onPicked={from.toggle} /> } : null}
              bar={<KeyBar palette={palette} parts={BAND_SHORT_ORDER.map((b) => ({ colour: palette.band[b], flex: BAND_SHARE[b] }))} ends={[W.low, W.normal, W.high]}
                           last={small || clarity === "shown" || unread ? undefined : { colour: ungaugedColour(theme), word: greyWord(col), edge: palette.ink }}
@@ -183,7 +184,6 @@ export function ConditionsFoot({ col, palette, theme }: { col: MapColouring; pal
           : row.state === "ready" && row.vm.offline ? <View testID="conditions-offline" style={{ paddingBottom: SPACE.s2 }}><ErrorState palette={palette} message={row.vm.sentence} onRetry={row.again} retryLabel={NET_WORDS.part.retry} /></View>
           : <>
               <Days col={col} palette={palette} />
-              {row.state === "loading" && <View style={{ paddingBottom: SPACE.s2 }}><StillLoading palette={palette} feed={row} /></View>}
               {row.state === "ready" && row.vm.tiles.some((t) => t.state === "unsure") && (
                 <View testID="conditions-unsure" style={{ paddingTop: SPACE.s2 }}>
                   <Entry palette={palette} mark={<Text aria-hidden style={{ ...TYPE.metaBold, color: palette.ink }}>{W.unsureMark}</Text>}>{W.unsure}</Entry>
@@ -192,6 +192,8 @@ export function ConditionsFoot({ col, palette, theme }: { col: MapColouring; pal
             </>}
         {/* the list of forecasts opens over this */}
         <View style={{ paddingBottom: SPACE.s1 }} onLayout={(e) => setLow(Math.round(e.nativeEvent.layout.height))}>
+          {/* (T2211) as tall as the line that comes after it, so the days stay where they are */}
+          {row.state === "loading" && <StillLoading palette={palette} feed={row} line />}
           <LastRow col={col} palette={palette} small={small} open={from.open} toggle={toggleFrom} />
           {clarity !== "none" && (
             <View>

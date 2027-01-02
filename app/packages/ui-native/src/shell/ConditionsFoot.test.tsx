@@ -83,6 +83,8 @@ describe("the days", () => {
       expect([text("still-loading"), !!screen.getByTestId("conditions-days")]).toEqual(["Still loadingTry again", true]);
       fireEvent.click(screen.getByTestId("still-loading-again"));
       expect(again).toHaveBeenCalledTimes(1);
+      fireEvent.click(screen.getByTestId("map-key-chip"));
+      expect(text("map-key-card")).not.toContain("No estimate");
     } finally { vi.useRealTimers(); }
   });
   it("a map whose data is no proven pair has no colour, so no card", () => {

@@ -259,8 +259,10 @@ export function SearchSheet({ open, covered = false, top, palette, session, pick
     returned.current = true;
     if (place) place.current = null;
     const go = () => list.current?.scrollToOffset({ offset: back, animated: false });
+    stay();
     go();
-    goes.current = SETTLE_MS.map((ms) => setTimeout(go, ms));   // and once the rows are drawn
+    // and once the rows are drawn; once it stands there the list is the reader's
+    goes.current = SETTLE_MS.map((ms) => setTimeout(() => { if (Math.abs(listTop.current - back) < 2) stay(); else go(); }, ms));
   }, [back, rows.length, place]);
   const pickedAt = useRef(picked);
   pickedAt.current = picked;
@@ -376,7 +378,7 @@ export function SearchSheet({ open, covered = false, top, palette, session, pick
                 ref={listRef}
                 testID="search-list"
                 data={rows}
-                initialNumToRender={back === null ? undefined : rows.length}
+                initialNumToRender={back === null ? undefined : Math.min(rows.length, Math.ceil((back + tallWindow) / MIN_HIT))}
                 keyExtractor={(r) => r.key}
                 keyboardShouldPersistTaps="handled"
                 // the list's own scroll runs beside the pull (neither cancels the other); `bounces` off: at the top a

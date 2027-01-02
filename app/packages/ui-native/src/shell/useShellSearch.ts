@@ -42,6 +42,8 @@ export function useShellSearch({ source, nav, recentStore, map, feed }: {
   const [searchMemory, setSearchMemory] = useState<SearchMemory>(NO_SEARCH);
   const session = useSearchSession(source, searchMemory, searching, map, feed);
   const field = useRef<SearchField>(null);
+  /** (T2211) where the list stood when a gauge was opened from it */
+  const listPlace = useRef<{ readonly q: string; readonly y: number } | null>(null);
   // (T247) a search the reader picked a result from is a recent search
   const recents = useRecentSearches(recentStore);
   /*
@@ -79,6 +81,7 @@ export function useShellSearch({ source, nav, recentStore, map, feed }: {
       Keyboard.dismiss();
     }
     setSearchMemory(NO_SEARCH);               // (T730) the next open is a fresh search
+    listPlace.current = null;
   }, [searching]);
   /*
    * (Owner 2026-10-22 late, "back from a searched water lands on the map, at the water") A water opened from a result
@@ -149,7 +152,6 @@ export function useShellSearch({ source, nav, recentStore, map, feed }: {
       if (g && arrivals.current === n) setArrive({ key: `gauge:${station}:${n}`, bbox: boxOfSpot({ lat: g.lat, lon: g.lon, zoom: GAUGE_START_ZOOM }), refine: false });
     }, reportFailure);
   };
-  const listPlace = useRef<{ readonly q: string; readonly y: number } | null>(null);
   /** (T2196) A gauge picked from the results: its page over the search, and Back returns to the list (T2211). */
   const openGaugeFound = (station: StationId) => {
     recents.push(searchMemory.q);
