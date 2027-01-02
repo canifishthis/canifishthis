@@ -5,10 +5,15 @@
  * A phone's app has no such page: null. Per platform (AGENTS 34a): `keptTab.web.tsx`, `keptTab.native.ts`.
  */
 import type { ReactElement } from "react";
-import type { ItemId } from "@app/data";
+import type { ItemId, SectionId } from "@app/data";
 import type { Units } from "@app/core";
 import type { Palette } from "./theme";
 export type KeptFace = "info" | "conditions";
-/** The kept tab of this water, to draw in place of a loading sign; null: not yet (Conditions wait 2 s, so a quick load never flashes), or this page has none, or has it in other colours or units than the app's.
- *  `side`: the half of a wide window it is asked for (T2105): the facts half has no map over it, the map half is never the tab. */
-export declare function useKeptTab(face: KeptFace, item: ItemId | null, palette: Palette, units: Units, side?: "facts" | "map"): ReactElement | null;
+export interface KeptFor {
+  /** the half of a wide window it is asked for (T2105): the facts half has no map over it, the map half is never the tab */
+  readonly side?: "facts" | "map" | undefined;
+  /** the reach the tab is on, where known, and whether one was asked for (a part picked, a place pressed): a drawing of one reach's gauge is shown for that reach alone */
+  readonly reach?: { readonly section: SectionId | null; readonly asked: boolean };
+}
+/** The kept tab of this water, to draw in place of a loading sign; null: not yet (Conditions wait 2 s, so a quick load never flashes), or this page has none, or has it in other colours or units than the app's. */
+export declare function useKeptTab(face: KeptFace, item: ItemId | null, palette: Palette, units: Units, of?: KeptFor): ReactElement | null;

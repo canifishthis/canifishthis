@@ -16,7 +16,7 @@ export function LastingConditions({ source, section, here, lead, palette }: {
 }) {
   const got = useLastingConditions(source, section, here), v = got.state === "ready" ? got.value : null;
   return (
-    <View testID="lasting-conditions" style={{ backgroundColor: palette.page, paddingHorizontal: GUTTER, paddingTop: SPACE.s3, paddingBottom: SPACE.s4, gap: SPACE.s4 }}>
+    <View testID="lasting-conditions" {...({ dataSet: { section: String(section) } } as object) /* whose gauge this is: `keptTab.web.tsx` shows it for this reach alone */} style={{ backgroundColor: palette.page, paddingHorizontal: GUTTER, paddingTop: SPACE.s3, paddingBottom: SPACE.s4, gap: SPACE.s4 }}>
       <View style={{ marginHorizontal: -GUTTER }}>{lead}</View>
       {v && (
         <View testID="lasting-gauge" style={{ padding: SOFT_PAD, gap: SPACE.s1, ...cardFace(palette) }}>
