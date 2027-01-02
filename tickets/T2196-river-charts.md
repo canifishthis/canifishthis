@@ -1,10 +1,10 @@
 # T2196 — The river, creek and gauge pages: what the water does, in one look
 
-Status: IN PROGRESS — the pages are built and drawn; the flow map beside a river's Conditions tab is left
+Status: IN PROGRESS — the pages are built and drawn; a look on real phones is left
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2196 | The river, creek and gauge pages: what the water does, in one look | IN PROGRESS | | The flow map beside a river's Conditions tab on a wide screen; a look on real phones |
+| T2196 | The river, creek and gauge pages: what the water does, in one look | IN PROGRESS | | A look on real phones |
 
 Release: this release
 Affects: both apps
@@ -24,6 +24,7 @@ Affects: both apps
 - **Gauges in search**, and each gauge's page from the map, the search and the river page.
 - **The forecast's choice** (T2169) on the river and gauge pages, and a line where the picked one has none here.
 - What is coming follows the map's own rule (`rowAhead`, `changeAhead`, T2198), so page and map agree.
+- **On a computer** the map beside a river's Conditions tab shows the flow of every river, the gauges, arrows and drops, with the open part edged in pink (`usePaneFlow.ts`).
 - **The Google picture** of a gauge page (`workers/feeds/src/gauges/card/`): the same five steps, measured solid, forecast striped. Its water is grey: the worker has no clarity
   per gauge. It changes on the site once the feeds worker is deployed.
 

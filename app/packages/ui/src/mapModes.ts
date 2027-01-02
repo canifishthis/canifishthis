@@ -230,6 +230,13 @@ export function mapModes(i: MapModeInput): MapModesVM {
   };
 }
 
+/** (T2196) the Conditions map's look, flow now, for a map that stands beside a river's Conditions tab: one object per answer, so the map keeps its look */
+const LOOKS = new Map<boolean, MapModesVM>();
+export function flowLook(paired: boolean): MapModesVM {
+  if (!LOOKS.has(paired)) LOOKS.set(paired, mapModes({ tab: "conditions", flowParam: "discharge", horizon: 0, zoomedOut: false, paired, statusOk: false, water: "regulations", groups: {}, basemap: "map", imageryUp: false }));
+  return LOOKS.get(paired)!;
+}
+
 /**
  * `mapModes`, memoised on its inputs — and its LOOK (`modes`, `activeGroups`) kept as the same objects while their
  * content is the same. A horizon change moves the standings, never a layer's mode; handed a new `modes` the map re-ran
