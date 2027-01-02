@@ -19,8 +19,9 @@ export const APPLE_FORBIDDEN = /\b(android|google play|play store)\b/i;
 
 describe("store listing limits", () => {
   const rows: [string, string, number, (s: string) => number][] = [
-    ["name (both stores)", src.name, src.limits.name, utf16],
-    ["name (Play counts code points)", src.name, src.limits.name, codePoints],
+    ["name (the app, the website, the pictures)", src.name, src.limits.name, utf16],
+    ["store name (App Store)", src.storeName, src.limits.storeName, utf16],
+    ["store name (Play counts code points)", src.storeName, src.limits.storeName, codePoints],
     ["App Store subtitle", src.appStoreSubtitle, src.limits.appStoreSubtitle, utf16],
     ["Play short description", src.playShortDescription, src.limits.playShortDescription, codePoints],
     ["App Store promotional text", src.appStorePromotionalText, src.limits.appStorePromotionalText, utf16],
@@ -38,7 +39,7 @@ describe("store listing limits", () => {
     });
   }
   it("the limits are the stores' published ones", () => {
-    expect(src.limits).toEqual({ name: 30, appStoreSubtitle: 30, playShortDescription: 80, appStorePromotionalText: 170,
+    expect(src.limits).toEqual({ name: 30, storeName: 30, appStoreSubtitle: 30, playShortDescription: 80, appStorePromotionalText: 170,
       fullDescription: 4000, appStoreKeywords: 100, websiteHomeTitle: 60, websiteHomeDescription: 155 });
     expect(src.whatsNew.playLimit).toBe(500);
     expect(src.whatsNew.appStoreLimit).toBe(4000);
@@ -61,7 +62,7 @@ describe("store listing limits", () => {
 });
 
 describe("forbidden listing words", () => {
-  const short: [string, string][] = [["name", src.name], ["App Store subtitle", src.appStoreSubtitle], ["creative asset line", src.creativeAssetLine],
+  const short: [string, string][] = [["name", src.name], ["store name", src.storeName], ["App Store subtitle", src.appStoreSubtitle], ["creative asset line", src.creativeAssetLine],
     ["Play short description", src.playShortDescription], ["App Store promotional text", src.appStorePromotionalText],
     ["feature graphic words", src.featureGraphicWords]];
   for (const [what, text] of short) it(`${what}: no ranking, price or call-to-action word (Play metadata policy)`, () => expect(text).not.toMatch(PLAY_FORBIDDEN));
