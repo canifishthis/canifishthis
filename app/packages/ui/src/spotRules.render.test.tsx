@@ -118,6 +118,13 @@ describe("closedDaysAt", () => {
     }
     expect([under.low.length > 0, under.high.length > 0, under.low.filter((p) => under.high.includes(p))]).toEqual([true, true, []]);
   });
+  it("(T2215) a notice on a stretch this release cannot place: reported, on every part, and the book's closure is still said", async () => {
+    const days = ["2027-05-31", "2027-06-01"], seen: unknown[] = [], undo = setFailureSink((e) => { seen.push(e); });
+    const notices = noticedDays(season({ [VEDDER]: { runs: [[1, 0, 1]] } }), VEDDER, days), none = { hasLines: async () => false, sectionLine: async () => null };
+    const r = await closedDaysAt(loader, await loadRegsStore(loader), { item: VEDDER, lat: 49.0974, lon: -121.9658 }, days, ADULT, null, notices, none);
+    undo();
+    expect([[...r as ClosedDays], seen.map(String)]).toEqual([[["2027-05-31", "partly"], ["2027-06-01", "closed"]], ["Error: in-season: this release has no lines file"]]);
+  });
   it("(T2215) the notices not read, or read days ago: no day is known to be open, and a closed one is still closed; beyond the border no notice counts", async () => {
     const days = ["2027-05-31", "2027-06-01"], none = { ...NO_NOTICE, data: null };
     for (const now of [season(null, "", null, 24 * 9), none, { ...none, pending: true }, { ...NO_NOTICE, failure: "x" }])
@@ -272,6 +279,17 @@ describe("(T2098) useSpotToday", () => {
     await waitFor(() => expect(result.current).toBe(says), { timeout: 20_000 });
     expect(renderHook(() => useSpotToday(l, { ...spot, item: null })).result.current).toBeNull();
     expect(renderHook(() => useSpotToday(null, spot)).result.current).toBeNull();
+  });
+  it("(T2215) a notice still to come leaves the line; the same notice in force, or put on this water while the spot is open, takes it away", async () => {
+    const l = { ...loader, release: "today-noticed", manifest: { ...loader.manifest, regulations: { ...loader.manifest.regulations, valid_until: null } }, salmon: async () => dfoOf(CLOSED), accessTags: async () => null } as never;
+    let now: InSeasonNow = NO_NOTICE;
+    const on = (phase: string, item: string) => { now = { ...NO_NOTICE, matched: [{ id: "n", phase, waters: { [item]: { all: true } } }] as unknown as InSeasonChange[] }; };
+    on("upcoming", VEDDER);
+    const { result, rerender } = renderHook(() => useSpotToday(l, spot), { wrapper: ({ children }) => <InSeasonContext.Provider value={now}>{children}</InSeasonContext.Provider> });
+    const line = async () => { await waitFor(() => expect(result.current).not.toBe("reading"), { timeout: 20_000 }); return result.current; };
+    const said = [await line()];
+    for (const item of [NITINAT, VEDDER]) { on("in force", item); rerender(); said.push(await line()); }
+    expect([said[0] === "open" || said[0] === "closed", said[1] === said[0], said[2]]).toEqual([true, true, null]);
   });
   it("a read that fails says nothing and is reported", async () => {
     const seen: unknown[] = [], undo = setFailureSink((e) => { seen.push(e); });
