@@ -209,10 +209,10 @@ describe("the switches, through the worker", () => {
     } finally { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); }
   });
 
-  it("neither config has a switch on: the owner turns them on", () => {
-    for (const f of ["wrangler.toml", "wrangler.prod.toml"]) {
+  it("the owner turned the private runs on for staging (2027-01-02); nothing is shown, and production has no switch on", () => {
+    for (const [f, run] of [["wrangler.toml", "on"], ["wrangler.prod.toml", "off"]] as const) {
       const t = readFileSync(join(__dirname, "..", f), "utf-8");
-      for (const v of ["SILT_RUN", "SILT_SHOW"]) expect(t.match(new RegExp(`^${v} = .*$`, "gm")), f).toEqual([`${v} = "off"`]);
+      for (const [v, is] of [["RIFFLE_RUN", run], ["RIFFLE_SHOW", "off"], ["SILT_RUN", run], ["SILT_SHOW", "off"]] as const) expect(t.match(new RegExp(`^${v} = .*$`, "gm")), f).toEqual([`${v} = "${is}"`]);
     }
   });
 });

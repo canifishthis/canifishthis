@@ -64,11 +64,13 @@ SITE_ORIGIN = "https://staging.canifishthis.ca"
 # (T200) "on": the daily read of GoFishBC's stocking list (src/stocking.ts). THE OWNER turns it on; no agent does.
 STOCKING_LIVE = "on"
 # (T2174) "on": the worker starts our own river forecast after each new U.S. weather run (src/riffle.ts, feeds-riffle.yml). THE OWNER turns it on; no agent does.
-RIFFLE_RUN = "off"
+# On since 2027-01-02, in private (the owner, on the card "Turn on the private forecast runs on staging, four times a day?": "Yes, turn them on").
+RIFFLE_RUN = "on"
 # (T2175) "on": the app may pick RIFFLE, or one of the River Forecast Centre's forecasts, in place of the blend (src/gauges/models.ts). THE OWNER turns it on; no agent does.
 RIFFLE_SHOW = "off"
 # (T2179) SILT, how clear the rivers are. "on": RIFFLE's first run of each day makes it too (src/riffle.ts); and the app is given it (src/gauges/clarity.ts). THE OWNER turns them on; no agent does.
-SILT_RUN = "off"
+# The run is on since 2027-01-02, by the same answer; nothing is shown.
+SILT_RUN = "on"
 SILT_SHOW = "off"
 
 # T225 Phase A (owner 2026-10-28): the schedule. Cron times are UTC; the MINUTE names the job (src/index.ts `scheduled`):
