@@ -473,7 +473,7 @@ export const RUN_WORDS = {
            none: "No counts. The app never guesses a count." },
   sheetTitle: "Fish runs here",
   /** (T2212) a water with no run of any fish, whatever fish is picked on the map */
-  noneAtAll: "No salmon or steelhead run is recorded on this water.",
+  noneAtAll: "No salmon or steelhead run is recorded on this water. No record does not mean no fish.",
   none: (species: readonly string[]) =>
     `No ${speciesList(species).toLowerCase()} run is recorded on this water. No record does not mean no fish.`,
   inWater: (p: number) => `In the water ${pentadLabel(p)}`,

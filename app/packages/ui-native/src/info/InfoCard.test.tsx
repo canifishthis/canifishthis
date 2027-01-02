@@ -140,7 +140,7 @@ describe("a lake with everything", () => {
 describe("a lake with no facts", () => {
   it("(T2212) no run of any salmon here: said for all of them, whichever fish is picked", async () => {
     mount("lake", null, null, { rows: [], credit: "Run timing: test credit" } as unknown as RunSheetVM);
-    expect((await screen.findByTestId("facts-flat-runs")).textContent).toBe("Salmon and steelheadNo salmon or steelhead run is recorded on this water.Run timing: test credit");
+    expect((await screen.findByTestId("facts-flat-runs")).textContent).toBe("Salmon and steelheadNo salmon or steelhead run is recorded on this water. No record does not mean no fish.Run timing: test credit");
   });
   it("draws the cards that hang on no fact of this lake, and says none of the others is missing", async () => {
     mount("lake", null, null);
