@@ -38,7 +38,7 @@ import { FACES_REQUIRED, fontFaceCss, paneCss as paneCss_, PaneRenderer, type Pa
 import { PanePool } from "./panePool";
 import { bcNoon } from "./buildClock";
 import type { WaterModel } from "./model";
-import { appDocument } from "./prerender";
+import { appDocument, linkNearby } from "./prerender";
 import { FISH_FILE } from "./stillSign";
 
 /** (T1425 pick B) the composer's shared-name lines over the release's own search read and its item_place points. */
@@ -185,7 +185,7 @@ export async function buildAll(a: BuildArgs): Promise<Built> {
   const paneHref = `/assets/pane.${sha(`${PANE_CSS_VERSION}|${store.meta.release}|${template}|${a.on.iso}`)}.css`;
   const preload = ["Archivo_400Regular", "BricolageGrotesque_800ExtraBold"].map((f) => web?.url(f)).filter((u): u is string => !!u);
   const doc = { critical: PaneRenderer.critical(), cssHref: paneHref, preload };
-  let waterPage: (m: WaterModel, head: string, file: string) => Promise<WaterMade>;
+  let waterPage: (m: WaterModel, head: string, file: string, slugs: ReadonlyMap<string, string>) => Promise<WaterMade>;
   let cssParts: () => Promise<PaneCssParts[]>;
   let pool: PanePool | null = null, jobs: JobPool | null = null;
   if (a.bare) {
@@ -195,15 +195,15 @@ export async function buildAll(a: BuildArgs): Promise<Built> {
     const { n, jobs: j, ...where } = a.threads;
     jobs = new JobPool(j, SHARE_CARD);
     pool = new PanePool(n, { ...where, origin: config.origin, doc }, jobs);
-    waterPage = (m, head, file) => pool!.page(m.id, m.focus, head, file);
+    waterPage = (m, head, file, slugs) => pool!.page(m.id, m.focus, head, file, slugs);
     cssParts = () => pool!.css();
   } else {
     const panes = new PaneRenderer({ source: makeReleaseSource(a.loader), loader: a.loader, gaps: true,
                                      ...(a.images ? { fishImages: a.images.fish } : {}) });
     // one render at a time: a render owns the hooks' answers (site.ts asks for every page at once)
     let chain: Promise<unknown> = Promise.resolve();
-    waterPage = (m, head) => {
-      const p = chain.then(async () => ({ html: appDocument(template, { ...doc, head, item: m.id, region: m.focus, pane: await panes.water(m.id as ItemId) }) }));
+    waterPage = (m, head, _file, slugs) => {
+      const p = chain.then(async () => ({ html: appDocument(template, { ...doc, head, item: m.id, region: m.focus, pane: linkNearby(await panes.water(m.id as ItemId), (i) => slugs.get(i) ?? null) }) }));
       chain = p.catch(() => {});
       return p;
     };

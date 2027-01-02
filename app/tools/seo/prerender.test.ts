@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { LayoutStyles, mergeLayouts, parse } from "./layouts";
 import { ICON_LINKS } from "../web-icons.mjs";
-import { afterPaint, appDocument, asLink, CSS_AGAIN, dayWord, HANDOFF, keptTab, linkHeader, mergeThemes, withKept, shortHash, ThemeVars } from "./prerender";
+import { afterPaint, appDocument, asLink, CSS_AGAIN, dayWord, HANDOFF, keptTab, linkHeader, linkNearby, mergeThemes, withKept, shortHash, ThemeVars } from "./prerender";
 import { BARE_APP } from "./build";
 
 /** test colours made at run time: the colour gate (check-colours.mjs) keeps literals in the palette */
@@ -123,5 +123,15 @@ describe("(T1152) the water's Facts tab, kept in its page", () => {
     expect(appDocument(BARE_APP, { ...d, pane: withKept("<p>pane $&</p>", "<p>12 km</p>") }))
       .toContain('<div id="prerender"><p>pane $&</p></div><div id="root"></div><div id="kept-info" data-item="gnis:1" hidden><p>12 km</p></div><script');
     expect(appDocument(BARE_APP, { ...d, pane: withKept("<p>pane</p>", null) })).not.toContain('id="kept-info"');
+  });
+});
+
+describe("(T1152) the box of nearby waters in the page Google reads", () => {
+  it("each water is a link to its own page, in every layout; one with no page stays words", () => {
+    const row = (id: string, name: string) => `<div role="link" data-testid="nearby-${id}"><div>${name}</div></div>`;
+    const box = `<div data-testid="nearby-waters">${row("gnis:1", "Pitt River")}${row("wbk:-20", "Kootenay Lake")}${row("gnis:3", "No Page Creek")}</div>`;
+    const html = linkNearby(box + box, (i) => ({ "gnis:1": "pitt-river", "wbk:-20": "kootenay-lake" })[i] ?? null);
+    expect([...html.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1])).toEqual(["/water/pitt-river", "/water/kootenay-lake", "/water/pitt-river", "/water/kootenay-lake"]);
+    expect(html).toContain(row("gnis:3", "No Page Creek"));
   });
 });

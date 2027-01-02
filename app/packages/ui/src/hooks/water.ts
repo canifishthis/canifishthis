@@ -4,7 +4,7 @@
  */
 import { useMemo, useRef } from "react";
 import type { ItemId, NameHit, PlaceHit, PointerHit, WaterSource, SectionId, Water } from "@app/data";
-import { SEARCH_SLICE_MS, onePerPlace, queryIndex, rankNear, runSliced, sameNameOfOne, sameNameOfIndexSteps, searchIndexSteps, type AreaAsk, type IndexWater, type OtherName, type SearchIndex, type TownLists, loadOnceFor } from "@app/core";
+import { SEARCH_SLICE_MS, onePerPlace, queryIndex, rankNear, runSliced, sameNameOfOne, sameNameOfIndexSteps, searchIndexSteps, type AreaAsk, type IndexWater, type OtherName, type SearchIndex, type TownLists, loadOnceFor, nearbyWaters, regionNumbers } from "@app/core";
 import type { StreamPlace } from "@app/data/regs/place";
 import { useAsync, useAsyncQuiet, useDebounced, type Async } from "../async";
 import { useAskAgain, useRetried } from "../askAgain";
@@ -162,6 +162,13 @@ export function useSameNameLine(source: WaterSource, item: ItemId | null): Async
 export function useOtherNames(source: WaterSource, item: ItemId | null): readonly OtherName[] {
   return useAsync(() => (item ? source.otherNames(item) : Promise.resolve(NO_NAMES)),
                   `other-names:${idOfSource(source)}:${item ?? ""}`, item !== null).value ?? NO_NAMES;
+}
+/** (T1152) The waters named at the foot of a water's Rules page, and the region pages it is in; null: none to name, or not read yet. */
+export function useNearbyWaters(source: WaterSource, item: ItemId | null, part: number): { readonly waters: readonly { readonly item: ItemId; readonly name: string; readonly part: number }[]; readonly regions: readonly number[] } | null {
+  return useAsync(async () => {
+    const near = item && source.nearbyWaters ? await source.nearbyWaters(item, part) : null;
+    return near && { waters: nearbyWaters(near, near.hits).map((h) => ({ item: h.item as ItemId, name: h.name, part: h.part })), regions: regionNumbers(near.regions) };
+  }, `nearby:${idOfSource(source)}:${item ?? ""}:${part}`, item !== null).value ?? null;
 }
 const NO_NAMES: readonly OtherName[] = [];
 /** Start building the index before the reader types (search opens): the first keystroke then finds it ready. */
