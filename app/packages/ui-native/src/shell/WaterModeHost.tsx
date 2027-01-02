@@ -100,6 +100,8 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
   const ownGroups = useMemo(() => groundGroups(mm.activeGroups), [mm.activeGroups]);
   // (T2100) the tab this water was opened from: what the Map's big button opens
   const askView = tabView(nav.route.mode === "water" ? nav.route.from.tab : "map");
+  // beside Conditions the map is the flow's: another river opened from it opens on its Conditions too
+  const otherView = flow ? "conditions" as const : undefined;
   const lapsed = regsLapsedMap(loader?.manifest?.regulations?.valid_until, clockNow());
   // (T1425 pick B, owner 2026-12-08) where the water's name is shared, the line under it on every view ("Cariboo · near 100 Mile
   // House"); null: a name no other water has, or not read yet (nothing drawn)
@@ -173,17 +175,17 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
                                // (T2196) a gauge's dot or arrow opens its page over this one
                                ...(flow ? { onPressGauge: (station: string) => go({ type: "openGauge", station: station as StationId, over: true }) } : {}) }}
                         // (T58) through the opener: the receiving water's lake areas known, a late answer dropped
-                        onOpenWater={(id, p) => void opener.flow(id, (g) => exitAction(id, p, g))}
+                        onOpenWater={(id, p) => void opener.flow(id, (g) => exitAction(id, p, g, otherView))}
                         askView={askView}
                         onShowRegs={(id, p) => { for (const a of item === null ? [{ type: "view", view: askView } as const] : showRegsActions(item, id, p, askView)) go(a); }}
                         // P15 follow-ups: a step is the frame's part (one water screen); ▲ / ▼ into the water this
                         // one goes on from or as opens it, Map in front (back returns here)
                         onPart={(id, p) => { if (item !== null) go(partAction(item, id, p)); }}
-                        onCross={(id, p) => go(crossAction(id, p))}
+                        onCross={(id, p) => go(crossAction(id, p, otherView))}
                         // (T369 D7) ⤢ is the frame's: a route move, kept across views, back and a reload
                         onWhole={() => go({ type: "whole" })}
                         // another water opens on top (back returns here), at the point tapped (its "you are here")
-                        onOtherSection={(sid, at) => opener.tap(sid, at, "regs", item)} />
+                        onOtherSection={(sid, at) => opener.tap(sid, at, otherView ?? "regs", item)} />
         </MapFrame>
       : <WaterScreen source={source} item={item} palette={palette} fishImages={fishImages}
                      // T01: what the Regulations page reads — the release, the ONE day (the map's), the part tapped

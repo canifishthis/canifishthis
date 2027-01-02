@@ -31,7 +31,7 @@ import { DepthUnitMapRoot, CAPPED_SCALE, connectivity, KeptRulesBar, ErrorState,
 import { LayoutWidthContext, liveFetch, NetRoot, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createFirstStart, createZoomButtonsSetting, ZoomButtonsRoot, createUnitsSetting, UnitsRoot, createForecastModelSetting, ForecastModelRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, 
          reportFailure, takeResumeNote,
          type AddressState, type PairingInput, type Route, type StatusSource,
-         feedMoved, useAppUpdate, createAddressHold, createLastPlace } from "@app/ui";
+         feedMoved, useGaugesBackOnline, useAppUpdate, createAddressHold, createLastPlace } from "@app/ui";
 import { keepTheme, readTheme } from "./themeChoice";
 import { useLinks } from "./useLinks";
 import { useFirstDownload } from "./useFirstDownload";
@@ -226,6 +226,7 @@ export default function App() {
     online: () => !devOffline.on && connectivity.online(), gate: feedGate, models: forecastModels(forecastModel.get),
     onLate: () => feedMoved("gauges") }), []);   // (T1951) the saved copy stood in on a weak line; the feed's own is in now
   useEffect(() => { void feed.syncObservations?.(); }, [feed]);
+  useGaugesBackOnline(connectivity, feed);
   // T211: the live DFO salmon rules, the last capture kept on the device for offline
   const salmonFeed = useMemo(() => httpSalmonFeed(ENDPOINTS.dfoFeed, openSalmonFeedStore(), timedFetch(FRESH_FETCH), { gate: feedGate }), []);
   // (T1671) DFO's not-yet-placed list came on a later try: the open page and the bell read it in place

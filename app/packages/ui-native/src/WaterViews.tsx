@@ -25,6 +25,7 @@ import { useGiveBack } from "./useSay";
 import { PageScroll } from "./PageScroll";
 import { useLowWindow } from "./lowWindow";
 import { useKeptPlace } from "./keptPlace";
+import { regsScrollKey } from "./regs/scrollMemory";
 import { boxWithMarks, FACTS_CARD_WORDS, fitCameraIn, hatchCard, quickCell, riverLine, runsAnswer, STOCKING_WORDS, stockYears, conditionsOpening, fishSeen, factsMapFrame, HATCH_WORDS, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoNoun, infoTiles, runsDoubt, isEnvironment, lakeAccessMapLabel, LAKE_INFO_WORDS, DEPTH_CHART_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, NET_WORDS, RUN_WORDS, runSheet, stockingOf, runsTable, WATER_SCREEN_WORDS, waterNoun, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
 import { openProbe, type ItemId, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
 import { isPrerendering, LayoutWidthContext, useBcToday, useDepthUnit, useUnits, type PanelFeed } from "@app/ui";
@@ -159,6 +160,7 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
   const where = useWaterPlace(loader, source, item, section, entries?.names ?? null, entries?.places ?? null, entries);
   // (T1140) the line to the other parts, as on the Regulations head: the water's Map, its list of parts open
   const views = useContext(WaterViewsContext);
+  const placeKey = regsScrollKey(item, part ?? null, tapSid ?? null);
   const clear = useClarity(feed, loader, section);   // (T2196)
   const clarity = useMemo(() => (clear ? { on: clear, colours: { steps: palette.clarity } } : undefined), [clear, palette]);
 
@@ -216,6 +218,7 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
                            note={start.note} offer={start.offer}
                            reportAbout={{ water: item, place: name, part: part ?? null, partLabel: where.place?.full ?? null }}
                            askAgain={askGauges}
+                           scrollKey={placeKey && `conditions:${placeKey}`}
                            holding={measured === null && measures.state !== "failed"} />}
         </>
       )}

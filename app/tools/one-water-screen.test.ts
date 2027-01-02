@@ -39,11 +39,13 @@ describe("one water screen: one way in, one Conditions panel", () => {
     const wm = readFileSync(join(APP, "packages/ui/src/waterMap.ts"), "utf8");
     // (owner 2026-10-22 late) "Show rules for this part" on a split lake's other area is a part move, no openWater
     expect([wm.match(/openWater\(\{[^}]*\}\)/g), wm.match(/\{ type: "cross"[^}]*\}/g), where(/["']cross["']/)]).toEqual([
-      ['openWater({ item, part, view: "map", group })'], ['{ type: "cross", item, part }'],
+      ['openWater({ item, part, view, group })'], ['{ type: "cross", item, part, ...(view ? { view }'],
       ["packages/ui/src/route.ts", "packages/ui/src/waterMap.ts"]]);
     const shell = readFileSync(join(APP, "packages/ui-native/src/shell/WaterModeHost.tsx"), "utf8");
-    expect([shell.includes("onCross={(id, p) => go(crossAction(id, p))}"),
-            shell.includes("onPart={(id, p) => { if (item !== null) go(partAction(item, id, p)); }}")]).toEqual([true, true]);
+    expect([shell.includes("onCross={(id, p) => go(crossAction(id, p, otherView))}"),
+            // (T2203) beside Conditions the other water opens on its Conditions; on every other view as before
+            shell.includes('const otherView = flow ? "conditions" as const : undefined;'),
+            shell.includes("onPart={(id, p) => { if (item !== null) go(partAction(item, id, p)); }}")]).toEqual([true, true, true]);
   });
 
   it("a tapped section is resolved to its water only in openWater.ts", () => {

@@ -12,9 +12,10 @@
  * core's (`conditions.ts`). What is left here is drawing, and the chart's own controls.
  */
 import { useNarrowWindow } from "./NameValue";
-import { useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
-import { View, type LayoutChangeEvent } from "react-native";
+import { useCallback, useContext, useMemo, useRef, useState, type ComponentRef, type ReactNode } from "react";
+import { View, type LayoutChangeEvent, type ScrollView } from "react-native";
 import { PageScroll } from "./PageScroll";
+import { useRememberedScroll } from "./rememberedScroll";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { chartMarkLine, OWN_LAKE_WORDS, gaugeTempLine, CHANGE_LEGEND, CHANGE_WORDS, figureIn, CONDITIONS_WORDS, OTHER_QUANTITY_WORDS, readingRanked, standingRankedIn, waterReportWhere, dayLabel,
@@ -78,7 +79,7 @@ const TREND_ICON = { rise: "moveUp", steady: "moveSame", fall: "moveDown" } as c
 export function ConditionsPanel({ source, section, palette, tiles, theme, colour,
                                   parameter, onParameter, gauge = null, onGauge, from, feed, scroll = true,
                                   footer, credits, horizon = 0, onHorizon, day = null, regsDay, waterLine, lineBox, waterBox, alertWater, reportAbout = null,
-                                  noun, clarity, clarityAsk, onGaugePage, note = null, offer = null, holding = false, lead = null, came = null, askAgain }: {
+                                  noun, clarity, clarityAsk, onGaugePage, note = null, offer = null, holding = false, lead = null, came = null, askAgain, scrollKey = null }: {
   /** (T1568) a block drawn at the top of the scrolling body (a water view's place, parts line and access tags), not pinned over it.
    *  The panel, which owns the body's padding, gives it the full width back: these blocks carry their own gutter (the water frame's). */
   lead?: React.ReactNode;
@@ -150,6 +151,8 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   holding?: boolean;
   /** (T1689) The caller's own ask, when it reads the same gauges (one Try again for both); absent: the panel's. */
   askAgain?: AskAgain;
+  /** The water as opened (`regsScrollKey`), where the page keeps the reader's place (`useRememberedScroll`); absent: none is kept. */
+  scrollKey?: string | null;
 }) {
   const ownAsk = useAskAgain(), ask = askAgain ?? ownAsk;
   /*
@@ -228,6 +231,9 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   // (T456) the walkthrough: its Flow / Level and 72 h / Year steps see (and Show me sets) the chart's two toggles, and the
   // page scrolls a step's control into view
   const coachScroll = useCoachScroller();
+  const { el: placeEl, track: trackPlace, ...place } = useRememberedScroll(scrollKey);
+  const coachRef = coachScroll.ref;
+  const scrollRef = useCallback((n: ComponentRef<typeof ScrollView> | null) => { placeEl.current = n; coachRef(n); }, [placeEl, coachRef]);
   const readingRing = useCoachTarget("cond:reading");
 
   // (T508) DRAWN WHOLE: every first answer in (who speaks, the panel and its routes, the reading), and the chart's —
@@ -544,9 +550,9 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   // (T723) the gauge card's Alert me value takes a decimal pad: on iOS the scroll is inset by the keyboard and brings the
   // focused field above it (iOS only; Android resizes its window), and a tap on a control with the keyboard up acts at
   // once instead of only closing the keyboard (both), as the menu pages and the spot page do
-  const follow = { ref: coachScroll.ref, scrollEventThrottle: 16,
+  const follow = { ...place, ref: scrollRef, scrollEventThrottle: 16,
                    automaticallyAdjustKeyboardInsets: true, keyboardShouldPersistTaps: "handled" as const,
-                   onScroll: (e: { nativeEvent: { contentOffset: { y: number } } }) => coachScroll.track(e.nativeEvent.contentOffset.y) };
+                   onScroll: (e: { nativeEvent: { contentOffset: { y: number } } }) => { coachScroll.track(e.nativeEvent.contentOffset.y); trackPlace(e.nativeEvent.contentOffset.y); } };
   const page = scroll
     ? bodySwipe
       ? <PageScroll {...follow} contentContainerStyle={{ flexGrow: 1 }}>

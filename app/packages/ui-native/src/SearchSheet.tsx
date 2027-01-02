@@ -142,11 +142,13 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
   /*
    * (T1377, a tester: the keyboard covers some rows) THE KEYBOARD OVER THE LIST'S FOOT. Android draws
    * edge-to-edge (API 35): the window is not shrunk for the keyboard, so the sheet's lower rows sat under it and could not be
-   * scrolled clear. The list gets as much foot padding as the keyboard overlaps the sheet (`useKeyboardRoom`, against the sheet's own
-   * box: nothing where the platform already shrank the page), so the last row scrolls up above the keyboard.
+   * scrolled clear. The list gets as much foot padding as the keyboard overlaps the sheet (`useKeyboardRoom`: nothing where the platform
+   * already shrank the page), so the last row scrolls up above the keyboard. Where the sheet ends is asked of the dim behind it, which ends
+   * where the sheet does and never moves: measured while it still slid up, the sheet was up to its own height lower, and the list got
+   * that much too much foot and scrolled until it looked empty.
    */
-  const sheetBox = useRef<View | null>(null);
-  const keyboardRoom = useKeyboardRoom(sheetBox, session.size !== "half", `${height}:${session.size}:${open}`);
+  const layer = useRef<ViewInstance | null>(null);
+  const keyboardRoom = useKeyboardRoom(layer, session.size !== "half", `${height}:${session.size}:${open}`);
   /*
    * (T730) THE SWIPE DOWN (a phone's sheet only; the wide panel has no bottom edge to pull it to). `pull` is how far the
    * finger has the sheet below where it stands; reset whenever search opens.
@@ -271,7 +273,7 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
    * quick pair landed on another water's row, or on the map, and opened that one. For a moment after a pick a finger's width round the tap
    * (`tapAt`, in this layer) opens the picked water; every other place, and the panel's ✕ always, does what it says.
    */
-  const layer = useRef<ViewInstance | null>(null), origin = useRef({ x: 0, y: 0 });   // measured ahead: the second tap may come before an answer
+  const origin = useRef({ x: 0, y: 0 });   // measured ahead: the second tap may come before an answer
   const [tapAt, setTapAt] = useState<{ x: number; y: number } | null>(null);
   useEffect(() => {
     if (!tapAt) return;
@@ -303,7 +305,7 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
                               backgroundColor: palette.scrim,
                               opacity: Animated.multiply(gone.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
                                                          dimmed) }} />
-      <Animated.View testID={`search-sheet-${session.size}`} {...resultsProps()} ref={sheetBox as never}
+      <Animated.View testID={`search-sheet-${session.size}`} {...resultsProps()}
                      onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
                      style={{ position: "absolute", top: top + SHEET_GAP, bottom: 0,
                               ...(panel === null ? { left: 0, right: 0 }
