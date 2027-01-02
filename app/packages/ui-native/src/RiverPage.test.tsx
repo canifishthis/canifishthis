@@ -1,7 +1,8 @@
 /** (T2196) A RIVER'S CONDITIONS PAGE WITH ITS OWN GAUGE, in the states where its five rows can't be drawn: nothing goes missing without a word. */
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { Panel, SectionId, WaterSource } from "@app/data";
+import type { Panel, Parameter, SectionId, WaterSource } from "@app/data";
 import { clearPanelCache } from "@app/ui";
 import { ConditionsPanel } from "./ConditionsPanel";
 import { outlookGauge, runOf } from "./outlookGauge.fixture";
@@ -66,5 +67,55 @@ describe("a river's own gauge", () => {
     fireEvent.click(row!);
     await waitFor(() => expect(screen.queryByTestId("creek-days")).toBeTruthy());
     expect(pick()).toBeTruthy();
+  });
+  /** two gauges of this river: "G" reads flow and level and is compared by flow, "H" reads only level; the page around the panel holds its Flow or Level, as `WaterViews` does */
+  const pair = (opens: Parameter) => {
+    const two: Panel = { areaKm2: 50, members: [PANEL.members[0]!, { ...PANEL.members[0]!, station: "H" as never }] };
+    const g = outlookGauge({ runs: [runOf("CLEVER")], reading: { level: 3.2, parameter: "discharge", percentile: 0.45, ranks: { discharge: 0.45, level: 0.01 } } });
+    const h = outlookGauge({ reading: { discharge: null, level: 1.4, parameter: "level", percentile: 0.45 } }), base = source({});
+    const src = { ...base, panelsFor: async () => new Map([[SEC, two]]),
+      panelRoutes: async () => ["G", "H"].map((st) => ({ station: st, name: st === "G" ? "Upper gauge" : "Lower gauge", lat: 49, lon: -122, role: "up", path: [SEC] })),
+      gaugeWaters: async () => ({ waters: ["gnis:1"], gauges: new Map(["G", "H"].map((st) => [st, { item: "gnis:1", section: 7 }])) }),
+      gaugeParameters: async (st: string) => (st === "G" ? ["discharge", "level"] : ["level"]),
+      gaugeNow: async (st: string) => (st === "G" ? g : h).gaugeNow(st as never),
+      gaugeSeries: async (...a: Parameters<typeof g.gaugeSeries>) => (String(a[0]) === "G" ? g : h).gaugeSeries(...a) } as never;
+    const both = { index: async () => ({ listed: ["G", "H"], stations: { G: { percentile: 0.45, parameter: "discharge", discharge: 0.45, level: 0.01 }, H: { percentile: null, observedAt: new Date(Date.now() - 3_600_000).toISOString() } } }) };
+    const Page = () => { const [q, setQ] = useState<Parameter>(opens); return <ConditionsPanel source={src} section={SEC} palette={LIGHT} feed={both as never} scroll={false} parameter={q} onParameter={setQ} offer={["discharge", "level"]} />; };
+    render(<Page />);
+  };
+  const head = () => screen.queryByTestId("water-now")?.textContent?.replace(/\u00a0/g, " ") ?? "";
+  const choose = async (name: RegExp) => {
+    const at = await screen.findByTestId("gauge-pick");
+    fireEvent.click(at.matches("[role=button]") ? at : at.querySelector("[role=button]")!);
+    const row = () => screen.queryAllByRole("radio").find((e) => name.test(e.getAttribute("aria-label") ?? ""));
+    await waitFor(() => { if (!row()) fireEvent.click(screen.getByRole("button", { name: /not reporting.*Show/ })); expect(row()).toBeTruthy(); });
+    fireEvent.click(row()!);
+  };
+  // MUTATION PIN (the Mac, Fraser at Hope, 2027-01-02): after a level-only gauge the next one stayed on Level: "Flow now: Very low, 779 m³/s", the level's word over the flow
+  it("a level-only gauge looked at first does not leave the next one on its level", async () => {
+    pair("discharge");
+    await waitFor(() => expect(head()).toMatch(/^Flow nowNormal30 m³\/s · 3.2/));
+    await choose(/Lower gauge/);
+    await waitFor(() => expect(head()).toMatch(/^(Water level|Level) nowNormal1.4/));
+    await choose(/Upper gauge/);
+    await waitFor(() => expect(head()).toMatch(/^Flow nowNormal30 m³\/s · 3.2/));
+    await waitFor(() => expect(screen.getByTestId("next-days").textContent).toContain("Next days"));
+  });
+  it("opened from a map on Level: the word is still about the number beside it", async () => {
+    pair("level");
+    await waitFor(() => expect(head()).toMatch(/^Flow nowNormal30 m³\/s · 3.2/));
+  });
+  // MUTATION PIN (the Mac, Capilano, 2027-01-02): a number newer than the compared one lost its word, its bar and its next days
+  const later = (o: object = {}) => ({ percentile: null, standing: "no-record" as const, rankedAt: new Date(Date.now() - 90 * 60_000).toISOString(), ...o });
+  it("a number newer than the compared one is placed in the page's own normal range", async () => {
+    page({ runs: [runOf("CLEVER")], reading: later({ rankedIn: "discharge", discharge: 90 }) });
+    await waitFor(() => expect(head()).toMatch(/^Flow nowHigh90/));
+    expect([screen.queryByTestId("standing-arrow") !== null, screen.queryByTestId("next-days") !== null, screen.queryByTestId("plain-chart"), /compared the reading/.test(document.body.textContent!)]).toEqual([true, true, null, false]);
+  });
+  // the feed did not rank it a moment ago either, or ice makes the number too high: no word is made up
+  it.each([["not ranked", later()], ["ranked in the other quantity", later({ rankedIn: "level" })], ["in ice", later({ rankedIn: "discharge", ice: true })]])("%s: no word, and the plain chart", async (_n, reading) => {
+    page({ reading });
+    await waitFor(() => expect(screen.queryByTestId("plain-chart")).toBeTruthy());
+    expect([screen.queryByTestId("standing-bar"), /Normal|High|Low/.test(head())]).toEqual([null, false]);
   });
 });

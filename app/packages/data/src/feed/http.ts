@@ -310,6 +310,8 @@ export interface StationFile {
   kept?: true;
   /** (T1956) A kept copy only: when the file its forecasts came in was written; newer readings from elsewhere move `fetchedAt`, not this. */
   forecastsAt?: string;
+  /** (T2196) A kept copy made of readings alone, this gauge's own file was never read: its forecasts and past years are not known, not absent. Never in a published file. */
+  readingsOnly?: true;
   station: string;
   /** `dischargeAt` / `levelAt` (T1685): that quantity's own time, where it is older than `at` (`IndexFile`) */
   now: { discharge: number | null; level: number | null; at: string | null; dischargeAt?: string; levelAt?: string;
@@ -376,6 +378,8 @@ export interface Observations {
   changeUnknown?: true;
   /** (T1956) When the forecasts and the change were written: a ratio in them compares with that day. Null: the file does not say. */
   forecastsAt?: number | null;
+  /** (T2196) `StationFile.readingsOnly` */
+  readingsOnly?: true;
 }
 
 /**
@@ -936,6 +940,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
           parameter: (row && same ? row.parameter : undefined) ?? f.now.parameter ?? null,
           // (T1688) no index to rank by and none in the file: not compared yet, never "no past years"
           ...(!same ? { rankedAt: row!.observedAt ?? null } : !idx && percentile === null ? { rankedAt: null } : {}),
+          ...(!same && standing(row!.percentile) !== "no-record" ? { rankedIn: shownParameter(row!) } : {}),
           // (T830) the quantities the publisher says this station reports live (the index row's; none without an index)
           ...(row?.reports ? { reports: row.reports } : {}),
           ...(row && same ? { ranks: ranksOf(row) } : {}),
@@ -955,7 +960,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
       if (!rows.length) return null;
       return {
         fetchedAt: stamp(f?.fetchedAt),
-        ...(f?.kept ? { kept: true as const } : {}),
+        ...(f?.kept ? { kept: true as const } : {}), ...(f?.readingsOnly ? { readingsOnly: true as const } : {}),
         from: rows[0]![0],
         // The publisher already decided which quantity this station's percentile is about,
         // against the envelope it actually has. Re-deciding here would be a second opinion

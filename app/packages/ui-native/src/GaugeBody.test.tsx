@@ -51,3 +51,30 @@ describe("a lost read", () => {
     expect(screen.queryByTestId("outlook-pending")).toBeNull();
   });
 });
+
+describe("the word is about the number beside it", () => {
+  // MUTATION PIN: a gauge that reads both and is compared by level said "Flow now" over the level's word
+  it("a gauge compared by its level says so, and its level first", async () => {
+    page({ reading: { level: 3.2, parameter: "level" } });
+    await waitFor(() => expect(said("water-now")).toMatch(/^(Water level|Level) nowNormal3.2\d* m · 30 m³\/s/));
+  });
+  it("a number newer than the compared one is placed in the page's own normal range", async () => {
+    page({ runs: [runOf("CLEVER")], reading: { percentile: null, standing: "no-record", rankedAt: new Date(Date.now() - 90 * 60_000).toISOString(), rankedIn: "discharge", discharge: 90 } });
+    await waitFor(() => expect(said("now-word")).toBe("High"));
+    expect([said("gauge-standing"), screen.queryByTestId("next-days") !== null]).toEqual([null, true]);
+  });
+});
+
+describe("only readings kept on the phone", () => {
+  // MUTATION PIN (the Mac, Bulkley River at Quick with the signal off, 2027-01-02): "No forecast for this gauge", where its forecast had only not been read
+  it("says nothing of a forecast, says that the past years are missing, and Try again brings both", async () => {
+    let kept = true;
+    page({ runs: [runOf("CLEVER")], kept: () => kept });
+    await waitFor(() => expect(screen.queryByTestId("past-year-pending")?.querySelector("[role=button]")).toBeTruthy());
+    expect([screen.queryByTestId("next-days") !== null, said("next-days-none"), screen.queryByTestId("past-year"), said("now-word")]).toEqual([true, null, null, "Normal"]);
+    kept = false;
+    fireEvent.click(screen.getByTestId("past-year-pending").querySelector("[role=button]")!);
+    await waitFor(() => expect(screen.queryByTestId("past-year")).toBeTruthy());
+    expect([screen.queryByTestId("past-year-pending"), said("next-days-none"), screen.queryByTestId("next-days-look") !== null]).toEqual([null, null, true]);
+  });
+});

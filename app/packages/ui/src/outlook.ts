@@ -3,7 +3,7 @@
  * one quantity. Asks the source for two series it already serves, the 72 hours and the year, whose normal range by day places the forecast.
  */
 import { useMemo } from "react";
-import { bcClockWords, bcDayWords, bcToday, OUTLOOK_WORDS, changeAhead, FORECAST_ROW_DAYS, FORECAST_ROW_WORDS, forecastDrawn, localDate, now as clockNow, OWN_MODEL, reported, standing, type Band, type ClarityStep, type ForecastFromDay } from "@app/core";
+import { bcClockWords, bcDayWords, bcToday, OUTLOOK_WORDS, changeAhead, FORECAST_ROW_DAYS, FORECAST_ROW_WORDS, forecastDrawn, localDate, now as clockNow, OWN_MODEL, percentileInBand, reported, standing, type Band, type ClarityStep, type ForecastFromDay } from "@app/core";
 import { type Forecast, type Parameter, Series, StationId, WaterSource } from "@app/data";
 import { useAskAgain, useRetried } from "./askAgain";
 import { useAsync, type Async } from "./async";
@@ -22,6 +22,8 @@ export interface GaugeOutlook {
   /** asks again after a failure */
   readonly again: () => void;
   readonly state: "loading" | "failed" | "ready";
+  /** only readings kept on the phone could be had: what this gauge's forecasts and past years are is not known, so nothing is said to be absent */
+  readonly partial: boolean;
   /** what the days chart is built from, less its size; null: no reading or no normal range */
   readonly days: Omit<NextDaysInput, "width" | "height" | "nowLabel"> | null;
   readonly outlook: Outlook;
@@ -91,6 +93,19 @@ export function yearsOf(s: Pick<Series, "at" | "values" | "priorYears"> | null):
 }
 
 const NO_RUNS: readonly Forecast[] = [];
+/**
+ * (T2196) THE PLACE OF A READING NEWER THAN THE ONE THE FEED COMPARED. The list of all gauges is made in runs, a gauge's own file in between, so the number on
+ * the page is often one the list has not ranked yet. It is then placed in the same range of past years the page's own charts draw, so the word is about the
+ * number beside it. Only in the quantity the feed did rank a moment ago, and never where one moment does not tell (ice, a level the tide moves).
+ * "loading": the range is not read yet; null: it can't be placed.
+ */
+export function newerRank(r: { readonly rankedIn?: Parameter; readonly ice?: unknown; readonly tidal?: boolean }, quantity: Parameter, value: number | null | undefined, at: string | null | undefined,
+                          o: Pick<GaugeOutlook, "state" | "band">): number | "loading" | null {
+  const t = Date.parse(at ?? "");
+  if (r.rankedIn !== quantity || r.ice || (quantity === "level" && r.tidal) || value == null || !Number.isFinite(t)) return null;
+  return o.state === "ready" ? percentileInBand(value, o.band[indexOfDay(localDate(t))] ?? null) : o.state === "loading" ? "loading" : null;
+}
+
 /** A run's seven days from tomorrow, each with the word the table gives it when that run is the one drawn. */
 export function runDays(n: Pick<Series, "at" | "values" | "band"> | null, run: Forecast | null, band: readonly (Band | null)[], nowMs: number = clockNow()): ForecastFromDay[] {
   const rows = n && run?.series ? outlookOf({ at: n.at, values: n.values, band: n.band, forecast: run.series, bandOn: (day) => band[indexOfDay(day)] ?? null }, Infinity).rows : [];
@@ -108,7 +123,10 @@ export function useGaugeOutlook(source: Pick<WaterSource, "gaugeSeries">, statio
   const year: Async<Series | null> = useSeries(source, station, "year", quantity, undefined, enabled, ask.n);
   // `dam` undefined: not read yet, and until it is a forecast may be one that must not be shown
   const now = near.state === "failed" || year.state === "failed" ? "failed" : near.state === "ready" && year.state === "ready" && dam !== undefined ? "ready" : "loading";
-  const state = useRetried(ask, now, String(station)) ? "failed" : now;
+  const only = (a: Async<Series | null>) => a.state === "ready" && !!a.value?.readingsOnly;
+  const partial = now === "ready" && (only(near) || only(year));
+  const lost = useRetried(ask, partial ? "failed" : now, String(station));   // asked again by itself, as a failed read is
+  const state = partial ? "ready" : lost ? "failed" : now;
   const runs = near.state === "ready" ? near.value?.forecasts ?? NO_RUNS : NO_RUNS;
   // the year is always asked with no pick, so its run is the one a gauge draws before anybody picks
   // a gauge with only the forecasts a reader has to ask for (`forecastDrawn`) draws none, and its list says so in its first row
@@ -128,6 +146,6 @@ export function useGaugeOutlook(source: Pick<WaterSource, "gaugeSeries">, statio
     const range = held.length > 1 && run?.model === OWN_MODEL ? { at: held.map((h) => h.at), low: held.map((h) => h.low), high: held.map((h) => h.high) } : null;
     const days = n ? { at: n.at, values: n.values, band: n.band, readingsFrom: n.fineFrom, forecast: dam ? null : s, range,
                        bandOn: (day: string) => band[indexOfDay(day)] ?? null, clarityOn } : null;
-    return { again: ask.again, state, days, outlook: days ? outlookOf(days) : { rows: [] }, run, from: quantity === "level" || dam ? null : from, missing: run && !dam ? missing : null, band, ...yearsOf(y) };
-  }, [near, year, runs, use, state, ask.again, clarityOn, dam, from, missing, quantity]);
+    return { again: ask.again, state, partial, days, outlook: days ? outlookOf(days) : { rows: [] }, run, from: quantity === "level" || dam || partial ? null : from, missing: run && !dam && !partial ? missing : null, band, ...yearsOf(y) };
+  }, [near, year, runs, use, state, partial, ask.again, clarityOn, dam, from, missing, quantity]);
 }

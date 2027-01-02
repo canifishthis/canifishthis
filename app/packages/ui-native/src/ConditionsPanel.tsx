@@ -12,18 +12,18 @@
  * core's (`conditions.ts`). What is left here is drawing, and the chart's own controls.
  */
 import { useNarrowWindow } from "./NameValue";
-import { useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
 import { PageScroll } from "./PageScroll";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { chartMarkLine, OWN_LAKE_WORDS, gaugeTempLine, CHANGE_LEGEND, CHANGE_WORDS, figureIn, CONDITIONS_WORDS, OTHER_QUANTITY_WORDS, readingRanked, standingRankedIn, waterReportWhere, dayLabel,
-         regsDayLink, bcNow, conditionsSourcesOf, type ChartSpan, forecastDash, isForecastModel, NET_WORDS, pathPieces, soleModel, gaugeApart, donorCounted, onThisWater, localDate, now as clockNow, OUTLOOK_WORDS, standing as standingOf } from "@app/core";
+         regsDayLink, bcNow, conditionsSourcesOf, type ChartSpan, forecastDash, isForecastModel, NET_WORDS, pathPieces, soleModel, gaugeApart, donorCounted, onThisWater, localDate, now as clockNow, OUTLOOK_WORDS, standing as standingOf, standingLong } from "@app/core";
 import { openProbe, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
 import type { TileEndpoints } from "@app/map";
 import { useEscapeClosesFirst } from "./escapeCloses";
 import { changeView, currentFigure, memberMap, useReadingTrend, useTidalMean, useAskAgain, useRetried, useConditionsView, useForecastAttribution, useGaugeTemperature, useStationChart, useUnits,
-         noRecordLine, bestGauge, useCreekDays, useGaugesOnWater, useBig, useDam, useForecastFrom, useGaugeOutlook, useGaugeShare, usePrefetchGauges, type ChangeVM, type ShareControl, type GaugeChoiceVM, type GaugeGroupVM, type Horizon,
+         newerRank, noRecordLine, bestGauge, useCreekDays, useGaugesOnWater, useBig, useDam, useForecastFrom, useGaugeOutlook, useGaugeShare, usePrefetchGauges, type ChangeVM, type ShareControl, type GaugeChoiceVM, type GaugeGroupVM, type Horizon,
          type AskAgain, type PanelFeed } from "@app/ui";
 import { GaugeGroups } from "./GaugeGroups";
 import { WaterReportLink } from "./menu/ReportLink";
@@ -181,8 +181,15 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   // (T1039) THE GAUGE'S CHART, as the public gauge page charts it too (`useStationChart` + `StationChart`): its quantities,
   // span, model pick, series and drawn chart
   const dam = useDam(feed, station);
+  const ownGauge = station !== null && (onThisWater(vm.sides?.get(station)) || vm.own?.station === station);
+  // (T2196) THE PAGE OF THIS WATER'S OWN GAUGE SHOWS WHAT THAT GAUGE IS COMPARED BY, as the gauge's own page does: it has no Flow / Level switch, so a level-only
+  // gauge looked at before must not leave the next one on Level. Only the plain chart, which has the switch, can be turned, and only for its own gauge
+  const [turned, setTurned] = useState<{ station: StationId; quantity: Parameter } | null>(null);
+  const turnedHere = turned && turned.station === station ? turned.quantity : null;
+  const ownQuantity = ownGauge && vm.reading && !vm.reading.notNow ? vm.reading.quantity : null;
+  const turn = useCallback((quantity: Parameter) => { if (station) setTurned({ station, quantity }); }, [station]);
   const sc = useStationChart(source, station, { noForecast: dam?.warns === "no",
-    parameter, onParameter, followOnly: parameter !== undefined, reports: vm.reading?.reports, readingQuantity: vm.reading?.quantity, offer, horizon, width: chartW, feed,
+    ...(ownQuantity ? { parameter: turnedHere ?? ownQuantity, onParameter: turn } : { parameter, onParameter }), followOnly: parameter !== undefined, reports: vm.reading?.reports, readingQuantity: vm.reading?.quantity, offer, horizon, width: chartW, feed,
     // (T1047) a quantity it carries live on another zero than its record: drawn as its line alone
     offRecord: vm.reading?.offRecord,
     // (T582, T604) the horizon's own day AND the regulations day when it is inside the window: all drawn (a chosen
@@ -209,7 +216,6 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
                  series.value?.change ?? null, series.value?.changeFrom, series.value?.changeUnknown) : null;
 
   // (T2196) THE RIVER PAGE: this water's own gauge, its next days and past years; with none that speaks now, the estimate by day
-  const ownGauge = station !== null && (onThisWater(vm.sides?.get(station)) || vm.own?.station === station);
   const o = useGaugeOutlook(source, station, shown, clarity?.on, known && ownGauge, dam, feed), big = useBig(feed, station, shown);
   const { days: creek, reading: creekReading } = useCreekDays(source, feed, ownGauge && vm.reading ? null : section, ask.n, clarity?.on);
   const onWater = useGaugesOnWater(source, feed, ownGauge && vm.reading ? null : section);
@@ -276,10 +282,13 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   const others = reading && reading.quantity !== shown ? reading.others[shown] ?? null : null;
   const at = others ?? reading;
   /** the figure's place among past years, for its dot and a lake's own answer; null: not ranked */
-  const rank = at?.percentile != null && !noRecord ? at.percentile : null;
+  const told = at?.percentile != null && !noRecord ? at.percentile : null;
+  // (T2196) a number newer than the one the feed compared is placed in the page's own normal range
+  const placed = ownGauge && reading && !reading.notNow && told === null && !noRecord && reading.quantity === shown ? newerRank(reading, shown, reading.figures[shown], reading.at?.[shown], o) : null;
+  const rank = told ?? (typeof placed === "number" ? placed : null);
   // (T2144) the box above and this gauge say different words: one line says why. Today's, in the quantity the box is ranked in
-  const apart = rank !== null && horizon === 0 && shown === vm.estimateQuantity && vm.panel.answer.ok && station
-    ? gaugeApart({ estimate: vm.panel.answer.value.percentile, gauge: rank, name: reading!.title, station,
+  const apart = told !== null && horizon === 0 && shown === vm.estimateQuantity && vm.panel.answer.ok && station
+    ? gaugeApart({ estimate: vm.panel.answer.value.percentile, gauge: told, name: reading!.title, station,
                    counted: vm.panel.rows.filter((r) => r.weight > 0 && donorCounted(r)).map((r) => r.station) }) : null;
   // (T581) the station's quantities not yet known and the asked one not among the reading's: nothing is said yet, rather than
   // a claim about the other quantity or its figure under this chart (the pane waits for `known` before it is shown)
@@ -444,10 +453,10 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   );
   // (T2196) THE PAGE, in one order: the water now, the next days, the past year, the way to the gauge's own page; what it all rests on is one fold
   const today = localDate(clockNow()), own = ownGauge && !!reading && !otherOnly && !undecided && !reading.notNow;
-  const lines = own ? [noRecord, rank === null && !noRecord && !reading!.ice ? at!.standing : null, mean && rank !== null ? mean : null, reading!.ice, apart, shown === "level" && !noRecord ? reading!.levelApart : null,
+  const lines = own ? [noRecord, rank === null && placed !== "loading" && !noRecord && !reading!.ice ? at!.standing : null, mean && rank !== null ? mean : null, reading!.ice, apart, shown === "level" && !noRecord ? reading!.levelApart : null,
                        temperature ? gaugeTempLine(temperature.c, temperature.at, units) : null, note, vm.leadNote && !note ? vm.leadNote : null, vm.smallWater].filter((t): t is string => !!t) : [];
   // with no normal range there are no five rows to draw: the plain chart stands in, as on the gauge's own page
-  const plain = own && known && (rank === null || (o.state === "ready" && !o.outlook.rows.length));
+  const plain = own && known && ((rank === null && placed !== "loading") || turnedHere !== null || (o.state === "ready" && !o.outlook.rows.length));
   const drawn = own && rank !== null && o.state === "ready" && !plain;
   const best = own ? null : bestGauge(vm.panel.rows, from ?? (waterBox ? { lat: (waterBox[1] + waterBox[3]) / 2, lon: (waterBox[0] + waterBox[2]) / 2 } : null), onWater);
   const based = (
@@ -459,11 +468,14 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   );
   // only the gauges on this water: one of another river would leave the page with no gauge, and no way back to this one
   const here = vm.gauges.filter((g) => onThisWater(vm.sides?.get(g.station)) || vm.own?.station === g.station);
-  const pickGauge = here.length > 1 ? <GaugeTitle soft palette={palette} title={title} gauges={here} groups={vm.gaugeGroups?.filter((g) => onThisWater(g.side)) ?? null} onPick={(s) => vm.select(s as never)} /> : null;
+  const pickGauge = here.length > 1 ? <GaugeTitle soft palette={palette} title={title} gauges={here} groups={vm.gaugeGroups?.filter((g) => onThisWater(g.side)) ?? null} onPick={(s) => {
+    vm.select(s as never);
+    if (parameter === "level" && offer?.includes("discharge") !== false) onParameter?.("discharge");   // each gauge opens on flow where it has one
+  }} /> : null;
   const first = own ? (
     <>
       {pickGauge}
-      <NowHead palette={palette} standing={rank !== null ? standingOf(rank) : "no-record"} at={rank} day={today} said={at!.standing}
+      <NowHead palette={palette} standing={rank !== null ? standingOf(rank) : "no-record"} of={shown} at={rank} day={today} said={typeof placed === "number" ? standingLong(placed) : at!.standing}
                flow={reading!.figures.discharge ?? null} level={reading!.figures.level ?? null}
                step={clarity?.on(today) ?? null} clarity={clarity?.colours} rise={big} dam={dam}>
         {lines.map((t) => <Text key={t} testID="now-line" style={{ ...TYPE.body, color: palette.ink }}>{t}</Text>)}

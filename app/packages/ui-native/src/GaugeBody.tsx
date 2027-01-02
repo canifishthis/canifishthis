@@ -5,9 +5,9 @@
  */
 import { useEffect, useState } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
-import { GAUGE_PAGE_WORDS, localDate, now as clockNow, OUTLOOK_WORDS as W, standing as standingOf, type ClarityStep } from "@app/core";
+import { GAUGE_PAGE_WORDS, localDate, now as clockNow, OUTLOOK_WORDS as W, standing as standingOf, standingLong, type ClarityStep } from "@app/core";
 import type { StationId } from "@app/data";
-import { gaugeReadingVM, measuredLine, noRecordLine, readingAt, readingQuantityOf, useBig, useDam, useGaugeOutlook, useNoSignal, useSeries, useStationChart, useStationReading, type PanelFeed } from "@app/ui";
+import { gaugeReadingVM, measuredLine, newerRank, noRecordLine, readingAt, readingQuantityOf, useBig, useDam, useGaugeOutlook, useNoSignal, useSeries, useStationChart, useStationReading, type PanelFeed } from "@app/ui";
 import { ErrorState } from "./ErrorState";
 import { NextDaysCard, NowHead, OutlookPending, PastYearCard } from "./GaugeOutlookCards";
 import type { GaugeReadingSource } from "./GaugeReading";
@@ -45,7 +45,10 @@ export function GaugeBody({ source, station, palette, feed, notes, tidal = false
   const r = got.state === "ready" ? gaugeReadingVM(c, day.state === "ready" ? day.value ?? null : null, undefined, tidal, noSignal) : null;
   const noRecord = noSignal ? null : noRecordLine(quantity, plain.banded, plain.known, rq ? c!.reports : null, c?.offRecord ?? null);
   const off = !!c?.offRecord?.includes(quantity);
-  const ranked = !!r?.ranked && !noRecord && !off;
+  // a number newer than the one the feed compared is placed in the page's own normal range (`newerRank`)
+  const own = c && rq && !noSignal && !noRecord && !r?.ranked ? newerRank({ ...c, tidal: tidal || c.tidal }, rq.quantity, rq.figure, readingAt(c, rq.quantity), o) : null;
+  const rank = typeof own === "number" ? own : r?.ranked && r.percentile !== null ? r.percentile : null;
+  const ranked = (!!r?.ranked || typeof own === "number") && !noRecord && !off;
   const today = localDate(clockNow());
   const drawn = ranked && o.state === "ready" && o.outlook.rows.length > 0;
   const failed = got.state === "failed" || plain.chart.state === "failed";
@@ -62,18 +65,18 @@ export function GaugeBody({ source, station, palette, feed, notes, tidal = false
       {failed && <ErrorState palette={palette} size="body" testID="gauge-feed-failed" message={GAUGE_PAGE_WORDS.feedFailed} />}
       {r?.noReading && <SoftCard palette={palette}><Text testID="gauge-no-reading" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{r.noReading}</Text></SoftCard>}
       {current && (
-        <NowHead palette={palette} standing={ranked && r!.percentile !== null ? standingOf(r!.percentile) : "no-record"} at={ranked ? r!.percentile : null} day={today} said={r!.standing ?? W.normalFor(today)}
+        <NowHead palette={palette} standing={ranked && typeof rank === "number" ? standingOf(rank) : "no-record"} of={quantity} at={ranked ? rank : null} day={today} said={typeof own === "number" ? standingLong(own) : r!.standing ?? W.normalFor(today)}
                  flow={c!.discharge ?? null} level={c!.level ?? null} step={clarity?.on(today) ?? null} clarity={clarity?.colours} rise={big} dam={dam}>
-          {(noRecord || (!ranked && r!.standing)) && <Text testID="gauge-standing" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{noRecord ?? r!.standing}</Text>}
+          {(noRecord || (!ranked && own !== "loading" && r!.standing)) && <Text testID="gauge-standing" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{noRecord ?? r!.standing}</Text>}
           {r!.mean && !noRecord && <Text testID="gauge-mean" style={{ ...TYPE.body, color: palette.ink }}>{r!.mean}</Text>}
           {r!.age && <Text testID="gauge-age" style={{ ...TYPE.meta, color: palette.sub }}>{(c && rq && measuredLine(readingAt(c, rq.quantity), !!c.kept)) ?? r!.age}</Text>}
         </NowHead>
       )}
-      {ranked && <OutlookPending palette={palette} o={o} />}
+      {(ranked || own === "loading") && <OutlookPending palette={palette} o={o} />}
       {drawn && <NextDaysCard palette={palette} o={o} quantity={quantity} rise={big} dam={dam} clarity={clarity?.colours} />}
       {o.state === "ready" && !off && <PastYearCard palette={palette} o={o} quantity={quantity} />}
       {noted.map((n) => <Text key={n} testID="gauge-note" style={{ ...TYPE.meta, color: palette.sub }}>{n}</Text>)}
-      <SoftCard palette={palette}>{drawn || r?.noReading ? <About palette={palette} label={W.detailed} testID="gauge-detailed" toggleID="gauge-detailed-toggle">{chart}</About> : chart}</SoftCard>
+      <SoftCard palette={palette}>{drawn || own === "loading" || r?.noReading ? <About palette={palette} label={W.detailed} testID="gauge-detailed" toggleID="gauge-detailed-toggle">{chart}</About> : chart}</SoftCard>
     </View>
   );
 }
