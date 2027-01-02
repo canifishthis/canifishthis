@@ -3,8 +3,8 @@
  * feed the map holds (one load path), every state a shown state: loading, failed, in no group, feed absent (offline), ready;
  * the last group's row stays up while the next loads (T417).
  */
-import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, renderHook, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { codedChange } from "@app/core";
 import { buildStandingClasses, type Basin, type BasinMember, type StationId, type WaterSource } from "@app/data";
 import { viewBasinAsk } from "./basinDays";
@@ -69,6 +69,18 @@ describe("useForecastRow", () => {
     const before = classCalls;
     const off = renderHook(() => ask(CHWK, feed(), "discharge", false));
     expect([off.result.current.state, classCalls]).toEqual(["loading", before]);
+  });
+
+  it("(T2211) while the feed hangs the row hands over what sends it again; its own Try again gives up what hangs first", async () => {
+    const cut = vi.fn(), stuck = () => cut;
+    const f = { ...feed(() => new Promise(() => {})), stuck } as PanelFeed, h = renderHook(() => ask(CHWK, f));
+    expect(h.result.current).toEqual({ state: "loading", stuck });
+    let n = 0;
+    const g = { ...feed(async () => { if (++n === 1) throw new Error("x"); return IDX; }), stuck } as PanelFeed, lost = renderHook(() => ask(CHWK, g));
+    await waitFor(() => expect(lost.result.current.state).toBe("failed"));
+    act(() => { (lost.result.current as { again: () => void }).again(); });
+    await waitFor(() => expect(lost.result.current.state).toBe("ready"));
+    expect(cut).toHaveBeenCalledTimes(1);
   });
 
   it("(T417) moving to another group keeps the last group's row up, under ITS name, then swaps in one render", async () => {

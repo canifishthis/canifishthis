@@ -19,7 +19,7 @@ import { Icon, RiverLine, WaterDrop } from "../icons";
 import { Pressable } from "../Pressable";
 import { radioKeyProps } from "../radioKeys";
 import { MIN_HIT, hitProps } from "../regs/hit";
-import { PartPending } from "../regs/NetWaiting";
+import { PartPending, StillLoading } from "../regs/NetWaiting";
 import { useSidePanel } from "../sidePanel";
 import { Text } from "../Text";
 import { useCappedScale } from "../textScale";
@@ -81,7 +81,8 @@ function Days({ col, palette }: { col: MapColouring; palette: Palette }) {
 }
 
 /** what of it is on the map now; `drops`: they are named here, where no card under the map names them */
-export interface ConditionsKeyOn { readonly clarity: boolean; readonly only: boolean; readonly gauges: boolean; readonly temperature: boolean; readonly drops?: boolean }
+export interface ConditionsKeyOn { readonly clarity: boolean; readonly only: boolean; readonly gauges: boolean; readonly temperature: boolean; readonly drops?: boolean;
+  /** (T2211) the readings are not in: the grey is not named */ readonly unread?: boolean }
 const DROPS = ["clear", "stained", "dirty"] as const;
 
 /** every mark on the map now, in words; `children`: the rows of what Layers puts on it */
@@ -96,7 +97,7 @@ export function ConditionsKey({ on, palette, theme, children }: { on: Conditions
         { key: "estimated", words: W.estimated, mark: { line: flow, w: 3 } },
         ...(on.clarity ? [{ key: "unknown", words: W.clarityUnknown, mark: { line: flow, w: 3, dash: "4 3" } }] : []),
         // (T2211) its grey is nearly the ground's: a thin edge in the ink
-        { key: "none", words: on.only ? W.otherRivers : W.noEstimate, mark: { line: ungaugedColour(theme), w: 3, outline: palette.ink } },
+        ...(on.unread ? [] : [{ key: "none", words: on.only ? W.otherRivers : W.noEstimate, mark: { line: ungaugedColour(theme), w: 3, outline: palette.ink } }]),
         // (T2211) a gauge's own dot, in the colour of its flow, and the ring of one that reports its level alone
         ...(on.gauges ? [{ key: "gauge", words: W.gauge, mark: { node: <Round size={14} style={{ borderWidth: 2, borderColor: palette.card, backgroundColor: flow }} /> } },
                          { key: "ring", words: LEVEL_RING_KEY, mark: { node: <Round size={16} style={{ borderWidth: 2.5, borderColor: ring.ring, backgroundColor: ring.fill }} /> } }] : []),
@@ -110,10 +111,10 @@ export function ConditionsKey({ on, palette, theme, children }: { on: Conditions
   );
 }
 
-function WholeKey({ col, palette, theme }: { col: MapColouring; palette: Palette; theme: string }) {
+function WholeKey({ col, palette, theme, unread }: { unread: boolean; col: MapColouring; palette: Palette; theme: string }) {
   const on = col.layers.effective;
   return (
-    <ConditionsKey palette={palette} theme={theme} on={{ clarity: col.over.clarity === "shown", only: col.over.only, gauges: on.layers.gauges === true, temperature: on.layers.temperature === true && col.dayAhead === 0 }}>
+    <ConditionsKey palette={palette} theme={theme} on={{ unread, clarity: col.over.clarity === "shown", only: col.over.only, gauges: on.layers.gauges === true, temperature: on.layers.temperature === true && col.dayAhead === 0 }}>
       {on.groups.obstacles === true && <ObstacleKeyGroup palette={palette} far={col.obstaclesFar} />}
       <RiverPlaceKeyRow col={col} palette={palette} />
       {on.groups.ownership === true && <PrivateLandKeyGroup palette={palette} theme={theme} far={col.landFar} />}
@@ -135,7 +136,7 @@ function LastRow({ col, palette, small, open, toggle }: { col: MapColouring; pal
     <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", columnGap: SPACE.s2 }}>
       {room && (
         <View style={{ flexShrink: 1 }}>
-          <View testID="conditions-big-room" aria-hidden importantForAccessibility="no-hide-descendants" pointerEvents="none" style={{ ...cell, opacity: 0 }}>
+          <View testID="conditions-big-room" aria-hidden importantForAccessibility="no-hide-descendants" pointerEvents="none" style={{ ...cell, paddingRight: SPACE.s2, opacity: 0 }}>
             <Icon name="moveUp" colour={palette.ink} size={16} />
             <Text style={words}>{small ? room.short : room.text}</Text>
             <Icon name="next" colour={palette.sub} size={16} />
@@ -170,13 +171,15 @@ export function ConditionsFoot({ col, palette, theme }: { col: MapColouring; pal
   // (beside the map its panel stays, empty: the map has made room for it)
   if (row === null) return side ? <ScrollView testID="side-panel" style={{ flex: 1 }} /> : null;
   const one = (a: typeof key, b: typeof key) => () => { if (b.open) b.toggle(); a.toggle(); };
+  // (T2211) with the readings not in, the grey is no "No estimate"
+  const unread = row.state === "loading" || row.state === "failed" || (row.state === "ready" && row.vm.offline);
   const { clarity } = col.over, ends = typeof clarity === "object" ? clarity.ends : null, toggleKey = one(key, from), toggleFrom = one(from, key);
   return (
     <MapCard testID="conditions-card" palette={palette}
-             popup={key.open ? { title: W.key, onShut: toggleKey, body: <WholeKey col={col} palette={palette} theme={theme} /> }
+             popup={key.open ? { title: W.key, onShut: toggleKey, body: <WholeKey col={col} palette={palette} theme={theme} unread={unread} /> }
                : from.open && col.forecastFrom ? { title: FORECAST_FROM_WORDS.from, onShut: toggleFrom, list: true, above: low, body: <ForecastFromList from={col.forecastFrom} palette={palette} onPicked={from.toggle} where={col.viewBasin ? BASIN_DAYS_WORDS.title(col.viewBasin.name) : undefined} /> } : null}
              bar={<KeyBar palette={palette} parts={BAND_SHORT_ORDER.map((b) => ({ colour: palette.band[b], flex: BAND_SHARE[b] }))} ends={[W.low, W.normal, W.high]}
-                          last={small || clarity === "shown" ? undefined : { colour: ungaugedColour(theme), word: greyWord(col), edge: palette.ink }}
+                          last={small || clarity === "shown" || unread ? undefined : { colour: ungaugedColour(theme), word: greyWord(col), edge: palette.ink }}
                           open={key.open} toggle={toggleKey} said={ends === null ? W.keySaid : `${W.keySaid}. ${W.clarityEnds(ends)}`} />}>
       <View style={{ paddingHorizontal: SPACE.s3, paddingTop: SPACE.s3 }}>
         {row.state === "failed" ? <PartPending palette={palette} what={BASIN_DAYS_WORDS.part} state="failed" onRetry={row.again} testID="conditions-failed" />
@@ -191,6 +194,8 @@ export function ConditionsFoot({ col, palette, theme }: { col: MapColouring; pal
             </>}
         {/* the list of forecasts opens over this */}
         <View style={{ paddingBottom: SPACE.s1 }} onLayout={(e) => setLow(Math.round(e.nativeEvent.layout.height))}>
+          {/* (T2211) as tall as the line that comes after it, so the days stay where they are */}
+          {row.state === "loading" && <StillLoading palette={palette} feed={row} line />}
           <LastRow col={col} palette={palette} small={small} open={from.open} toggle={toggleFrom} />
           {clarity !== "none" && (
             <View>

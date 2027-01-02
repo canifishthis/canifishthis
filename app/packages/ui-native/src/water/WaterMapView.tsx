@@ -49,7 +49,7 @@ import { PANE_HOLD_MS, usePaneMap, usePaneReady } from "../shell/paneReveal";
 import type { PaneFlow } from "../shell/usePaneFlow";
 import { PaneKey } from "../shell/PaneKey";
 import { ClosedLandKey } from "../shell/KeyBody";
-import { MapKeys } from "../info/FactsMapBar";
+import { MapNote } from "../info/FactsMapBar";
 import { arrowFocusProps, focusList } from "../arrowFocus";
 import { useEscapeClosesFirst } from "../escapeCloses";
 import { LeaveSheet } from "./LeaveSheet";
@@ -322,7 +322,7 @@ function WaterMapBody({ loader, item, part, tapSid, at = null, palette, map, onO
                    }} />}
         {flow && !unplaced && <PaneKey palette={palette} theme={map.theme} clarity={flow.clarity} gauges={flow.gauges !== undefined} />}
         {closedLand && !flow && !save.panel && (
-          <MapKeys palette={palette} floating><ClosedLandKey palette={palette} theme={map.theme} /></MapKeys>
+          <MapNote palette={palette}><ClosedLandKey palette={palette} theme={map.theme} /></MapNote>
         )}
         {atEdge && <EdgeStrip />}
         {/* the map is read ahead under its cover while the place is on its way */}

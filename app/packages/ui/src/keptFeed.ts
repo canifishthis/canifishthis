@@ -3,7 +3,7 @@
  * is in. An unchanged file is the same object, so nothing on the page moves. A file lost on the way is asked for again by itself
  * (`useRetried`): it was once missing until the app was started again. (T200 stocked fish, T1910 depth charts.)
  */
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useAskAgain, useRetried } from "./askAgain";
 import { useAsync } from "./async";
 
@@ -11,6 +11,8 @@ import { useAsync } from "./async";
 const KEPT_FEED_WAIT_MS = 1500;
 
 export interface KeptFeedSource<T> { kept(): T | null; latest(): Promise<T | null>; lost(): boolean;
+  /** (T2211) gives up an ask that hangs, so the next `latest` sends a new one */
+  resend?(): void;
   /** told that a newer copy may be there (a tapped alert): asked again */
   subscribe?(listener: () => void): () => void; looks?(): number }
 const never = () => () => {};
@@ -38,6 +40,7 @@ export function useKeptFeed<T>(i: { source: KeptFeedSource<T> | null; wanted: bo
     const t = setTimeout(() => setLate(true), KEPT_FEED_WAIT_MS);
     return () => clearTimeout(t);
   }, [waiting]);
-  const lost = missing && feed === null, loading = waiting && !late && !lost, { again } = ask;
+  const lost = missing && feed === null, loading = waiting && !late && !lost, askAgain = ask.again, source = i.source;
+  const again = useCallback(() => { source?.resend?.(); askAgain(); }, [source, askAgain]);
   return useMemo(() => ({ feed, loading, lost, again }), [feed, loading, lost, again]);
 }

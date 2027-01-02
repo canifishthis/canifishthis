@@ -42,6 +42,8 @@ export function useShellSearch({ source, nav, recentStore, map, feed }: {
   const [searchMemory, setSearchMemory] = useState<SearchMemory>(NO_SEARCH);
   const session = useSearchSession(source, searchMemory, searching, map, feed);
   const field = useRef<SearchField>(null);
+  /** (T2211) where the list stood when a gauge was opened from it */
+  const listPlace = useRef<{ readonly q: string; readonly y: number } | null>(null);
   // (T247) a search the reader picked a result from is a recent search
   const recents = useRecentSearches(recentStore);
   /*
@@ -79,6 +81,7 @@ export function useShellSearch({ source, nav, recentStore, map, feed }: {
       Keyboard.dismiss();
     }
     setSearchMemory(NO_SEARCH);               // (T730) the next open is a fresh search
+    listPlace.current = null;
   }, [searching]);
   /*
    * (Owner 2026-10-22 late, "back from a searched water lands on the map, at the water") A water opened from a result
@@ -192,7 +195,7 @@ export function useShellSearch({ source, nav, recentStore, map, feed }: {
   const answered = session.results.query === searchMemory.q.trim();
   const enter = !wideSearch || !session.typed ? undefined : answered ? enterStop(rows, searchMemory.pick, session.results.exact) : null;
   const keys = useListKeys({ open: searching, stops, query: searchMemory.q, enter, field });
-  return { searching, searchMemory, recents, pickRecent, session, field, arrive, openSearched, openAtPlace, openGaugeFound, landOn, landOnBox, landOnGauge, searchAct, searchType, closeSearch,
+  return { searching, searchMemory, recents, pickRecent, session, field, arrive, openSearched, openAtPlace, openGaugeFound, listPlace, landOn, landOnBox, landOnGauge, searchAct, searchType, closeSearch,
            closeToField, backToField, wideSearch, onFieldFocus, keys };
 }
 

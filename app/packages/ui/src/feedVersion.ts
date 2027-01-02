@@ -50,6 +50,8 @@ let judged = 0;
 let beat: ReturnType<typeof setInterval> | undefined;
 let unsub: (() => void)[] = [];
 function rejudge(): void { judged += 1; for (const l of [...listeners]) l(); }
+/** (T2211) "Try again" on the gauges' readings: every reader asks again. One alone left the rivers grey over days that had come. */
+export const askGaugesAgain = (): void => rejudge();
 /** the beat runs only at the front: the background stops it, and coming back judges at once and starts it again */
 const stopBeat = () => { clearInterval(beat); beat = undefined; };
 const startBeat = () => { stopBeat(); beat = setInterval(rejudge, FEED_TTL_MS); };

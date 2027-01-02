@@ -33,6 +33,17 @@ export function MapKeys({ palette, children, floating }: { palette: Palette; chi
   );
 }
 
+/** (T2211) One such mark on a phone's map, which can be low: at the map's foot, over the engine's logo and clear of the credits' "i", its words on a second line
+ *  where the map is narrow. A finger reaches the map through it. */
+const OVER_LOGO = 28, CREDITS = 60;
+export function MapNote({ palette, children }: { palette: Palette; children: ReactNode }) {
+  return (
+    <View testID="map-note" pointerEvents="none" style={{ position: "absolute", left: MAP_EDGE, right: CREDITS, bottom: OVER_LOGO, flexDirection: "row" }}>
+      <View style={{ flexShrink: 1, paddingHorizontal: SPACE.s2, paddingVertical: SPACE.s1, backgroundColor: palette.card, borderWidth: 1.5, borderColor: palette.ink, ...palette.lift }}>{children}</View>
+    </View>
+  );
+}
+
 /** what the map shows, in words on the map itself. `named`: the water's name lies on the map too, and this stands under it */
 export function GroundSwitch({ palette, chart, named = false }: { palette: Palette; chart: MapBarChart | null; named?: boolean }) {
   const ground = useMapGround(), sat = ground?.satellite ?? false, charted = chart?.on ?? false, inBar = useNameInBar();

@@ -39,7 +39,7 @@
  */
 import { useEscapeCloses } from "./escapeCloses";
 import { useAreaWidth } from "./sidePanel";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Animated, useWindowDimensions, View, type GestureResponderEvent, type ViewInstance } from "react-native";
 import { FlatList, GestureDetector, usePanGesture, type PanGestureConfig } from "react-native-gesture-handler";
 import { Text } from "./Text";
@@ -94,11 +94,13 @@ export const SECOND_TAP_MS = 400;
 /** (T2200) When the scroll to the picked row is made again, ms after the pick. */
 const SETTLE_MS = [60, 200, 400, 800];
 
-export function SearchSheet({ open, covered = false, top, palette, session, pick, onAct, onOpenWater, onOpenPlace, onOpenGauge, onAddSpot, onClose, statusIndex, source, salmon = null, salmonView = false, day = null, total, recents = [], onRecent, onClearRecents, active = null }: {
+export function SearchSheet({ open, covered = false, top, palette, session, pick, onAct, onOpenWater, onOpenPlace, onOpenGauge, onAddSpot, onClose, statusIndex, source, salmon = null, salmonView = false, day = null, total, recents = [], onRecent, onClearRecents, active = null, place }: {
   /** Search is open (route `search`). Closed: the sheet slides (or fades) away and its rows go. */
   open: boolean;
   /** (T2211) A page opened from the list stands over it: Escape is that page's. */
   covered?: boolean;
+  /** (T2211) Where the list stood when a gauge was opened from it, for the words typed then: Back from the gauge comes to the same rows. */
+  place?: RefObject<{ readonly q: string; readonly y: number } | null>;
   /**
    * Close search (route `search` off; the map stays where search left it, T730). A WIDE screen's panel calls it from its
    * ✕ at the top-right and from Escape anywhere on the page (owner 2026-10-22 late); a phone's sheet from a swipe down
@@ -250,6 +252,18 @@ export function SearchSheet({ open, covered = false, top, palette, session, pick
     wasUnder.current = lakesUnder;
   }
   const pickedKey = picked >= 0 ? rows[picked]!.key : null;
+  const typed = session.results.query ?? "", openGauge = onOpenGauge && ((station: Parameters<typeof onOpenGauge>[0]) => { if (place) place.current = { q: typed, y: listTop.current }; onOpenGauge(station); });
+  const [stoodAt] = useState(() => place?.current ?? null), back = stoodAt && stoodAt.y > 0 && stoodAt.q === typed && !session.busy ? stoodAt.y : null, returned = useRef(false);
+  useEffect(() => {
+    if (back === null || returned.current || !rows.length) return;
+    returned.current = true;
+    if (place) place.current = null;
+    const go = () => list.current?.scrollToOffset({ offset: back, animated: false });
+    stay();
+    go();
+    // and once the rows are drawn; once it stands there the list is the reader's
+    goes.current = SETTLE_MS.map((ms) => setTimeout(() => { if (Math.abs(listTop.current - back) < 2) stay(); else go(); }, ms));
+  }, [back, rows.length, place]);
   const pickedAt = useRef(picked);
   pickedAt.current = picked;
   // (T2200) a new list starts from its top, so it goes to the picked row too, and so does one whose picked lake took its place in a group only now; one of a
@@ -364,6 +378,7 @@ export function SearchSheet({ open, covered = false, top, palette, session, pick
                 ref={listRef}
                 testID="search-list"
                 data={rows}
+                initialNumToRender={back === null ? undefined : Math.min(rows.length, Math.ceil((back + tallWindow) / MIN_HIT))}
                 keyExtractor={(r) => r.key}
                 keyboardShouldPersistTaps="handled"
                 // the list's own scroll runs beside the pull (neither cancels the other); `bounces` off: at the top a
@@ -377,7 +392,7 @@ export function SearchSheet({ open, covered = false, top, palette, session, pick
                 // (T858) a highlighted row past what is drawn: near it by the rows' average height, then drawn and revealed
                 onScrollToIndexFailed={(f) => list.current?.scrollToOffset({ offset: f.averageItemLength * f.index, animated: false })}
                 renderItem={({ item: r }) => (
-                  <SheetRow r={r} palette={palette} pick={pick} act={act} onOpenWater={onOpenWater} onOpenPlace={onOpenPlace} onOpenGauge={onOpenGauge} onAddSpot={onAddSpot}
+                  <SheetRow r={r} palette={palette} pick={pick} act={act} onOpenWater={onOpenWater} onOpenPlace={onOpenPlace} onOpenGauge={openGauge} onAddSpot={onAddSpot}
                             dots={{ source, index: statusIndex, facts: salmon, salmon: salmonView, on: today, day }} onRecent={onRecent}
                             onClearRecents={onClearRecents} active={active} />
                 )}
