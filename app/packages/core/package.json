@@ -19,7 +19,7 @@
     "./corridor-notice-words": "./src/corridorNoticeWords.ts"
   },
   "dependencies": {
-    "fflate": "0.8.3",
+    "fflate": "0.8.4",
     "polygon-clipping": "0.15.7"
   }
 }
