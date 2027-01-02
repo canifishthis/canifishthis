@@ -1,10 +1,10 @@
 # T2217 — The Facts page's map is lower on a small phone
 
-Status: IN PROGRESS — the pull request
+Status: DONE (aa68f315e) — PR 1644
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2217 | The Facts page's map is lower on a small phone | IN PROGRESS | | The Mac's look on a low screen |
+| T2217 | The Facts page's map is lower on a small phone | DONE | ef3c090c8, aa68f315e | |
 
 Release: this release
 Affects: both apps
@@ -14,6 +14,7 @@ Source: the screens audit of 2027-01-02, the card `hunt3-screens-small-phone-fac
 ## Owner
 - [x] 2027-01-02 — the map and its key take at most 40% of a low screen and stay on top → "a"
 - [x] 2027-01-02 — with a picture before and after (small phones): "Put the lower Facts map on small phones, as in the picture?" → "Yes, put it in"
+- [ ] 2027-01-02 — New find, not fixed: may this be fixed? A press on a long name that is cut in a water's header shows it whole and makes the header taller. On a phone the lake on the small Facts map is then not framed again, so its top may be cut off. Read in the code, not seen on a phone.
 
 ## What changed
 - On a screen lower than 700 px, the map at the top of a lake's or river's Facts page and the key under it take 40% of the height at most (`factsMapMost`). Before, the map alone was 250 to 330 px: over half of a screen of 568.
@@ -27,4 +28,4 @@ Source: the screens audit of 2027-01-02, the card `hunt3-screens-small-phone-fac
 - [x] Core tests of the height, the key's rows and the whole lake in its room.
 - [x] Web export on staging's data: Okanagan and Mill Lake and Vedder River take 39 to 40% at 320x568, 360x640 (also larger text) and 375x667; at 390x844 Okanagan Lake is as before.
 - [x] One independent review, twice: its points are in (the keyboard, brown marks, wrapped words). Left: a lake file that came in after the page would lower the map by a row; not seen.
-- [ ] The Mac's look on a low screen (T1600's cloud page, line 92).
+- [x] The Mac's look on a low screen (T1600's cloud page, line 92). At ad6b3e0f2 all passed on an iPhone SE and Android 360 x 640 but the first framing on Android; at b11b902e6 the whole Okanagan Lake is in view at first opening, 3 of 3 fresh starts and once at the largest text, and a tall Android phone is right. The iPhones and Vedder River were not looked at again with that head.
