@@ -21,13 +21,13 @@ const PICKER_FOCUS_GRACE_MS = 1000;
 export const pendingPhoto = async (): Promise<readonly PickedPhoto[]> => [];
 
 /** (T2121) The files chosen, several from the library; none when the chooser was closed without a choice. Settles exactly once. */
-export function pickPhoto(from: PhotoSource): Promise<readonly PickedPhoto[]> {
+export function pickPhoto(from: PhotoSource, one = false): Promise<readonly PickedPhoto[]> {
   return new Promise((resolve) => {
     const input = document.createElement("input");
     input.type = "file";
     input.accept = "image/*";
     if (from === "camera") input.setAttribute("capture", "environment");
-    else input.multiple = true;
+    else input.multiple = !one;
     input.style.display = "none";
     let timer: ReturnType<typeof setTimeout> | undefined;
     let settled = false;

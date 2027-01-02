@@ -117,6 +117,7 @@ export * from "./gestures";
 export * from "./leave";
 export * from "./menu";
 export * from "./report";
+export * from "./claritySend";
 export { useReportDrafts, reportDrafts, type ReportDrafts } from "./reportDrafts";
 export * from "./errorLog";
 export * from "./crashReport";

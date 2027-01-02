@@ -75,7 +75,7 @@ two weeks old; the SDK is pinned as a set, never one module alone. Packages with
 - `@react-native-community/netinfo` — the phone hears itself go offline (named in `ui-native/src/connectivity.native.ts`, lazy;
   the one-tile probe stays as the fallback).
 - `expo-image-picker` — a spot's photo from the library or camera (`apps/mobile/src/pickPhoto.native.ts` only; the web uses a file input).
-- `expo-image-manipulator` — resizes photos for the phone backup (`packages/data/src/spots/backupSet.native.ts` only).
+- `expo-image-manipulator` — resizes photos for the phone backup and the photo of a clarity answer (`packages/data/src/spots/backupSet.native.ts` and `sentPhoto.native.ts` only).
 - `expo-location` — "At my location", foreground only, asked for on the reader's tap (`apps/mobile/src/locate.native.ts` only).
 - `expo-notifications` — LOCAL notifications (gauge alerts, new data) and, on iPhone only, the push token sent to our own
   feeds worker (`apps/mobile/src/notify.native.ts`, `pushToken.ios.ts`). Android asks for no token.

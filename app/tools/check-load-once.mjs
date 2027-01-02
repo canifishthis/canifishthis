@@ -56,7 +56,6 @@ export const ALLOWED = {
   "packages/data/src/release/loader.ts: raw": "a connection that is closed while idle and opened again; let go of when it fails",
   "packages/data/src/release/replaced.ts: reading": "a pointer read under way; the next ask must read it afresh",
   "packages/data/src/release/replaced.ts: readingPrev": "the same, for the previous release's pointer",
-  "packages/data/src/report/outbox.ts: flushing": "a send under way, let go of as it ends",
   "packages/data/src/spots/backupSet.native.ts: busy": "a line: one backup at a time",
   "packages/data/src/spots/idbCleared.ts: db": "a connection the browser can close under it; let go of then, and when it fails",
   "packages/data/src/spots/queue.ts: tail": "a line: one change to the spots at a time",

@@ -79,7 +79,7 @@ const TREND_ICON = { rise: "moveUp", steady: "moveSame", fall: "moveDown" } as c
 export function ConditionsPanel({ source, section, palette, tiles, theme, colour,
                                   parameter, onParameter, gauge = null, onGauge, from, feed, scroll = true,
                                   footer, credits, horizon = 0, onHorizon, day = null, regsDay, waterLine, lineBox, waterBox, alertWater, reportAbout = null,
-                                  noun, clarity, onGaugePage, note = null, offer = null, holding = false, lead = null, came = null, askAgain, scrollKey = null }: {
+                                  noun, clarity, clarityAsk, onGaugePage, note = null, offer = null, holding = false, lead = null, came = null, askAgain, scrollKey = null }: {
   /** (T1568) a block drawn at the top of the scrolling body (a water view's place, parts line and access tags), not pinned over it.
    *  The panel, which owns the body's padding, gives it the full width back: these blocks carry their own gutter (the water frame's). */
   lead?: React.ReactNode;
@@ -123,6 +123,8 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   clarity?: ClarityHere;
   /** (T2196) a gauge's own page; absent: no way to it is drawn */
   onGaugePage?: (station: StationId) => void;
+  /** (T2171) The question to a reader at the water, under the estimate (`ClarityAsk`). */
+  clarityAsk?: ReactNode;
   /** (T1866) What the water is called ("river", "lake"), where the caller knows. */
   noun?: string;
   /** (T175) The water's own sections, kept at every zoom on the route map (`MapProps.waterLine`). */
@@ -502,6 +504,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   ) : answered ? <>{pickGauge}<CreekCards palette={palette} why={vm.quiet && ownGauge ? vm.quiet.reads : OUTLOOK_WORDS.noGauge} days={creek} reading={creekReading} clarity={clarity?.colours} from={forecastFrom} /></> : null;
   const second = (
     <>
+      {clarityAsk}
       {own && o.state === "ready" && <PastYearCard palette={palette} o={o} quantity={shown} />}
       {best && <BestGaugeRow palette={palette} best={best} onGauge={onGaugePage ? (s) => onGaugePage(s as StationId) : undefined} />}
       {own && onGaugePage && (

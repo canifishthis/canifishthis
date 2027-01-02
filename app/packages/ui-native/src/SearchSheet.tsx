@@ -61,9 +61,7 @@ import { hitProps, MIN_HIT } from "./regs/hit";
 import { CoachScrollContext, useCoachScroller } from "./coachScroll";
 import { pickedRow, stopRow } from "./search/keys";
 import { resultsProps, revealStop, stopTop } from "./search/listKeys";
-import { useKeyboardTop } from "./keyboardTop";
-import { footRoom } from "./guideLayout";
-import { windowRect } from "./windowRect";
+import { useKeyboardRoom } from "./keyboardRoom";
 import { useSay } from "./useSay";
 
 /** How far down the sheet sits at HALF: this share of its full height goes below the screen's edge. */
@@ -144,24 +142,13 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
   /*
    * (T1377, a tester: the keyboard covers some rows) THE KEYBOARD OVER THE LIST'S FOOT. Android draws
    * edge-to-edge (API 35): the window is not shrunk for the keyboard, so the sheet's lower rows sat under it and could not be
-   * scrolled clear. The list gets as much foot padding as the keyboard overlaps the sheet (`footRoom`: nothing where the platform
+   * scrolled clear. The list gets as much foot padding as the keyboard overlaps the sheet (`useKeyboardRoom`: nothing where the platform
    * already shrank the page), so the last row scrolls up above the keyboard. Where the sheet ends is asked of the dim behind it, which ends
    * where the sheet does and never moves: measured while it still slid up, the sheet was up to its own height lower, and the list got
    * that much too much foot and scrolled until it looked empty.
    */
   const layer = useRef<ViewInstance | null>(null);
-  const keyboardTop = useKeyboardTop();
-  const [keyboardRoom, setKeyboardRoom] = useState(0);
-  useEffect(() => {
-    const node = layer.current;
-    if (keyboardTop === null || !node || session.size === "half") { setKeyboardRoom(0); return; }
-    const take = (y: number, h: number) => setKeyboardRoom(Math.round(footRoom(0, keyboardTop, { y, h })));
-    const now = windowRect(node);
-    if (now) take(now.y, now.h);
-    else if (now === undefined) (node as unknown as { measureInWindow?: (f: (x: number, y: number, w: number, h: number) => void) => void })
-      .measureInWindow?.((_x, y, _w, h) => take(y, h));
-    else setKeyboardRoom(0);
-  }, [keyboardTop, height, session.size, open]);
+  const keyboardRoom = useKeyboardRoom(layer, session.size !== "half", `${height}:${session.size}:${open}`);
   /*
    * (T730) THE SWIPE DOWN (a phone's sheet only; the wide panel has no bottom edge to pull it to). `pull` is how far the
    * finger has the sheet below where it stands; reset whenever search opens.

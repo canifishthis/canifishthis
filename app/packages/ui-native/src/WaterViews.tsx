@@ -33,6 +33,7 @@ import type { MapProps, TileEndpoints } from "@app/map";
 import { useAskAgain, useClarity, useFrameView, useHatches, useItemFacts, useMapEntries, useRegsStore, useReleaseLines, useSpeakerMeasures, useUnnamedName, useWater, useWaterBoxRead,
          useWaterLine, useWaterName, useWaterPlace, useWaterStreamMap } from "@app/ui";
 import type { ReleaseLoader } from "@app/data/release";
+import { ClarityAsk } from "./clarity/ClarityAsk";
 import { ConditionsPanel } from "./ConditionsPanel";
 import { LastingConditions } from "./LastingConditions";
 import { Selectable } from "./Text";
@@ -210,6 +211,9 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
                            parameter={parameter} onParameter={setOwn} gauge={gauge ?? null} onGauge={onGauge} onGaugePage={onGaugePage} clarity={clarity} from={here}
                            credits={credits} regsDay={regsDay} waterLine={item !== null && boxRead.state === "loading" ? undefined : line} lineBox={box} waterBox={here ? null : box}
                            {...(sheet.state === "ready" && sheet.value ? { noun: waterNoun(sheet.value.kind, "page") } : {})}
+                           // opened at a gauge, the section is the gauge's own and not one the reader tapped: the river goes alone
+                           clarityAsk={sheet.state === "ready" && sheet.value?.kind === "stream" ? <ClarityAsk key={`${item}:${section}`} palette={palette} water={item} section={tapSid === null || gauge ? null : Number(tapSid)}
+                             map={tiles && (here || box) ? { tiles, theme: theme ?? "light", sections: line, box, here } : null} /> : undefined}
                            alertWater={name ? { item, name } : null}
                            note={start.note} offer={start.offer}
                            reportAbout={{ water: item, place: name, part: part ?? null, partLabel: where.place?.full ?? null }}

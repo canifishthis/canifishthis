@@ -17,8 +17,8 @@ describe("the app config", () => {
   it("declares the camera, photo and location usage strings, whole", () => {
     expect(e.strings).toEqual({
       NSLocationWhenInUseUsageDescription: "Allow Can I Fish This? to show where you are on the map and to pin a spot where you are standing. It uses your location only while the app is open. If you save a spot, its place, rounded to about 1 km, goes to a weather service.",
-      NSPhotoLibraryUsageDescription: "Allow Can I Fish This? to add your photos to a spot you saved. They stay on this device.",
-      NSCameraUsageDescription: "Allow Can I Fish This? to take a photo for a spot you saved. It stays on this device.",
+      NSPhotoLibraryUsageDescription: "Allow Can I Fish This? to add your photos to a spot you saved, or one to your answer about a river. Only the one in your answer is sent, when you press Send.",
+      NSCameraUsageDescription: "Allow Can I Fish This? to take a photo for a spot you saved, or for your answer about a river. Only the one in your answer is sent, when you press Send.",
     });
   });
   it("lists the plugins that add the modes, and the disk-space privacy reason", () => {

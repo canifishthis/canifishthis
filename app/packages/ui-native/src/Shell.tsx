@@ -53,6 +53,7 @@ import { InSeasonNotice } from "./InSeasonNotice";
 import { DataUpdatePopup } from "./DataUpdatePopup";
 import { DaySheet } from "./regs/DaySheet";
 import { WaterViewsContext } from "./ViewSwipe";
+import { ClaritySendContext } from "./clarity/ClarityAsk";
 import { SharePortContext } from "./SharePortContext";
 import { MenuContext } from "./menu/MenuContext";
 import { BrowseHost } from "./shell/BrowseHost";
@@ -137,6 +138,8 @@ const OWN_ROOM = {};
 export function Shell(p: ShellProps) {
   const { source, palette, theme, tiles, spots = [], onSaveSpot, weather, feed, photos, loader = null, locate = null,
           menuInfo, checkRelease = null, releaseNamed = null, hydat, updates = null } = p;
+  const claritySender = menuInfo?.clarity ?? null, clarityPhoto = menuInfo?.clarityPhoto ?? null, clarityApp = menuInfo?.appBuild ?? null, clarityRelease = loader?.release ?? null;
+  const claritySend = useMemo(() => (claritySender && clarityRelease ? { sender: claritySender, release: clarityRelease, app: clarityApp, photo: clarityPhoto } : null), [claritySender, clarityRelease, clarityApp, clarityPhoto]);
   const leaveGate = useRef<((fire: () => void) => boolean) | null>(null);
   const nav = useShellNav({ source, loader, systemBack: p.systemBack ?? null, initialRoute: p.initialRoute,
                            onRoute: p.onRoute, onPlaceNote: p.onPlaceNote, leaveGate,
@@ -151,7 +154,7 @@ export function Shell(p: ShellProps) {
    * anywhere in it registers with the one back (`useBackLayer`) instead of falling back to its own close, which the
    * system back would go under.
    */
-  const layered = (n: React.ReactNode) => <BackLayerContext.Provider value={backLayers}><MapGroundProvider value={ground}>{n}{layersSheet()}{linkedSpotSheet()}{pickSave.card}</MapGroundProvider></BackLayerContext.Provider>;
+  const layered = (n: React.ReactNode) => <BackLayerContext.Provider value={backLayers}><MapGroundProvider value={ground}><ClaritySendContext.Provider value={claritySend}>{n}</ClaritySendContext.Provider>{layersSheet()}{linkedSpotSheet()}{pickSave.card}</MapGroundProvider></BackLayerContext.Provider>;
   /** The day the map's status colours answer for; null is today, and (T2092) a day picked ahead is null once it comes. */
   const [mapDay, setMapDay] = useMapDay(p.initialDay ?? null);
   // (T1674) the one day never leaves the days the picker offers: a link's later day opens as today, and the app says so

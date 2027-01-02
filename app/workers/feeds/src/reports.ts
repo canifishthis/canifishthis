@@ -194,6 +194,8 @@ export async function capEvents(bucket: R2BucketLike, now: Date, at: string): Pr
      "the month's markers (wrangler r2 object list on private/mapguard/months/)"],
     ["clarity answers", LIMIT_PREFIXES[4], CLARITY_PER_DAY_TOTAL, "clarity", "The app keeps a refused answer and sends it again later",
      `GET /clarity/list?since=<day> (Bearer RUN_TOKEN)`],
+    ["clarity photos", `${LIMIT_PREFIXES[4]}photo-`, CLARITY_PHOTOS_PER_DAY_TOTAL, "clarity", "The app keeps a refused answer and sends it again later",
+     `GET /clarity/list?since=<day> (Bearer RUN_TOKEN)`],
   ] as const;
   for (const [what, prefix, cap, route, kept, look] of CAPS) {
     for (const day of days2) {
@@ -226,6 +228,8 @@ export const MAP_NEW_PER_DAY_TOTAL = 1_500;
 
 /** (T2171) at most this many clarity answers stored a day, from everyone (src/clarity.ts) */
 export const CLARITY_PER_DAY_TOTAL = 1_000;
+/** and at most this many of them with a photo: 60 MB a day at their largest */
+export const CLARITY_PHOTOS_PER_DAY_TOTAL = 200;
 
 export async function sha256hex(s: string): Promise<string> {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
