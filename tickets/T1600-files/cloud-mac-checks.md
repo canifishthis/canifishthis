@@ -586,6 +586,11 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     After a fresh start, type "jennings lakes" and tap a row in the middle at once, before the rows become one: that lake stays picked with its Open
     in view as the group forms (say if it could not be done that fast). Search "moose lake" and then "twin lakes", and tap a "N lakes" row far down the list: that row moves to the top of the list with its Open and "Show all" in view, and the list never
     jumps to its first row; then tap another such row lower down: the same. Search "dina lakes": three rows, one of them "14 lakes". Search "banks lakes" with the map on Salmon: two rows (14 and 3 lakes). With the largest text no word is cut. Say how long the 72 rows show before they become one (they should hardly be seen).
+85. T2203, five small faults. BEFORE MERGE, a build of its branch's last commit on an Android phone or emulator and the iPhone simulator, on staging's data.
+    Back on Rules: open a river with nearby waters at its foot, scroll to the very foot, tap a nearby water, scroll a little, then Back: the first river is at its foot again, not at the top. The same from the middle of the page, and with the Android back button.
+    Back on Conditions: scroll down, open a gauge's page or another gauge's reading, then Back: the page is where it was. Open a third water: it starts at its top. Scroll at once after Back: the page follows the finger and does not jump.
+    Search: open it and type "lake" while the keyboard comes up, then scroll to the end: the last row stops just above the keyboard, never an empty list. Close the keyboard: the last row stops at the foot of the sheet. Again after a second opening.
+    Saved reading: on a river's Conditions go to airplane mode, close and start the app, and open the river: "Reading saved on this device" shows. Airplane mode off: the line goes within about 10 seconds with no touch.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

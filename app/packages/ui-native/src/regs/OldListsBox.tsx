@@ -2,7 +2,7 @@
  * A LIST THIS PAGE READS IS OLD OR WAS NOT CHECKED: the box above the page's answer, in the in-season notice's own look: its head and line,
  * Try again, and where the list is on the web. Drawn for DFO's closures (`DfoGapBox`) and for the in-season changes (`InSeasonOldBox`).
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { DFO_GAP_WORDS, INSEASON_WORDS, NET_WORDS, reported, sourceLineOf } from "@app/core";
 import { SYNC_MIN_CHECK_MS } from "@app/ui";
@@ -39,11 +39,18 @@ export function OldListsBox({ id, words: { head, note }, web, salmonFailed, onRe
   );
 }
 
-/** The button waits while the feeds are asked, long enough to be seen: an answer that changes nothing leaves the box as it was. */
+/** The button waits while the feeds are asked, long enough to be seen: an answer that changes nothing leaves the box as it was. Nothing is left of the
+ *  wait once the page is gone: in a test its end came after the page's window, and failed a run in which every test had passed. */
 function useAsking(ask: () => Promise<void>): readonly [boolean, () => void] {
   const [asking, setAsking] = useState(false);
+  const drop = useRef<() => void>(() => {});
+  useEffect(() => () => drop.current(), []);
   return [asking, () => {
+    drop.current();
+    let here = true, wait: ReturnType<typeof setTimeout> | undefined;
+    const seen = new Promise<void>((ok) => { wait = setTimeout(ok, SYNC_MIN_CHECK_MS); });
+    drop.current = () => { here = false; clearTimeout(wait); };
     setAsking(true);
-    void Promise.all([ask().catch(reported(undefined)), new Promise((ok) => setTimeout(ok, SYNC_MIN_CHECK_MS))]).then(() => setAsking(false));
+    void Promise.all([ask().catch(reported(undefined)), seen]).then(() => { if (here) setAsking(false); });
   }];
 }

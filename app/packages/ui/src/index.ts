@@ -102,6 +102,7 @@ export * from "./sync";
 export * from "./appUpdate";
 // (owner 2026-10-29) the open page follows the feeds: their versions
 export * from "./feedVersion";
+export * from "./backOnline";
 export * from "./inseason";
 export * from "./dfoNotice";
 export * from "./prefetch";

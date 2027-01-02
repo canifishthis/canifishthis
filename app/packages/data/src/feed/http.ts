@@ -454,6 +454,11 @@ export interface GaugeFeed {
    */
   asked?(answered: boolean): void;
   /**
+   * With no signal a saved copy answered for a station, and the feed has not been read for it since: its readers can ask again now the line is back.
+   * Told once: the next failed try counts anew.
+   */
+  savedStood?(): boolean;
+  /**
    * (T1951) The same feed for a caller that KEEPS what it reads (a saved visit): the saved copy never stands in for a request still on its
    * way (`SAVED_AFTER_MS`). A page shows it and is told when the feed's own is in; a visit would hold it for good.
    */
@@ -615,6 +620,14 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
 
   /** (T1950) the last request died on the line (no answer at all): a phone can call itself online with no signal that carries anything */
   let lineDead = false;
+  /** the stations' files a saved copy answered for with no signal, not read since */
+  const stood = new Set<string>();
+  const fromSaved = async <T>(path: string, url: string): Promise<T | null> => {
+    const v = await fallback<T>(path, url);
+    if (v !== null && stationOf(path)) stood.add(url);
+    return v;
+  };
+  const savedStood = (): boolean => { const any = stood.size > 0; stood.clear(); return any; };
   /** (T1950) when the origin last answered for the index (null: not in this session) */
   let answeredAt: number | null = null;
   /**
@@ -702,7 +715,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
     const hit = cache.get(url);
     if (hit && (held(url) || justAsked(hit.at))) return hit.value as T;
     // (T315) offline: no request (it would only wait out its timeouts); what this session or the phone holds answers
-    if (opts.online && !opts.online()) return fallback<T>(path, url);
+    if (opts.online && !opts.online()) return fromSaved<T>(path, url);
     // (T676 L2) refused a moment ago: nothing is asked; the gate still holds its need
     const rem = opts.gate ? refusedFiles.get(url) : undefined;
     if (rem && justAsked(rem.at)) return fallback<T>(path, url);
@@ -757,6 +770,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
             reportFailure(new Error(`${url}: ${why}`));
             return fallback<T>(path, url);
           }
+          stood.delete(url);
           cache.set(url, { at: clockNow(), value: got.value });
           good.set(url, got.value);
           const st = stationOf(path);
@@ -772,7 +786,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
           // (T254) offline or a dead line — an answer, not an exception: the last good copy if this session has one
           // (its own fetchedAt says how old it is, P02), else nothing
           // (T315) and across launches, the phone's kept week of a station
-          return fallback<T>(path, url);
+          return isEnvironment(e) ? fromSaved<T>(path, url) : fallback<T>(path, url);
         } finally {
           inflight.delete(url);
           clearTimeout(timer);
@@ -864,9 +878,14 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
       opts.clarity?.note(i);
     },
 
+    savedStood,
+
     asked(answered) {
       lineDead = !answered;
-      if (answered) answeredAt = clockNow();
+      if (!answered) return;
+      answeredAt = clockNow();
+      // the index is the one held, so nothing else tells the readers of a saved copy that the line is back
+      if (savedStood()) opts.onLate?.();
     },
 
     async lastReport(station) {

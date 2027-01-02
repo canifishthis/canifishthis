@@ -355,6 +355,13 @@ describe("leaving the map, through the route (P13)", () => {
                 { item: CHW, part: 1, tapSid: TAPPED, at: { lat: 49, lon: -121 }, view: "map" }]);
   });
 
+  it("from the map beside Conditions a step or an exit into another water stays on Conditions, and back leaves as before", () => {
+    const from: Route = { mode: "water", from: HOME,
+                          stack: [{ item: "gnis:3062" as ItemId, part: 1, tapSid: null, at: null, view: "conditions" }] };
+    const cross = reduce(from, crossAction(CHW, 0, "conditions")), exit = reduce(from, exitAction(CHW, 0, undefined, "conditions"));
+    expect([top(cross)?.item, top(cross)?.view, reduce(cross, { type: "back" }), top(exit)?.item, top(exit)?.view, reduce(exit, { type: "back" })])
+      .toEqual([CHW, "conditions", HOME, CHW, "conditions", from]);
+  });
   it("across waters (owner 2026-10-22 late: a river that changes its name is ONE system): ▲ from the Vedder is the " +
      "Chilliwack's lowest part with its Map in front, IN PLACE of the Vedder; back leaves the system", () => {
     // (T517) the Vedder's top part (1) meets the Chilliwack's lowest (0)
