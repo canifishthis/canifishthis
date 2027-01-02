@@ -23,4 +23,8 @@ describe("the words of the river and gauge pages", () => {
     expect([W.dayAloud("Wed", "High", "150 m³/s", "dirty"), W.dayAloud("Wed", "High", null, null, true), W.dayAloud("Wed", "High", "could be normal", "clear", true)]).toEqual([
       "Wed: High, 150 m³/s, water dirty", "Wed: High, rising", "Wed: High, rising, could be normal, water clear"]);
   });
+  // MUTATION PIN: the normal range shown beside a picked day, left out of what a screen reader hears
+  it("a day of the past year aloud, with what is normal then", () => {
+    expect([W.yearAloud("Jul 15", "High", "150 m³/s", "60 to 90 m³/s"), W.yearAloud("Jul 15", null, "150 m³/s", null)]).toEqual(["Jul 15: High, 150 m³/s. Normal for that week: 60 to 90 m³/s", "Jul 15: 150 m³/s"]);
+  });
 });

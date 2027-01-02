@@ -67,5 +67,6 @@ export const OUTLOOK_WORDS = {
   nextDaysAloud: (now: string, coming: string | null): string => `Now ${now}.${coming ? ` ${coming}.` : ""}`,
   dayAloud: (day: string, word: string, value: string | null, clarity: string | null, rises = false): string =>
     `${day}: ${[word, rises ? "rising" : null, value, clarity ? `water ${clarity}` : null].filter(Boolean).join(", ")}`,
-  yearAloud: (date: string, word: string | null, value: string): string => `${date}: ${word ? `${word}, ` : ""}${value}`,
+  /** `normal`: the range of that week, which a reader sees beside the day and a screen reader would miss */
+  yearAloud: (date: string, word: string | null, value: string, normal: string | null): string => `${date}: ${word ? `${word}, ` : ""}${value}${normal ? `. Normal for that week: ${normal}` : ""}`,
 } as const;
