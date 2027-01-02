@@ -49,6 +49,8 @@ export interface Riffle {
   /** metres, as the gauge reads them: gauges that measure only their level have no flow */ readonly level: Readonly<Record<string, readonly number[]>>;
   /** gauges where the model itself is less certain */ readonly unsure: ReadonlySet<string>;
   readonly dam: Readonly<Record<string, Dam>>;
+  /** (T2187) by gauge, what 8 of 10 days come out between, in the unit of its `flow` or `level` (the file's `from` and `to`). None below a dam, which has its own or none */
+  readonly range: Readonly<Record<string, { readonly from: readonly number[]; readonly to: readonly number[] }>>;
 }
 
 const isDay = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(`${v}T00:00:00Z`));
@@ -81,7 +83,7 @@ export function riffleOf(doc: unknown): Riffle {
   const days: unknown = d.days;
   if (!Array.isArray(days) || !days.length || days.some((x, i) => x !== addDays(d.day, i + 1))) return fail(`days do not follow ${d.day}`);
   if (!d.stations || typeof d.stations !== "object" || Array.isArray(d.stations) || !Object.keys(d.stations).length) return fail("has no stations");
-  const flow: Record<string, readonly number[]> = {}, level: Record<string, readonly number[]> = {}, unsure = new Set<string>(), dam: Record<string, Dam> = {};
+  const flow: Record<string, readonly number[]> = {}, level: Record<string, readonly number[]> = {}, unsure = new Set<string>(), dam: Record<string, Dam> = {}, range: Record<string, { from: readonly number[]; to: readonly number[] }> = {};
   const row = (st: string, what: string, v: unknown, least: number): readonly number[] =>
     Array.isArray(v) && v.length === days.length && v.every((x) => typeof x === "number" && Number.isFinite(x) && x >= least) ? v as number[] : fail(`${st}'s ${what} is not ${days.length} numbers`);
   for (const [st, s] of Object.entries(d.stations as Record<string, any>)) {
@@ -96,8 +98,17 @@ export function riffleOf(doc: unknown): Riffle {
     if (s?.level !== undefined) level[st] = row(st, "level", s.level, -Infinity);
     if (s.unsure !== undefined && typeof s.unsure !== "boolean") return fail(`${st}'s unsure is not true or false`);
     if (s.unsure) unsure.add(st);
+    const from = s.from ?? undefined, to = s.to ?? undefined;
+    if ((from === undefined) !== (to === undefined)) return fail(`${st} has half a range`);
+    if (from !== undefined) {
+      if (dam[st]?.low) return fail(`${st} has two ranges, its own and its dam's`);
+      const least = flow[st] ? 0 : -Infinity, mid = flow[st] ?? level[st]!, [a, b] = [row(st, "from", from, least), row(st, "to", to, least)];
+      if (!mid.every((v, i) => a[i]! <= v && v <= b[i]!)) return fail(`${st}'s range leaves out its own forecast`);
+      // the usual range says nothing of a release: where the dam's own could not be worked out there is none
+      if (!dam[st]) range[st] = { from: a, to: b };
+    }
   }
-  return { madeAt: d.madeAt, day: d.day, days: days as string[], weather: d.weather, flow, level, unsure, dam };
+  return { madeAt: d.madeAt, day: d.day, days: days as string[], weather: d.weather, flow, level, unsure, dam, range };
 }
 
 /** May this forecast still be shown, by when it was made and by the day it starts from? (An hour of a clock ahead is let through.) */
@@ -123,9 +134,9 @@ export async function readRiffle(store: Pick<Store, "get">, now: number, log: (s
 export function riffleRun(r: Riffle, station: string): Run | null {
   const mid = Object.hasOwn(r.flow, station) ? r.flow[station]! : null, level = Object.hasOwn(r.level, station) ? r.level[station]! : null;
   if (!mid && !level) return null;
-  const none = r.days.map(() => null), dam = Object.hasOwn(r.dam, station) ? r.dam[station] : undefined, top = mid && Math.max(...mid);
+  const none = r.days.map(() => null), dam = Object.hasOwn(r.dam, station) ? r.dam[station] : undefined, range = Object.hasOwn(r.range, station) ? r.range[station] : undefined, top = mid && Math.max(...mid);
   return { model: OWN_MODEL, issuedAt: r.madeAt, horizonDays: r.days.length, value: top, extreme: "max", min: mid && Math.min(...mid), ave: mid && mid.reduce((a, v) => a + v, 0) / mid.length, max: top, observed: null, unit: "m3/s",
-           series: { at: r.days, mid: mid ?? none, lo: dam?.low ?? none, hi: dam?.top ?? none, level_mid: level ?? none, level_lo: none, level_hi: none, observed: none, level_observed: none, step: "1d" } };
+           series: { at: r.days, mid: mid ?? none, lo: dam?.low ?? (mid && range?.from) ?? none, hi: dam?.top ?? (mid && range?.to) ?? none, level_mid: level ?? none, level_lo: (!mid && range?.from) || none, level_hi: (!mid && range?.to) || none, observed: none, level_observed: none, step: "1d" } };
 }
 
 /** The Centre's runs with ours beside them, for the archive the scores read (`appendRuns`, score.ts): the one run a day that is scored, and flow only. */

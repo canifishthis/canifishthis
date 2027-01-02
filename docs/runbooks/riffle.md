@@ -33,7 +33,7 @@ First the workers that read levels (T2181) and gauges below dams (`tickets/T2184
    ```
 2. One run by hand that keeps nothing: `gh workflow run feeds-riffle.yml --ref main -f upload=false`. Its summary says
    `RIFFLE after <yesterday>, weather of …: 421 of 439 gauges …`. Under 250 gauges with a whole last day it fails on purpose.
-3. Merge a pull request that sets `RIFFLE_RUN = "on"` in `app/workers/feeds/wrangler.toml`, then deploy from main: `bash deploy/staging/feeds.sh`. Unmerged,
+3. (Done in the repo for staging on 2027-01-02, with `SILT_RUN`; the deploy is left.) Merge a pull request that sets `RIFFLE_RUN = "on"` in `app/workers/feeds/wrangler.toml`, then deploy from main: `bash deploy/staging/feeds.sh`. Unmerged,
    the next deploy turns it off again. The worker starts the job with its `GITHUB_DISPATCH_TOKEN` (`secrets.md`), as it does the others.
 4. Within seven hours `latest.json` names a new weather run in its `weather`. Two missed within three days: the daily email says why.
 
