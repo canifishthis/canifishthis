@@ -16,7 +16,7 @@ from .model import Forecast
 from .moved import DAYS_MOVED
 from .water import State
 
-WIDER = 1.12  # days 6 to 9: the trees learned on forecasts that had Europe's weather too. On this code's own forecasts of 35 past days 75 of 100 were inside without it, 79 with it
+WIDER = 1.12  # days 6 to 9: the trees learned on the test model's forecasts. On this code's own forecasts of 35 past days 75 of 100 were inside without it, 79 with it
 NAMES = "k a f0 f98 q98 p area flash lc l1 l0 mc t d1 d3 now".split()  # the trees' columns
 
 
