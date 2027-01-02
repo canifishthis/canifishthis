@@ -15,7 +15,7 @@
 import { Platform } from "react-native";
 import { APP_ENVS, IMAGERY, resolveAppVersion, UPDATE_WORDS, versionLine, type AppEnv } from "@app/core";
 import { imageryTiles } from "@app/map/colours";
-import { crashUrlFor, endpointsFor, mapGuardUrlFor, pushUrlFor, reportUrlFor, resolveChannel, resolveEnv, UPDATE_CHANNELS, type UpdateChannel } from "./env";
+import { clarityUrlFor, crashUrlFor, endpointsFor, mapGuardUrlFor, pushUrlFor, reportUrlFor, resolveChannel, resolveEnv, UPDATE_CHANNELS, type UpdateChannel } from "./env";
 import { channelStore, envStore, restart } from "./envStore";
 import { sayStuck } from "./restartStuck";
 import { onEmulator } from "./emulator";
@@ -123,6 +123,8 @@ export const TEST_REPORTS = process.env.EXPO_PUBLIC_TEST_REPORTS === "1" || APP_
   || (APP_ENV.env !== "production" && onEmulator());
 /** (T242) where an app error is sent (the same worker); null: none */
 export const CRASH_URL = crashUrlFor(REPORT_URL, process.env.EXPO_PUBLIC_CRASH_URL);
+/** (T2171) where a clarity answer is sent (the same worker); null: none, the question is not asked */
+export const CLARITY_URL = clarityUrlFor(REPORT_URL);
 /** (T739) where this phone's push token is registered (the same worker); null: none */
 export const PUSH_URL = pushUrlFor(REPORT_URL);
 /** (T1386) where the phone asks the Mapbox usage switch (the same worker); null: none (the web never asks) */

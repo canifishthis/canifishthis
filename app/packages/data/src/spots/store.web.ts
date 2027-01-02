@@ -161,6 +161,14 @@ export function openReportRefusedStore(): { read(): string | null; write(text: s
   return keyStore("canifishthis.reportRefused.v1");
 }
 
+/** (T2171) Clarity answers waiting to be sent, and those refused for good, a key each. */
+export function openClarityOutboxStore(): { read(): string | null; write(text: string): void } {
+  return keyStore("canifishthis.clarityOutbox.v1");
+}
+export function openClarityRefusedStore(): { read(): string | null; write(text: string): void } {
+  return keyStore("canifishthis.clarityRefused.v1");
+}
+
 /** (T242) The "Send crash reports" switch ("on" | "off"; nothing stored = on), one key of its own. */
 export function openCrashSettingStore(): { read(): string | null; write(text: string): void } {
   return keyStore("canifishthis.crashReports.v1");

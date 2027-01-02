@@ -63,6 +63,9 @@ export declare function openRecentSearchStore(): { read(): string | null; write(
 export declare function openReportOutboxStore(): { read(): string | null; write(text: string): void };
 /** (T558 item 4) Queued problem reports the endpoint refused for good, kept for the reader, as whole text. */
 export declare function openReportRefusedStore(): { read(): string | null; write(text: string): void };
+/** (T2171) Clarity answers waiting to be sent, and those refused for good, as whole text. */
+export declare function openClarityOutboxStore(): { read(): string | null; write(text: string): void };
+export declare function openClarityRefusedStore(): { read(): string | null; write(text: string): void };
 /** (T242) The "Send crash reports" switch ("on" | "off"; nothing stored = on), as whole text. */
 export declare function openCrashSettingStore(): { read(): string | null; write(text: string): void };
 /** (T1214) The "Zoom buttons" switch ("on" | "off"; nothing stored = off), as whole text. */

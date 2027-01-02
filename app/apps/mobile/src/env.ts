@@ -62,6 +62,11 @@ export function crashUrlFor(reportUrl: string | null, override?: string | undefi
   return reportUrl && /\/report$/.test(reportUrl) ? reportUrl.replace(/\/report$/, "/crash") : null;
 }
 
+/** (T2171) WHERE A CLARITY ANSWER IS SENT: the same worker again (its `POST /clarity`); none with no report address: the question is not asked. */
+export function clarityUrlFor(reportUrl: string | null): string | null {
+  return reportUrl && /\/report$/.test(reportUrl) ? reportUrl.replace(/\/report$/, "/clarity") : null;
+}
+
 /**
  * (T739) WHERE A PUSH TOKEN IS REGISTERED: the same worker again (its `POST /push/register|unregister`), derived from the
  * report address exactly as the crash address is — so the test bed's report override (`EXPO_PUBLIC_REPORT_URL`, a local

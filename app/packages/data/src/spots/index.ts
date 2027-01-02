@@ -13,7 +13,7 @@ export { spotLabel, isUntitled } from "./model";
 export { hasSameSpot, spotFromSharedLink } from "./sharedSpot";
 export { captureSpot, type WeatherSource } from "./capture";
 export { openSpots, openFolders, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openRiverStore, openClarityStore, openClarityPlacesStore, openStockingStore, openDepthChartStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore,
-         openUpdateStore, openUpdateLogStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openThemeStore, openUnitsStore, openForecastModelStore, openLastPlaceStore, openSpotDraftStore, openCrashPendingStore, openCrashExitStore, openMapCacheStore, openSatelliteSweepStore,
+         openUpdateStore, openUpdateLogStore, openReportOutboxStore, openReportRefusedStore, openClarityOutboxStore, openClarityRefusedStore, openCrashSettingStore, openZoomButtonsStore, openThemeStore, openUnitsStore, openForecastModelStore, openLastPlaceStore, openSpotDraftStore, openCrashPendingStore, openCrashExitStore, openMapCacheStore, openSatelliteSweepStore,
          openInstallIdStore, openNotifyStore, openHeldCopyStore, openPushStore, openMapGuardStore, openFirstStartStore } from "./store";
 export { openSpotsWith, type SpotsFs } from "./core";
 // (T1317) the spot page's ⋯ Move to folder: the folders' file and the move
@@ -33,6 +33,7 @@ export { isPhotoRef, type PhotoSource, type PhotoStore, type PickedPhoto } from 
 export { openPhotos } from "./photoStore";
 // T732: the phone backup's photo set (compressed copies, newest first, fitted to the quota) and the restore of its copies
 export { syncBackupSet } from "./backupSet";
+export { sentPhoto } from "./sentPhoto";
 // T51: "Like your visit?" — the inputs to core's `likeDay`, and the last fetched forecast kept for offline
 export { comingConditions, fetchLike, NOTHING_FETCHED, readLike, visitConditions, visitHour, writeLike,
          type LikeFetched, type LikeSources, type LikeStore } from "./likeVisit";
