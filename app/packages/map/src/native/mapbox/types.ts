@@ -137,6 +137,8 @@ export interface MapboxViewProps {
   circles: { data: unknown; layers: Layers };
   /** (T200) the stocked lakes' badges, and their groups far out in a clustered source with its handle */
   stocked: { data: unknown; layers: Layers; groups: { data: unknown; layers: Layers; cluster: { cluster: boolean; clusterRadius: number; clusterMaxZoom: number }; source: RefObject<ClusterSource | null> } };
+  /** (T2198) the Conditions map's arrows, temperature labels and drops (`../../conditions-marks.ts`) */
+  conditions: Record<"signs" | "temps" | "drops", { data: unknown; layers: Layers }>;
   /** (T2125) the lakes with a depth chart, one clustered source */
   charts: { data: unknown; layers: Layers; cluster: ClusterOptions; source: RefObject<ClusterSource | null> };
   me: { data: ReturnType<typeof meData>; look: ReturnType<typeof mePaint> };

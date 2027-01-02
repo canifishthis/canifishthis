@@ -197,7 +197,8 @@ describe("back, everywhere: one mechanism", () => {
       // (T729) the map's credits card, opened from the © chip (its back is the app's, handed down as MapProps.useBackLayer)
       "packages/map/src/MapCredits.tsx",
       // (T476, T420) the Developer card, in a development or staging build only
-      "packages/ui-native/src/DeveloperModal.tsx", "packages/ui-native/src/JoinTestCard.tsx", "packages/ui-native/src/Sheet.tsx", "packages/ui-native/src/menu/MenuPage.tsx",
+      "packages/ui-native/src/DeveloperModal.tsx",
+      "packages/ui-native/src/JoinTestCard.tsx", "packages/ui-native/src/Sheet.tsx", "packages/ui-native/src/menu/MenuPage.tsx",
       // (T915) the day calendar's popover on a desktop browser
       "packages/ui-native/src/regs/DaySheet.web.tsx",
       // (T354) the rule book in the app, full screen

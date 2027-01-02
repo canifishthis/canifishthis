@@ -8,10 +8,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Dimensions, PixelRatio } from "react-native";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { forecastRowVM, TEMP_LEGEND, type GroupForecastDay } from "@app/core";
-import { LayoutWidthContext, type ForecastRowState, type Horizon } from "@app/ui";
-import { ConditionsFoot } from "./ConditionsFoot";
-import { ForecastRow, keySlotHeight, TemperatureRow } from "./ForecastRow";
+import { forecastRowVM, type GroupForecastDay } from "@app/core";
+import { type ForecastRowState, type Horizon } from "@app/ui";
+import { ForecastRow, keySlotHeight } from "./ForecastRow";
 import { hitArea } from "../regs/hit";
 import { SAY_AFTER_MS } from "../regs/NetWaiting";
 import { DARK, LIGHT } from "../theme";
@@ -167,7 +166,7 @@ describe("(T1499) the Now box and the note's box are one box line", () => {
   });
 });
 
-describe("Level and Temperature", () => {
+describe("Level", () => {
   it("Level has no forecast: Now keeps its tile and the row says 'No forecast for level' in place of the other days", () => {
     show(ready(week([HI, null, null, null, null, null, null, null]), "level"));
     expect(screen.getByTestId("forecast-row-note").textContent).toBe("No forecast for level");
@@ -175,17 +174,6 @@ describe("Level and Temperature", () => {
     expect([0, 1, 2].map((d) => screen.queryByTestId(`forecast-row-day-${d}`) !== null)).toEqual([true, false, false]);
   });
 
-  it("Temperature shows its title, 'No forecast for temperature' and its three bands in the publisher's words", () => {
-    render(<TemperatureRow palette={LIGHT} />);
-    expect(screen.getByTestId("temperature-row").textContent).toContain("Water temperature now");
-    expect(screen.getByTestId("temperature-row-note").textContent).toBe("No forecast for temperature");
-    for (const b of TEMP_LEGEND.metric) expect(screen.getByText(b.label)).toBeTruthy();
-    expect(screen.queryByTestId("forecast-row-day-0")).toBeNull();
-  });
-  it("(T2123, owner 2026-12-28) while the Key is open its card says the three colours, so the bar does not say them again", () => {
-    render(<TemperatureRow palette={LIGHT} keyOpen />);
-    expect(screen.getByTestId("temperature-row").textContent).toBe("Water temperature nowNo forecast for temperature");
-  });
 });
 
 describe("every state is a shown state", () => {
@@ -215,14 +203,10 @@ describe("every state is a shown state", () => {
 });
 
 describe("a tap on a tile is the one day pick", () => {
-  it("calls the pick once with that day (Now included), through the foot as the Shell hands it", () => {
+  it("calls the pick once with that day (Now included)", () => {
     const pick = vi.fn();
-    const col = { flowParam: "discharge", horizon: 0, mm: { onConditions: true }, cond: { marks: [] }, regsLayer: "standard", setFlowParam: () => {},
-                  forecastRow: ready(week([HI, HI, HI, HI, HI, HI, HI, HI])), pickDay: pick,
-                  layers: { water: { drawn: "regulations" }, effective: { groups: {}, layers: { gauges: true } } } } as never;
-    render(<LayoutWidthContext.Provider value={390}><ConditionsFoot col={col} palette={LIGHT} theme="light" /></LayoutWidthContext.Provider>);
+    show(ready(week([HI, HI, HI, HI, HI, HI, HI, HI])), pick);
     fireEvent.click(screen.getByTestId("forecast-row-day-3"));
-    expect(pick.mock.calls).toEqual([[3]]);
     fireEvent.click(screen.getByTestId("forecast-row-day-0"));
     expect(pick.mock.calls).toEqual([[3], [0]]);
   });
@@ -307,15 +291,5 @@ describe("Change is the picker's fourth segment, not the row's last cell (T1401,
     expect(screen.queryByTestId("forecast-row-change")).toBeNull();
     expect(screen.queryAllByTestId(/^forecast-row-day/)).toEqual([]);
     expect(screen.getByTestId("forecast-row").textContent).toMatch(/: no forecastIn the next 10 days\. To see each day, tap Flow\.$/);
-  });
-
-  it("the foot never carries the change key: it is on the map, so the foot is the same with Change on or off", () => {
-    const col = (horizon: Horizon) => ({ flowParam: "discharge", horizon, mm: { onConditions: true }, cond: { marks: [] }, regsLayer: "standard", setFlowParam: () => {},
-      forecastRow: ready(WEEK, "discharge", horizon as never), pickDay: () => {},
-      layers: { water: { drawn: "regulations" }, effective: { groups: {}, layers: { gauges: true } } } } as never);
-    const heightOf = (horizon: Horizon) => { const r = render(<LayoutWidthContext.Provider value={390}><ConditionsFoot col={col(horizon)} palette={LIGHT} theme="light" /></LayoutWidthContext.Provider>);
-      const t = [screen.queryByTestId("change-key"), screen.getByTestId("forecast-row").innerHTML.replace(/aria-pressed="\w+"|style="[^"]*"/g, "").length]; r.unmount(); return t; };
-    expect(heightOf(0)[0]).toBeNull();
-    expect(heightOf("change")[0]).toBeNull();
   });
 });

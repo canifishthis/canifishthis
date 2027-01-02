@@ -754,9 +754,9 @@ it("the lift that ends a long press is cancelled, so the browser makes no click 
     expect(log).toEqual(['set atlas/stream number:311274 {"other":3}']);
     const why = "the map colours sections through the colouring engine only "
       + "(MapProps.status, MapProps.standing, MapProps.temps, MapProps.lakes, MapProps.salmon, MapProps.method, MapProps.runs)";
-    expect(errors).toEqual([`pushed p/standing/temp/status/stocked/survey/sp/salmon/gm/rt/gi/bk/bb on "stream" refused: ${why}`,
-                            `pushed p/standing/temp/status/stocked/survey/sp/salmon/gm/rt/gi/bk/bb on "lake" refused: ${why}`,
-                            `pushed p/standing/temp/status/stocked/survey/sp/salmon/gm/rt/gi/bk/bb on "basin" refused: ${why}`]);
+    expect(errors).toEqual([`pushed p/standing/temp/status/stocked/survey/sp/salmon/gm/rt/kn/gi/bk/bb on "stream" refused: ${why}`,
+                            `pushed p/standing/temp/status/stocked/survey/sp/salmon/gm/rt/kn/gi/bk/bb on "lake" refused: ${why}`,
+                            `pushed p/standing/temp/status/stocked/survey/sp/salmon/gm/rt/kn/gi/bk/bb on "basin" refused: ${why}`]);
   });
 
   it("(T1424) a map REBUILT for new archives is seen by the hooks that read it from the refs: the marks come back on the new map", async () => {

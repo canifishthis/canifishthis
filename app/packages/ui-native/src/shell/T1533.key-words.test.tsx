@@ -9,9 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@app/map", async (orig) => ({ ...(await orig<Record<string, unknown>>()), Map: () => null }));
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { forecastRowVM, type GroupForecastDay } from "@app/core";
 import { LayoutWidthContext } from "@app/ui";
-import { ConditionsFoot } from "./ConditionsFoot";
 import { InfoFoot } from "./InfoFoot";
 import { LIGHT } from "../theme";
 
@@ -24,14 +22,6 @@ const info = (picked: "runs" | "depth", pentad = 0) => ({
   depthSegment: { has: true, file: "ready", sheets: 0 }, layers: { effective: { water: "regulations", groups: {} } }, onChooseLayer: () => {},
   runs: { species: [], chosen: [], facts: null, loading: false, problem: null, pentad, today: 0, year: 2026, playing: false,
           toggle: () => {}, only: () => {}, all: () => {}, setPentad: () => {}, setPlaying: () => {} },
-}) as never;
-
-const days: GroupForecastDay[] = Array.from({ length: 8 }, (_, d) =>
-  ({ day: d, percentile: 0.8, cover: 1, unweighed: false, move: d === 2 ? 1.2 : null }));
-const conditions = (flowParam: string, horizon: unknown = 0) => ({
-  flowParam, horizon, pickedHorizon: horizon, mm: { onConditions: true }, cond: { marks: [] }, regsLayer: "standard", setFlowParam: () => {}, pickDay: () => {},
-  forecastRow: { state: "ready", basin: { id: "C", name: "Cowichan" }, vm: forecastRowVM("Cowichan", days, 0, "discharge", new Date(2026, 10, 28, 12)) },
-  layers: { water: { drawn: "regulations" }, effective: { groups: {}, layers: { gauges: true } } },
 }) as never;
 
 /** the key card, opened by its chip: every word in it (a Text drawn by react-native-web is a div with `dir="auto"`) */
@@ -49,9 +39,6 @@ describe("every map key opens, and its words take their own width (T1533)", () =
     ["Facts, Runs", () => render(at(<InfoFoot col={info("runs")} palette={LIGHT} theme="light" />)), /^Coming in from the sea now, or counted here/],
     ["Facts, Runs on another day (T1674)", () => render(at(<InfoFoot col={info("runs", 40)} palette={LIGHT} theme="light" />)), /^Coming in from the sea on this day, or counted here/],
     ["Facts, Depth", () => render(at(<InfoFoot col={info("depth")} palette={LIGHT} theme="light" />)), /Depth chart goes past the dotted shore line/],
-    ["Conditions, Flow", () => render(at(<ConditionsFoot col={conditions("discharge")} palette={LIGHT} theme="light" />)), /^Very high/],
-    ["Conditions, Temp", () => render(at(<ConditionsFoot col={conditions("temperature")} palette={LIGHT} theme="light" />)), /°C/],
-    ["Conditions, Change", () => render(at(<ConditionsFoot col={conditions("discharge", "change")} palette={LIGHT} theme="light" />)), /^RisingSteadyFalling/],
   ];
   for (const [what, draw, says] of cases) {
     it(`${what}: the chip opens the one card, its words whole, none zero-based`, () => {

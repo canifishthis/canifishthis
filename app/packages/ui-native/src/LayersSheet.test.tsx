@@ -50,11 +50,11 @@ describe("the layer registry against the style", () => {
     ]);
   });
 
-  it("every layer an entry sets is one the Conditions view alone draws, or a runtime layer (the gauge dots)", () => {
+  it("every layer an entry sets is one the Conditions view alone draws, or a runtime layer (the gauge dots, the water temperatures)", () => {
     const viewShow = (id: string) => STYLE_META.views.filter((v) => (v.show ?? []).includes(id)).map((v) => v.id);
     const set = LAYERS.flatMap((e) => (e.sets?.layers ?? []).map((l) =>
       `${e.id}:${l}:${viewShow(l).join("+") || "-"}:${STYLE_META.runtimeLayers.includes(l)}`));
-    expect(set).toEqual(["overlay.gauges:gauges:-:true", "overlay.arrows:stream__arrows:conditions:false"]);
+    expect(set).toEqual(["overlay.gauges:gauges:-:true", "overlay.temperature:temperature:-:true", "overlay.arrows:stream__arrows:conditions:false"]);
   });
 
   it("every layer the Conditions view alone draws has a switch there (a layer with no switch cannot be turned off)", () => {
@@ -173,12 +173,12 @@ describe("the Layers sheet, mounted", () => {
       "Satellite needs a connection. Showing the map until you are back online; satellite returns by itself."]);
   });
 
-  it("ON CONDITIONS (T1302): the same rows, then \"This tab\": Gauges and Flow arrows; no Show choice on the sheet", () => {
+  it("ON CONDITIONS (T1302): the same rows, then \"This tab\": Gauges, Water temperature (T2198, off) and Flow arrows; no Show choice on the sheet", () => {
     render(<Wired facts={NONE} out={{}} view="conditions" />);
     expect([screen.getAllByRole("heading").map((h) => h.textContent), radios(), switches()]).toEqual([
       ["Layers", "Map", "On the map", "This tab"],
       ["Map *", "Satellite", "Corridors"],
-      ["Spots on", "Private land", "Fish obstacles", "River place names on", "Gauges on", "Flow arrows on"]]);
+      ["Spots on", "Private land", "Fish obstacles", "River place names on", "Gauges on", "Water temperature", "Flow arrows on"]]);
   });
 
   it("carries no data sources, live data, credits or palette any more (they moved to the menu and the map)", () => {

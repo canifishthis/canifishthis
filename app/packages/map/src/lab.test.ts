@@ -56,7 +56,7 @@ describe("the map lab", () => {
     const t = today(), s = lab({ hideInvisible: true });
     const ids = moved(t, s);
     // (T848 fix 2) the stream marks a mode never shows are hidden by the map itself now, before the lab
-    expect(t.layers.filter((l) => l.id === "stream-runs-pass" || l.id === "stream-nobaseline").map(visible)).toEqual([false, false]);
+    expect(t.layers.filter((l) => l.id === "stream-runs-pass" || l.id === "stream-unclear").map(visible)).toEqual([false, false]);
     for (const id of ids) {
       const l = t.layers.find((x) => x.id === id)! as L & { paint?: Record<string, unknown> };
       expect(Object.entries(l.paint ?? {}).filter(([k]) => k.endsWith("opacity")).every(([, v]) => v === 0)).toBe(true);

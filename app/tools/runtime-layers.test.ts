@@ -19,7 +19,7 @@ const RUNTIME_LAYERS = [
   "river-place-marks", "river-places", "selection-casing", "selection-glow", "selection-ring-lake", "selection-ring-wetland",
   "stream-age", "stream-bank-cue-l", "stream-bank-cue-r", "stream-bank-l", "stream-bank-r", "stream-closed", "stream-gear-bait",
   "stream-gear-bait-bank", "stream-gear-fly", "stream-gear-fly-bank", "stream-heavy", "stream-issue-casing",
-  "stream-issue-stripe", "stream-noaccess", "stream-nobaseline", "stream-runs-pass", "stream-salmon-casing",
+  "stream-issue-stripe", "stream-noaccess", "stream-runs-pass", "stream-salmon-casing", "stream-unclear",
   "town-dots", "town-names", "trace-arrows", "trace-gauge", "trace-gauge-halo", "trace-here", "trace-here-label",
   "trace-here-ring", "trace-join", "trace-join-label", "trace-label", "trace-line-down", "trace-line-up", "trace-name",
   "trace-share", "water-copy-casing", "water-copy-fill", "water-copy-line",

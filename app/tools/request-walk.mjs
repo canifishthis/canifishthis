@@ -162,10 +162,10 @@ async function conditions() {
   const s = await session(`${URL0}/`);
   try {
     await firstPaint(s, 'conditions');
-    await s.press('Conditions'); await s.until(`!!document.querySelector('[data-testid=forecast-row]')`); await s.idle();
+    await s.press('Conditions'); await s.until(`!!document.querySelector('[data-testid=conditions-card]')`); await s.idle();
     record('conditions', 'open Conditions', s.take());
     // (T1189) the Now | Forecast | Change chips are gone: a day is picked on the foot's tiles
-    await s.until(`!!document.querySelector('[data-testid=forecast-row-day-3]')`); await s.b.evaluate(`document.querySelector('[data-testid=forecast-row-day-3]').click()`); await s.idle();
+    await s.until(`!!document.querySelector('[data-testid=conditions-day-3]')`); await s.b.evaluate(`document.querySelector('[data-testid=conditions-day-3]').click()`); await s.idle();
     record('conditions', 'a forecast day', s.take());
   } finally { await s.b.close(); }
 }

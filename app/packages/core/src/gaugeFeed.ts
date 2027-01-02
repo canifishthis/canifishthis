@@ -16,7 +16,7 @@ import { FEED_FORMATS } from "./feedFormats.generated";
 
 export const GAUGE_FEED_FORMAT = FEED_FORMATS.gaugeFeed;   // (T556) generated: pipeline/common/feed_formats.py
 
-export type GaugeFeedFile = "index" | "station" | "obs";
+export type GaugeFeedFile = "index" | "station" | "obs" | "models";
 
 /** Why this app cannot read `doc` as a gauge feed `what`, in words; null when it can. */
 export function gaugeFeedRefusal(doc: unknown, what: GaugeFeedFile): string | null {
@@ -28,6 +28,11 @@ export function gaugeFeedRefusal(doc: unknown, what: GaugeFeedFile): string | nu
   if (what === "station") {
     if (typeof d.station !== "string") return "the gauge feed's station file names no station";
     return null;
+  }
+  if (what === "models") {
+    // (T2169) each forecast model's own days, by model name and station
+    const isMap = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+    return isMap(d.models) && Object.values(d.models).every((m) => isMap(m) && isMap(m.stations)) ? null : "the gauge feed's models file has no models";
   }
   if (!d.stations || typeof d.stations !== "object" || Array.isArray(d.stations))
     return `the gauge feed's ${what} file has no stations`;

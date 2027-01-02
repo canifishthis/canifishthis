@@ -34,6 +34,9 @@ export declare function openGaugeHistoryStore(): HistoryText;
 export declare function openInSeasonStore(): { read(): string | null; write(text: string): void };
 /** (T2165) The river lists the gauge feed gave (`feed/rivers.ts`), as whole text: on the web in the Cache API, on a phone in a file; null: this browser keeps none. */
 export declare function openRiverStore(): RiverStore | null;
+/** (T2181) The rivers' clarity (`feed/clarity.ts`), and (T2198) where its stretches are: the last of each, for a reader with no signal. */
+export declare function openClarityStore(): RiverStore | null;
+export declare function openClarityPlacesStore(): RiverStore | null;
 /** (T200) The last captured stocking feed (`../feed/stocking`), as whole text. */
 export declare function openStockingStore(): { read(): string | null; write(text: string): void };
 /** (T1910) The last index of the depth charts (`../feed/depthCharts`), as whole text; null: this platform keeps none. */
@@ -67,6 +70,8 @@ export declare function openZoomButtonsStore(): { read(): string | null; write(t
 export declare function openThemeStore(): { read(): string | null; write(text: string): void };
 /** (T1458) The "Units" choice ("metric" | "imperial"; an older "feet" is imperial), as whole text. */
 export declare function openUnitsStore(): { read(): string | null; write(text: string): void };
+/** (T2169) The river forecast picked in "Forecast from" (a model's name; nothing stored = the B.C. mix). */
+export declare function openForecastModelStore(): { read(): string | null; write(text: string): void };
 /** (T2120) Where the map stood when the app was last open (`@app/ui` `lastPlace`), as whole text. */
 export declare function openLastPlaceStore(): { read(): string | null; write(text: string): void };
 /** (T2039) The unfinished spot (`@app/ui` `spotDraft`), as whole text; empty: none. */

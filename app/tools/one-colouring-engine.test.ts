@@ -20,7 +20,7 @@ import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { STYLE_META } from "../packages/map/src/style";
-import { ENGINE_KEYS, bankInput, halfInput, issueInput, methodInput, runsInput, salmonInput, standingInput, statusInput, stockedInput, surveyInput, temperatureInput, withoutEngineKeys,
+import { ENGINE_KEYS, bankInput, halfInput, issueInput, knownInput, methodInput, runsInput, salmonInput, standingInput, statusInput, stockedInput, surveyInput, temperatureInput, withoutEngineKeys,
          type Channel } from "../packages/map/src/colouring";
 import { statusFeed } from "../packages/ui/src/mapModes";
 
@@ -54,6 +54,8 @@ const KEYS: Record<Channel, string> = {
                                         chains: [{ l: [] }, { l: ["b"] }] } } as never, day: new Date(2026, 0, 1) })!.labels.key,
   // (T1029 Q6) the rule book's one-half closure: the side of the drawn line its closed half is on
   half: halfInput({ halves: new Map([[1, "L"]]) }).labels.key,
+  // (T2198) what is known of a river on the Conditions map: a gauge of its own, its clarity
+  known: knownInput({ of: {}, key: 0, at: () => 0 }).labels.key,
 };
 
 describe("one colouring engine", () => {
@@ -69,7 +71,7 @@ describe("one colouring engine", () => {
       [`profile:${KEYS.status}`, `runs:${KEYS.runs}`, `salmon:${KEYS.salmon}`, `standing:${KEYS.standing}`,
        `stocked:${KEYS.stocked}`, `surveyed:${KEYS.survey}`, `temperature:${KEYS.temp}`]);
     expect(KEYS).toEqual({ status: "p", standing: "standing", temp: "temp", stocked: "stocked", survey: "survey", salmon: "sp", method: "gm",
-                         runs: "rt", issue: "gi", bank: "bk", half: "bb" });
+                         runs: "rt", issue: "gi", bank: "bk", half: "bb", known: "kn" });
   });
 
   it("the web map makes ONE engine and hands every channel to it through ONE function", () => {
@@ -78,7 +80,7 @@ describe("one colouring engine", () => {
     expect(src.match(/\bc\.set\(/g)?.length).toBe(1);
     expect(src.match(/toChannel\("(\w+)"/g)).toEqual(
       ['toChannel("status"', 'toChannel("standing"', 'toChannel("temp"', 'toChannel("survey"', 'toChannel("stocked"', 'toChannel("salmon"',
-       'toChannel("bank"', 'toChannel("half"', 'toChannel("method"', 'toChannel("issue"', 'toChannel("runs"']);
+       'toChannel("bank"', 'toChannel("half"', 'toChannel("method"', 'toChannel("issue"', 'toChannel("known"', 'toChannel("runs"']);
     expect(src).toContain('toChannel("runs", runs ? runsInput(runs) : null');
     expect(src).toContain('toChannel("method", method ? methodInput(method) : null');
     expect(src).toContain('toChannel("salmon", salmon ? salmonInput(salmon, status) : null');   // (T1671) no salmon colour where the Rules map has none
@@ -110,7 +112,7 @@ describe("one colouring engine", () => {
     // the refused keys are the channels' own, plus the removed pushed path's `status` — never restated
     // — the lake facts' `stocked` / `survey` included: a pushed lake value would be a second path to the same labels
     // (T211) and the salmon's: its chain label, and the removed pushed `salmon`
-    expect(ENGINE_KEYS).toEqual([KEYS.status, KEYS.standing, KEYS.temp, "status", KEYS.stocked, KEYS.survey, KEYS.salmon, "salmon", KEYS.method, KEYS.runs, KEYS.issue, KEYS.bank, KEYS.half]);
+    expect(ENGINE_KEYS).toEqual([KEYS.status, KEYS.standing, KEYS.temp, "status", KEYS.stocked, KEYS.survey, KEYS.salmon, "salmon", KEYS.method, KEYS.runs, KEYS.known, KEYS.issue, KEYS.bank, KEYS.half]);
     const why: string[] = [];
     expect(withoutEngineKeys({ stream: { 1: { p: "p0", standing: 3, status: "open", other: 2 }, 2: { standing: 4 } },
                                basin: { CHWK: { standing: 5 } },

@@ -9,7 +9,7 @@ import { readingDayOf, salmonDayIndex } from "@app/core";
 import { useEffect, useRef } from "react";
 import type * as maplibregl from "maplibre-gl";
 import type { WebRenderer } from "./renderer";
-import { LABEL_SOURCE_LAYERS, bankInput, halfInput, issueInput, methodInput, runsInput, runsKeyOf, salmonInput, standingInput, statusInput, stockedInput, surveyInput, temperatureInput, withoutEngineKeys,
+import { LABEL_SOURCE_LAYERS, bankInput, halfInput, issueInput, knownInput, methodInput, runsInput, runsKeyOf, salmonInput, standingInput, statusInput, stockedInput, surveyInput, temperatureInput, withoutEngineKeys,
          type Channel, type ChannelInput, type TileRenderer, type TileSections } from "../colouring";
 import type { MapProps } from "../map-props";
 import { sourceTiles, tileIds } from "./tileIds";
@@ -18,10 +18,10 @@ import { devCost, forcePublic, rebuilding, styledOnce, whenAtlas } from "./ready
 import type { WebMapRefs } from "./refs";
 import type { Lit } from "./useHighlight";
 
-type Channels = Pick<MapProps, "at" | "theme" | "data" | "status" | "standing" | "temps" | "lakes" | "salmon" | "method" | "issue" | "halves" | "runs">;
+type Channels = Pick<MapProps, "at" | "theme" | "data" | "status" | "standing" | "temps" | "lakes" | "salmon" | "method" | "issue" | "halves" | "runs" | "known">;
 
 export function useChannels(refs: WebMapRefs, { wasLit, wasWater, wasCue, wasNear, wasInSeason }: Lit,
-                            { at, theme, data, status, standing, temps, lakes, salmon, method, issue, halves, runs }: Channels) {
+                            { at, theme, data, status, standing, temps, lakes, salmon, method, issue, halves, runs, known }: Channels) {
   const { map, renderer, adapter, copy, colouring } = refs;
   const latestData = useRef(data);
   latestData.current = data;
@@ -103,6 +103,8 @@ export function useChannels(refs: WebMapRefs, { wasLit, wasWater, wasCue, wasNea
             [method?.facts, methodDay, at.atlas]);
   // (T759) the issue stripe: the issue waters' sections labelled once (the style draws them in the Salmon view only)
   useEffect(() => toChannel("issue", issue ? issueInput(issue) : null, "issue"), [issue?.sections, at.atlas]);
+  // (T2198) what is known of a river on the Conditions map: the sum IS the label, another day relabels the loaded tiles
+  useEffect(() => toChannel("known", known ? knownInput(known) : null, "known"), [known?.of, known?.key, at.atlas]);
   // (T199) the run timing: the state for the species and pentad IS the label — a change relabels the loaded tiles
   const runsKey = runsKeyOf(runs);
   useEffect(() => toChannel("runs", runs ? runsInput(runs) : null, `runs:${runsKey}`), [runs?.facts, runsKey, at.atlas]);

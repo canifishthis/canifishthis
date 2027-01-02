@@ -223,7 +223,7 @@ Object.assign(SCENES, {
   '12-cond-change': async () => { throw new Error('12-cond-change is RETIRED (T1189): the Change chips are gone from the Conditions map; the owner decides the re-shoot'); },
   '13-cond-forecast': async (b) => { await condMap(b); await sleep(1500);
     // (T1189) the foot's day tiles replaced the corner chips: the third day out is far enough that the forecast differs from today
-    await click(b, `document.querySelector('[data-testid=forecast-row-day-3]')`);
+    await click(b, `document.querySelector('[data-testid=conditions-day-3]')`);
     await sleep(7000); },
   // a river split into its sections: the main map framed on the water (its pane closed), then one section's own rules
   '14-split-map': async (b) => { await until(b, `!!document.querySelector('[data-testid=water-close]')`, 120000); await sleep(3000);

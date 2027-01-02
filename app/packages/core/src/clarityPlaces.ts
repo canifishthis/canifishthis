@@ -18,7 +18,7 @@ export interface ClarityPlaces {
   readonly stretch: Uint32Array;
   readonly lat: Float64Array;
   readonly lon: Float64Array;
-  /** (T2192) by stretch: the first zoom at which the map draws its river; null in a file that does not say */
+  /** (T2198) by stretch: the first zoom at which the map draws its river; null in a file that does not say */
   readonly z: readonly number[] | null;
 }
 /** the zooms a river can first be drawn at (the ladder's, `zoomForMagnitude`) */

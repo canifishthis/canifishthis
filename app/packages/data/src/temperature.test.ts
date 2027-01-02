@@ -54,4 +54,10 @@ describe("a river's own water temperature", () => {
     const c = buildTemperatureClasses("r", [{ sid: 1, areaKm2: 90, own }, { sid: 2, areaKm2: 110, own }, { sid: 3, areaKm2: 290, own }], AT);
     expect([c.classOf(1), c.classOf(2), c.classOf(3), c.classes]).toEqual([0, 0, 1, [["A", "B"], ["B", "A"]]]);
   });
+
+  it("(T2198) a gauge's river is every section whose class holds it", () => {
+    const own = [g("A", 100), g("B", 300)];
+    const c = buildTemperatureClasses("r", [{ sid: 1, areaKm2: 90, own }, { sid: 3, areaKm2: 290, own }, { sid: 4, areaKm2: 100, own: [g("CLOSE", 100)] }], AT);
+    expect(["A", "CLOSE", "FAR"].map((s) => c.sectionsOf(s as StationId))).toEqual([[1, 3], [4], []]);
+  });
 });

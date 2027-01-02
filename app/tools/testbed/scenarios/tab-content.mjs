@@ -1,5 +1,5 @@
 // (T1404) THE TAB AND THE SCREEN AGREE. On the Conditions map the Key is opened, then the Facts tab pressed: the bar must say Facts AND
-// the screen must be Facts' (its Runs / Depth picker, `info-show`) within a few seconds, never the Conditions foot (`conditions-show`,
+// the screen must be Facts' (its Runs / Depth picker, `info-show`) within a few seconds, never the Conditions foot (`conditions-card`,
 // its key card) under a bar that says Facts (seen 4 times in 7 on the 0.11.0 sweep, for over 7 s). Each round: Conditions tab, Key
 // open, Facts tab, then the screen read (a uiautomator dump each) for SETTLE_MS. FAILS the round when the Conditions foot is still up after it,
 // or Facts' foot never comes. TAB_ROUNDS=n (default 10); the pass count is the step's note.
@@ -33,13 +33,13 @@ export const tabContent = {
         const cond = await tabNode(d, 'Conditions');
         if (!cond) throw new Error('no Conditions tab on screen');
         tap(d, cond);
-        await ctx.until(() => ctx.hasId('conditions-show'), { ms: 15_000, what: 'the Conditions foot (conditions-show)' });
-        if (!ctx.hasId('map-key-card')) {   // the Key may still be open from the round before
-          const chip = find(await look(d), 'resource-id="map-key-chip"');
-          if (!chip) throw new Error('no Key chip (map-key-chip) on the Conditions map');
+        await ctx.until(() => ctx.hasId('conditions-card'), { ms: 15_000, what: 'the Conditions foot (conditions-card)' });
+        if (!ctx.hasId('conditions-opened')) {   // the Key may still be open from the round before
+          const chip = find(await look(d), 'resource-id="conditions-key"');
+          if (!chip) throw new Error('no key (conditions-key) on the Conditions map');
           tap(d, chip);
         }
-        await ctx.until(() => ctx.hasId('map-key-card'), { ms: 5000, what: 'the open Key card (map-key-card)' });
+        await ctx.until(() => ctx.hasId('conditions-opened'), { ms: 5000, what: 'the open key (conditions-opened)' });
         const facts = await tabNode(d, FACTS);
         if (!facts) throw new Error(`no ${FACTS} tab on screen`);
         tap(d, facts);
@@ -47,7 +47,7 @@ export const tabContent = {
         let ok = false;
         while (Date.now() - t0 < SETTLE_MS) {
           const ids = new Set((await look(d)).map((n) => n.id));   // one dump per look (~2 s on the emulator)
-          if (ids.has('info-show') && !ids.has('conditions-show')) { ok = true; break; }
+          if (ids.has('info-show') && !ids.has('conditions-card')) { ok = true; break; }
         }
         const ms = Date.now() - t0;
         if (!ok) { bad.push(r); d.screenshot(path.join(ctx.dir, `T1404-round-${r}-conditions-under-facts.png`)); }

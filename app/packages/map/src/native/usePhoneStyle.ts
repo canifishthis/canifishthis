@@ -30,6 +30,7 @@ import { panProbe } from "./panProbe";
 import { tabProbe } from "./tabProbe";
 import { chartImages } from "../chart-marks";
 import { stockedImages } from "../stocked-marks";
+import { dropImages, signImages, warmthImages } from "../conditions-marks";
 import { spotBoxImage, spotBoxName, spotImages } from "./spot-marks";
 import { nativeStyle } from "./style";
 
@@ -50,7 +51,7 @@ export const EMPTY_FC = '{"type":"FeatureCollection","features":[]}';
 
 type Data = NonNullable<MapProps["data"]>;
 type StyleProps = Pick<MapProps, "at" | "theme" | "view" | "modes" | "hide" | "show" | "groups" | "basemap" | "focus" | "veil" |
-  "gauges" | "trace" | "spots" | "info" | "scan" | "corridors" | "stocked" | "charts" | "lookKey" | "onLookDrawn">;
+  "gauges" | "trace" | "spots" | "info" | "scan" | "corridors" | "stocked" | "charts" | "conditions" | "lookKey" | "onLookDrawn">;
 
 export function usePhoneStyle(p: StyleProps & {
   /** The colouring's style-borne values (`useNativeColouring`), and their content as text (`PhoneMap.tsx` `valuesKey`). */
@@ -62,7 +63,7 @@ export function usePhoneStyle(p: StyleProps & {
   furniture: MapChrome;
   report: (e: unknown) => void;
 }) {
-  const { at, theme, view, modes, hide, show, groups, basemap, focus, veil, gauges, trace, spots, info, scan, corridors, stocked, charts, lookKey,
+  const { at, theme, view, modes, hide, show, groups, basemap, focus, veil, gauges, trace, spots, info, scan, corridors, stocked, charts, conditions, lookKey,
           onLookDrawn, values: cv, valuesKey, areaKey, traceLines, furniture, report } = p;
   const depthUnit = useMapDepthUnit();   // (T1403) the depth lines' numbers: a change is a style swap
   const gaugesNow = useRef(gauges);
@@ -105,6 +106,8 @@ export function usePhoneStyle(p: StyleProps & {
   const hasAccess = !!info?.access?.length;
   // (T200) and the stocked lakes' badges, on a map that has them
   const hasStocked = !!stocked?.length, hasCharts = !!charts?.length;
+  // (T2198) and the Conditions map's arrows, temperature labels and drops
+  const hasSigns = !!conditions?.signs?.at.length, hasTemps = !!conditions?.temps?.length, hasDrops = !!conditions?.drops;
   const images = useMemo(() => {
     const g = markBoxImage(furniture.card, furniture.ink);
     const spotImgs: Record<string, unknown> = {};
@@ -114,11 +117,12 @@ export function usePhoneStyle(p: StyleProps & {
       const b = spotBoxImage(spotColours);
       spotImgs[spotBoxName(spotColours)] = { source: { uri: pngDataUri(b.width, b.height, b.data), scale: bindingScale(b.pixelRatio) } };
     }
-    for (const f of [...(hasStocked ? stockedImages(theme) : []), ...(hasCharts ? chartImages(theme) : [])])
+    for (const f of [...(hasStocked ? stockedImages(theme) : []), ...(hasCharts ? chartImages(theme) : []),
+                     ...(hasSigns ? signImages(theme) : []), ...(hasTemps ? warmthImages(theme) : []), ...(hasDrops ? dropImages(theme) : [])])
       spotImgs[f.id] = { source: { uri: pngDataUri(f.width, f.height, f.data), scale: (f.boxed ? trueScale : bindingScale)(f.pixelRatio) } };
     return { ...nativeImages(theme, hasAccess), ...spotImgs,
              [markBoxName]: stretchBox(g) };
-  }, [theme, markBoxName, spotColourKey, hasAccess, hasStocked, hasCharts]);  // eslint-disable-line react-hooks/exhaustive-deps
+  }, [theme, markBoxName, spotColourKey, hasAccess, hasStocked, hasCharts, hasSigns, hasTemps, hasDrops]);  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { for (const e of look.errors) report(e); }, [look, report]);
   // (T420) a lab build's switches (`lab.ts`): today's style, the same object, unless one is flipped
   const lab = useLab();

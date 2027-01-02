@@ -573,6 +573,13 @@ for (const l of src.layers ?? []) {
     if (l.geometry !== "line") err(`${where}: width.closed is a line's (a closed stream drawn heavier)`);
     recedeRamp(l.width.closed, `${where} width.closed`, 2);
   }
+  // (T2198) a mode's own order curve and the factor of its heavier sections (the Conditions map's rivers with a gauge)
+  for (const [mode, m] of Object.entries(l.width?.modes ?? {}).filter(([k]) => !k.startsWith("$"))) {
+    const w = `${where} width.modes.${mode}`, pairs = (r, n) => Array.isArray(r) && r.length > 1 && r.every((x, i) => x.length === n && x.every(Number.isFinite) && (i === 0 || x[0] > r[i - 1][0]));
+    if (!l.colorModes?.[mode] || l.geometry !== "line" || (l.width.mode ?? "linear") !== "linear") err(`${w}: a colour mode of a line with a linear width only`);
+    if (!pairs(m.ramp, 3)) err(`${w}: "ramp" is [zoom, base, slope] by ascending zoom`);
+    if (!pairs(m.heavier, 2) || m.heavier.some(([, f]) => f < 1)) err(`${w}: "heavier" is [zoom, factor of at least 1] by ascending zoom`);
+  }
   /*
    * (T470) SMALL WATERS RECEDE AT MID ZOOM — `fadeByOrder` (the stream's). Validated whole here, because a row of the
    * wrong length or a last row under 1 would quietly change the close-in map this block promises to leave alone.
@@ -1288,6 +1295,7 @@ const meta = {
         ? { token: l.width.token, ...(l.width.by ? { by: l.width.by } : {}),
             mode: l.width.mode ?? "linear", ramp: l.width.ramp,
             ...(l.width.closed ? { closed: l.width.closed } : {}),
+            ...(l.width.modes ? { modes: Object.fromEntries(Object.entries(l.width.modes).filter(([k]) => !k.startsWith("$"))) } : {}),
             ...(l.width.sideChannel ? { sideChannel: { has: l.width.sideChannel.has, token: l.width.sideChannel.token } } : {}) }
         : l.width.token]),
     ...[...edges].filter(([, l]) => l.outline.width)
@@ -1403,7 +1411,10 @@ const meta = {
 };
 
 const w = (n, o) => { const j = JSON.stringify(o, null, 2) + "\n"; writeFileSync(dir + n, j); return j; };
-const all = w("style.json", style) + w("style.meta.json", meta);
+/** The notes stay in the sources: in the meta they were half of what every app and the gauge pages' chart script carry of it. */
+const noteless = (o) => Array.isArray(o) ? o.map(noteless) : o && typeof o === "object"
+  ? Object.fromEntries(Object.entries(o).filter(([k]) => !k.startsWith("$comment")).map(([k, v]) => [k, noteless(v)])) : o;
+const all = w("style.json", style) + w("style.meta.json", { $comment: meta.$comment, ...noteless(meta) });
 writeFileSync(dir + "style.sha256", createHash("sha256").update(all).digest("hex") + "\n");
 
 const unused = Object.keys(tokens).filter((t) => !used.has(t));

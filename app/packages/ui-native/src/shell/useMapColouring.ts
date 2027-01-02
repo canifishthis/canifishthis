@@ -7,7 +7,7 @@ import { chooseLayer, DFO_GAP_WORDS, dfoGapMap, dfoGapOfMap, RUN_WORDS, now as c
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { tilesHandles, type GaugeFeed, type RunTimingSource, type DepthChartSource, type WaterSource, type SectionId } from "@app/data";
 import { useBcToday, useMapModes, useLayerChoice, type BrowseTab, type FlowParam, type LayerStore, type ViewCover } from "@app/ui";
-import { viewBasinAsk, useForecastRow, type ForecastRowState, useViewBasin, useConditionsColour, useTemperatureColour, useGaugeGeoJSON, useLakeColour, lakeFileState, releaseHasDepthTint, lakeModesReady, lakeValuesCarried, usePairing,
+import { viewBasinAsk, useForecastFrom, useForecastRow, type ForecastRowState, useViewBasin, useConditionsColour, useGaugeGeoJSON, useConditionsMap, plainDots, useLakeColour, lakeFileState, releaseHasDepthTint, lakeModesReady, lakeValuesCarried, usePairing,
          useStatusRead, statusFeed, useHorizon, useStandingNotices, flowHorizon, useImageryReach,
          useBookHalves, useClosedParts, useFinfishCue, useIssueColour, useMethodColour, useRegsLayer, useRunTiming, useSalmonColour, useStockedInView, useStockedMap, useChartMap, useStocking, useDepthCharts, useSalmonHead, type PairingInput, type RegsLayer, type RunSpeciesStore,
          type StatusSource } from "@app/ui";
@@ -293,7 +293,9 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   // their pictures are drawn on screen with no connection (the ground in use then), and the key's rows
   // (T1501) only the Corridors layer draws them
   const corridors = useCorridors({ layer: layers.effective.corridors, front: frontMap });
-  const mm = useMapModes({ tab: mapTab, flowParam, horizon, zoomedOut, paired, statusOk,
+  // (T2198) THE CONDITIONS MAP SHOWS FLOW, whatever quantity the panel's chart is on, and on a day or now: a big change is a sign over it
+  const dayAhead = typeof hz.horizon === "number" ? hz.horizon : 0;
+  const mm = useMapModes({ tab: mapTab, flowParam: "discharge", horizon: dayAhead, zoomedOut, paired, statusOk,
                            waiting: !mixedPair && !unproven && (!paired || statusWaiting),
                            water: layers.effective.water, groups: layers.effective.groups, infoDepth, infoStocked, stockedFar,
                            basemap: layers.effective.basemap, imageryUp: imagery.up, heldHere: corridors.heldHere, corridorsDrawn: corridors.draw !== null, satelliteOff: !satelliteOn,
@@ -312,17 +314,12 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    * THE CONDITIONS COLOURING (`useConditionsColour`): the release's classes and the feed's values at the horizon
    * (`standing` — one engine call per feed refresh or horizon change), labelled per tile by both renderers.
    */
-  // (T2151) UNDER TEMP THE STANDINGS STAY those of the map before it, which no layer draws there: asked for another quantity, every section was
-  // labelled anew just as the look was written, and a phone's rivers then kept the flow's colour until the map was moved (Mac, 2026-12-29)
-  const askedOf = useRef({ quantity: mm.standingParam, horizon: mm.standingHorizon });
-  if (flowParam !== "temperature") askedOf.current = { quantity: mm.standingParam, horizon: mm.standingHorizon };
-  const cond = useConditionsColour({ source, feed, paired, onConditions: mm.onConditions, ...askedOf.current, visible, epoch });
-  // (T2151) and the rivers' own water temperature: read once the standings are in, so its labels are on the map before Temp is pressed and the colours of Flow come no later
-  const temps = useTemperatureColour({ source, feed, paired, on: mm.onConditions && (flowParam === "temperature" || cond.standing?.values != null), epoch });
-  // the dots: the Conditions map's, while its Gauges switch is on (off, the roster is not even asked), at the horizon
-  // the rivers are coloured for (T126: a dot under +5 says +5, not now)
-  const gauges = useGaugeGeoJSON(source, feed, mm.onConditions && layers.effective.layers.gauges === true, mm.quantity,
-                                 mm.standingHorizon);
+  const cond = useConditionsColour({ source, feed, paired, onConditions: mm.onConditions, quantity: mm.standingParam, horizon: mm.standingHorizon, visible, epoch });
+  // (T2198) the arrows, the temperature labels, the drops and what the card says of the changes in view
+  const over = useConditionsMap({ source, feed, paired, on: mm.onConditions, day: dayAhead, temperature: layers.effective.layers.temperature === true, epoch, initial: startsAt, cover });
+  // the dots: while the Gauges switch is on (off, the roster is not even asked), at the day the rivers are coloured for (T126)
+  const dots = useGaugeGeoJSON(source, feed, mm.onConditions && layers.effective.layers.gauges === true, mm.quantity, mm.standingHorizon);
+  const gauges = useMemo(() => plainDots(dots, over.onlyGauges), [dots, over.onlyGauges]);
   /*
    * (T376, T417) THE WATERSHED GROUP MOST ON THE CONDITIONS MAP (`viewBasin`: `{ id, name }`, null when none is on
    * screen; the id is `basinStandings`' key), asked when the map comes to rest (`noteView`, from `onMoved`: its visible
@@ -339,8 +336,11 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    */
   const viewAsk = useMemo(() => viewBasinAsk(view.viewBasin, view.viewBasinError),
                           [view.viewBasin, view.viewBasinError]);
-  const days = useForecastRow({ source, feed, basin: viewAsk, quantity: mm.standingParam, horizon,
+  const days = useForecastRow({ source, feed, basin: viewAsk, quantity: mm.standingParam, horizon: dayAhead,
                                        enabled: mm.horizonsShown && paired, epoch });
+  // (T2169) which forecast those days are from, where the feed offers more than the blend
+  const basinId = view.viewBasin?.id ?? null;
+  const forecastFrom = useForecastFrom(source, feed, useMemo(() => (basinId === null ? null : { basin: basinId }), [basinId]));
   // (T2005) one lost file takes the days, the group they are of and the map's colours: the foot's one Try again asks for all three
   const { again: viewAgain } = view, { again: colourAgain } = cond;
   const forecastRow = useMemo((): ForecastRowState => (days.state === "failed"
@@ -389,7 +389,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   const closedPartsFeed = useClosedParts({ head: salmonHead, paired, mapTab: mapTab === "map" });
   // (T1038) `setHorizon`: the horizon set as a start sets it (`initialHorizon`), not a chip's pick (which may move the quantity)
   return { pickedHorizon: hz.horizon, setHorizon: setHorizonInRow, noteVisible, noteDepthFine, setZoomedOut, zoomedOut, fieldOn: mm.fieldOn, landFar, setLandFar, obstaclesFar, setObstaclesFar, riverPlacesFar, setRiverPlacesFar, stockedFar, setStockedFar, stockedAll, setStockedAll, chartsFar, setChartsFar, chartMarks, vintage, mixedPair, unproven, statusIndex, statusOk, lakeFeed: stocked.lakes, depthSegment, infoDepth, infoStocked, hasStocked, stockedState: stocked.state, stockedMarks, noStocked: inView.none, noteStocked: inView.note, showNearest, stockedGo, dropStockedGo: useCallback(() => setStockedGo(null), []), chooseInfo: setInfoPick, imagery, layers, sheetLayers, waterLayers, groundLayers,
-           flowParam, horizon, setFlowParam, pickDay, onChooseLayer, mm, credits, cond, temps, gauges,
+           flowParam, horizon, dayAhead, setFlowParam, pickDay, onChooseLayer, mm, credits, cond, over, gauges,
            mapStatus, salmonFeed, salmonOffered, salmonLoading, methodFeed, issueFeed, halvesFeed, closedPartsFeed, parked: paired ? PARKED[mapTab] : NONE_PARKED, gearMarked,
            // (T1748, T1820) what the map draws without: DFO's closures, the gear marks, the run timing
            standing,
@@ -403,7 +403,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
            stocking, depthCharts, runsOffered, runs, runsFeed: runsShown ? runs.feed : null,
            viewBasin: view.viewBasin, viewBasinError: view.viewBasinError, noteView: view.noteView, corridors,
            // (T1189) the map group's forecast row, while a day can be picked (else null: nothing drawn)
-           forecastRow: mm.horizonsShown && paired ? forecastRow : null };
+           forecastRow: mm.horizonsShown && paired ? forecastRow : null, forecastFrom };
 }
 
 /** (T1401) the run-timing fault the bar over the map says: on the Info tab while Runs is the picked segment, never under Depth (no run timing is drawn there) */

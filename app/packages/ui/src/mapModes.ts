@@ -94,7 +94,7 @@ export interface MapModesVM {
   standingParam: Parameter;
   /** Temperature has no forecast (the models publish flow and stage), so it stays on today. */
   standingHorizon: Horizon;
-  /** The zoomed-out field: on Conditions, not under temperature, below the handover. */
+  /** The zoomed-out field: on Runs, below the handover. */
   fieldOn: boolean;
   /**
    * The map's own horizon control is offered: on Conditions, not under temperature (which
@@ -124,24 +124,21 @@ export interface MapModesVM {
 }
 
 /**
- * IS THE CATCHMENT FIELD THE ANSWER IN THIS VIEW (below the handover)? On Conditions, under Flow or Level — never under
- * temperature, where the models publish no field and the rivers stay drawn at every zoom — and (T261) on Runs,
- * where each watershed group wears its runs. The ONE predicate the
- * field's drawing (`fieldOn`) and the map's taps (`tapOpensWater`) both read.
+ * IS THE CATCHMENT FIELD THE ANSWER IN THIS VIEW (below the handover)? (T261) On Runs alone, where each watershed group wears its runs. (T2198)
+ * Not on Conditions any more: its rivers are drawn from far out, so a reader sees where the water is high before zooming in. The ONE predicate
+ * the field's drawing (`fieldOn`) and the map's taps (`tapOpensWater`) both read.
  */
-export const fieldAnswers = (tab: BrowseTab, flowParam: FlowParam): boolean =>
-  (tab === "conditions" && flowParam !== "temperature") || tab === "runs";
+export const fieldAnswers = (tab: BrowseTab): boolean => tab === "runs";
 
 /**
- * DOES A TAP AT THIS ZOOM OPEN A WATER? Not where the field is drawn: below the handover (`FIELD_HANDOVER_Z`, @app/map)
- * the Conditions map is catchments, and a reach sheet for a shape the size of a valley answers a question nobody asked.
- * At and above it the rivers are back and they are what you tap (T130: the handover is a zoom, `zoom < handover` is
- * the field, exactly as the style's exclusive maxzoom draws it).
+ * DOES A TAP AT THIS ZOOM OPEN A WATER? Not where the field is drawn: below the handover (`FIELD_HANDOVER_Z`, @app/map) the runs are by
+ * watershed group, and a sheet for a shape the size of a valley answers a question nobody asked. At and above it the rivers are back and they
+ * are what you tap (T130: the handover is a zoom, `zoom < handover` is the field, exactly as the style's exclusive maxzoom draws it).
  */
-export function tapOpensWater(i: { tab: BrowseTab; flowParam: FlowParam; zoom: number; handover: number;
+export function tapOpensWater(i: { tab: BrowseTab; zoom: number; handover: number;
                                    /** (T1189 lane ii) the Info map is on its Depth segment: no field is drawn, so a tap opens a water at any zoom, as on the Rules map */
                                    infoDepth?: boolean }): boolean {
-  return !(fieldAnswers(i.tab, i.flowParam) && !i.infoDepth && i.zoom < i.handover);
+  return !(fieldAnswers(i.tab) && !i.infoDepth && i.zoom < i.handover);
 }
 
 export function mapModes(i: MapModeInput): MapModesVM {
@@ -207,11 +204,8 @@ export function mapModes(i: MapModeInput): MapModesVM {
     lake_flowing: river,
     wetland_flowing: river,
     gauges: temperature ? "temperature" : "standing",
-    // THE FIELD must be named or it is never painted. `standing` only where the rivers are — it is the zoomed-out
-    // form of the same answer; under temperature the models publish no field.
-    // (T261) and on Runs the watershed groups by their runs, where the feed carries them
-    basin: !i.paired ? "plain" : onConditions && !temperature ? "standing"
-      : runsOn && i.runsField ? "runs" : "plain",
+    // THE FIELD must be named or it is never painted: (T261) on Runs the watershed groups by their runs, where the feed carries them
+    basin: i.paired && runsOn && i.runsField ? "runs" : "plain",
   };
   // (T1743) the depth group is named on EVERY tab, off as well as on: no layer entry names it, and the map changes only the groups it is
   // handed (`applyLook`), so left out after Depth it stayed drawn over the closed red of the lakes
@@ -223,7 +217,7 @@ export function mapModes(i: MapModeInput): MapModesVM {
   return {
     onConditions, quantity, standingParam,
     standingHorizon: temperature ? 0 : i.horizon,
-    fieldOn: fieldAnswers(i.tab, i.flowParam) && i.zoomedOut && (!onRuns || (runsOn && !!i.runsField)),
+    fieldOn: fieldAnswers(i.tab) && i.zoomedOut && (!onRuns || (runsOn && !!i.runsField)),
     horizonsShown: onConditions && !temperature,
     asksVisible: onConditions,
     modes, waterModes, activeGroups,

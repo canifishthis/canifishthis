@@ -1,0 +1,88 @@
+/**
+ * (T2169, owner 2027-01-01 "a drop down that opens then you select model like windy. So it doesn't get bigger", then "C: compare the days")
+ * WHICH RIVER FORECAST THE DAYS ARE FROM: one line that names it, and a list with a row for each forecast and its colours for the next seven days.
+ *
+ * On a WATER'S PAGE the line opens its list in place; on the Conditions map the list opens in the map's card (T2198). What the rows say is core's
+ * (`forecastFromVM`); no control at all where the feed offers nothing to pick (`useForecastFrom`).
+ */
+import { useState } from "react";
+import { View } from "react-native";
+import { BASIN_DAYS_WORDS, FORECAST_FROM_WORDS as W, forecastFromName, OWN_MODEL, type ForecastFromRow } from "@app/core";
+import { useForecastFromList, type ForecastFrom as Choice } from "@app/ui";
+import { Badge } from "./Badge";
+import { Icon } from "./icons";
+import { Pressable } from "./Pressable";
+import { hitProps, MIN_HIT } from "./regs/hit";
+import { PartPending } from "./regs/NetWaiting";
+import { Text } from "./Text";
+import { useCappedScale } from "./textScale";
+import { FORECAST_PALE_ALPHA, laid, SPACE, type Palette } from "./theme";
+import { TYPE } from "./type";
+
+/** "RIFFLE" and its badge, in bold (the widest name), with the gap to the first day, px at normal text */
+const NAME_W = 124;
+/** the widest the list grows on a tablet or a desktop */
+const LIST_W = 380;
+const CELL_H = 22;
+/** between two days: the cells read as one row */
+const CELL_GAP = 2;
+
+function Day({ day, palette }: { day: ForecastFromRow["days"][number]; palette: Palette }) {
+  const colour = day.band === null ? null : palette.band[day.band];
+  return <View style={{ flex: 1, height: CELL_H, borderWidth: 1.5, borderColor: colour ?? palette.line2, borderStyle: colour && !day.unsure ? "solid" : "dashed",
+                        backgroundColor: colour === null ? "transparent" : day.unsure ? laid(colour, palette.card, FORECAST_PALE_ALPHA) : colour }} />;
+}
+
+/** the rows alone: on the Conditions map's card they open in the card itself (T2198) */
+export function ForecastFromList({ from, palette, onPicked }: { from: Choice; palette: Palette; onPicked: () => void }) {
+  const { list, again } = useForecastFromList(from);
+  const name = { width: Math.round(NAME_W * useCappedScale()) };
+  if (list.state !== "ready")
+    return <View style={{ paddingHorizontal: SPACE.s3 }}><PartPending palette={palette} what={BASIN_DAYS_WORDS.part} state={list.state === "failed" ? "failed" : "loading"} onRetry={again} testID="forecast-from-pending" /></View>;
+  return (
+    <View testID="forecast-from-list" accessibilityRole="radiogroup" accessibilityLabel={W.from}>
+      <View aria-hidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: SPACE.s3, paddingTop: SPACE.s2, paddingBottom: SPACE.s1 }}>
+        <Text style={{ ...TYPE.metaBold, color: palette.sub, ...name }}>{W.from}</Text>
+        <View style={{ flex: 1, flexDirection: "row", columnGap: CELL_GAP }}>{list.value.heads.map((d) => <Text key={d} numberOfLines={1} style={{ ...TYPE.caption, color: palette.sub, flex: 1, textAlign: "center" }}>{d}</Text>)}</View>
+      </View>
+      {list.value.rows.map((r) => (
+        <Pressable key={r.name} testID={`forecast-from-${r.name}`} accessibilityRole="radio" aria-checked={r.on} accessibilityLabel={r.label} {...hitProps({ w: LIST_W, h: MIN_HIT })}
+                   onPress={() => { onPicked(); from.pick(r.model); }}
+                   style={{ minHeight: MIN_HIT, flexDirection: "row", alignItems: "center", paddingHorizontal: SPACE.s3, borderTopWidth: 1, borderTopColor: palette.line, backgroundColor: r.on ? palette.tint : palette.card }}>
+          {r.on && <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 4, backgroundColor: palette.accent }} />}
+          <View style={{ ...name, flexDirection: "row", alignItems: "center", columnGap: SPACE.s2 }}>
+            <Text style={{ ...(r.on ? TYPE.regsBodyBold : TYPE.regsBody), color: palette.ink }}>{r.name}</Text>
+            {r.beta && <Badge palette={palette} label={W.beta} />}
+          </View>
+          <View style={{ flex: 1, flexDirection: "row", columnGap: CELL_GAP }}>{r.days.map((d, i) => <Day key={list.value.heads[i]} day={d} palette={palette} />)}</View>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+/** the line, and its list while it is open */
+export function ForecastFromLine({ from, palette }: { from: Choice; palette: Palette }) {
+  const [open, setOpen] = useState(false);
+  const shut = () => setOpen(false), name = forecastFromName(from.use);
+  return (
+    <View>
+      <Pressable testID="forecast-from" accessibilityRole="button" accessibilityLabel={`${W.from} ${name}`} aria-expanded={open} onPress={() => setOpen(!open)} {...hitProps({ w: 96, h: 28 })}
+                 style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", columnGap: SPACE.s1, minHeight: 28 }}>
+        <Text style={{ ...TYPE.meta, color: palette.sub }}>{W.from}</Text>
+        <Text style={{ ...TYPE.metaBold, color: palette.ink }}>{name}</Text>
+        <Icon name={open ? "collapse" : "expand"} colour={palette.ink} size={16} />
+      </Pressable>
+      {open && (
+        <View style={{ marginVertical: SPACE.s2, backgroundColor: palette.card, borderWidth: 1, borderColor: palette.ink, ...palette.lift }}>
+          <ForecastFromList from={from} palette={palette} onPicked={shut} />
+        </View>
+      )}
+    </View>
+  );
+}
+
+/** under an answer read from the app's own forecast: what it is, and to check the river */
+export function OwnForecastNote({ from, palette }: { from: Choice | null | undefined; palette: Palette }) {
+  return from?.use === OWN_MODEL ? <Text testID="own-forecast-note" style={{ ...TYPE.meta, color: palette.ink }}>{W.ownNote}</Text> : null;
+}

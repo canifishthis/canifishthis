@@ -185,6 +185,9 @@ export const LAYERS: readonly LayerEntry[] = [
     sets: { groups: ["river_places"] }, label: "River place names", note: "Pools, bars and runs that anglers know by name. Zoom in to see them." },
   { id: "overlay.gauges", kind: "overlay", views: ["conditions"], tab: true, default: true,
     sets: { layers: ["gauges"] }, label: "Gauges", note: "Gauges, coloured by their reading" },
+  // (T2198, jasij 2027-01-02 "A. Labels at the gauges") how warm the water is, a small label at each gauge that measures it, over the flow's colours
+  { id: "overlay.temperature", kind: "overlay", views: ["conditions"], tab: true, default: false,
+    sets: { layers: ["temperature"] }, label: "Water temperature", note: "At gauges that measure it" },
   { id: "overlay.arrows", kind: "overlay", views: ["conditions"], tab: true, default: true,
     sets: { layers: ["stream__arrows"] }, label: "Flow arrows", note: "Which way the water runs" },
   // ── Always shown (never switched off): the safety layers, and the lines that say whose regulations apply ──

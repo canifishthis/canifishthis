@@ -113,7 +113,7 @@ type Data = NonNullable<MapProps["data"]>;
 
 export function Map({ at, theme, view, modes, groups, hide, show, initial, data, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, chrome, onError,
                       onMoved, onMapPoint, onLongPress, onOpenLab, highlight, inSeason, water, waterLine, selection = "outline", marker, style, gauges,
-                      onVisible, onDepthFine, pins, bare, creditsChip, creditsWindow, cornerButton, fit, status, standing, temps, lakes, stocked, charts, salmon, method, issue, halves, closedParts, runs, parked, focus, veil, near,
+                      onVisible, onDepthFine, pins, bare, creditsChip, creditsWindow, cornerButton, fit, status, standing, temps, lakes, stocked, charts, salmon, method, issue, known, conditions, halves, closedParts, runs, parked, focus, veil, near,
                       basemap, marks, onPressMark, spots, me, onImageryError: _noTileErrors,
                       onRegion: _noPrefetch, insetTop = 0, cornerHeight, rail, creditsBottom = 0, zoomControls, trace, info, scan, lockTo, onOpenLink, useBackLayer, modalBack, onDrawn, lookKey, onLookDrawn, corridors, stretch, litLine }: MapProps) {
   // (T1446) the atlas's key map in force BEFORE any effect reads or writes a feature (`tile-keys.ts`, the one boundary)
@@ -200,7 +200,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
     toCopy,
     // what a clear took that was not the engine's (the highlight, pushed data) is sent again by the effects below
     restore: () => { renderer.forget(); setGen((g) => g + 1); },
-    ready: styled && drawn, theme, atlasUrl: at.atlas, report, status, standing, temps, lakes, salmon, method, issue, halves, runs, parked,
+    ready: styled && drawn, theme, atlasUrl: at.atlas, report, status, standing, temps, lakes, salmon, method, issue, halves, runs, known, parked,
   });
   const cv = colouring.values;
   /*
@@ -213,7 +213,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   /** (T831) the route lines copied out of the atlas for the current routes (`trace.key`), empty until they are in */
   const [traceLines, setTraceLines] = useState<TraceCollection>(EMPTY_TRACE);
   const { look, shown, images, markBoxName, lab, hold, holdOn, adopted, heldNow, onRegionIsChanging, looks, sayLook, lookWaiting } =
-    usePhoneStyle({ at, theme, view, modes, hide, show, groups, basemap, focus, veil, gauges, trace, spots, info, scan, corridors, stocked, charts, lookKey,
+    usePhoneStyle({ at, theme, view, modes, hide, show, groups, basemap, focus, veil, gauges, trace, spots, info, scan, corridors, stocked, charts, conditions, lookKey,
                     onLookDrawn, values: cv, valuesKey, areaKey, traceLines, furniture, report });
   const { gaugeData, tracePinJson, infoLines, infoAccess, infoLook, numberSource, accessSource, infoMarked } =
     useAtlasOverlays(live, { at, theme, gauges, trace, info, scan, setTraceLines, report });
@@ -252,6 +252,8 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   useFindTarget(live, { lit, map: mapRef, renderer, report });
   const pinsNow = useRef(pins);
   pinsNow.current = pins;
+  const signsNow = useRef(false);
+  signsNow.current = !!conditions?.signs?.at.length;
   const stockedNow = useRef(stocked);
   stockedNow.current = stocked;
   const chartsNow = useRef(charts);
@@ -262,7 +264,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   /** (T621, G19) a titled pin's words and where the press was, until the next press or pan */
   const [callout, setCallout] = useState<{ title: string; x: number; y: number } | null>(null);
   const { onPress, onTapUp, onTouchDown, onLongPressed } = usePress(live, {
-    map: mapRef, renderer, report, spotsAt, spotsNow, infoMarked, numberSource, accessSource, marksNow, pressMarkNow, pinsNow, stockedNow, stockedSource, chartsNow, chartsSource,
+    map: mapRef, renderer, report, spotsAt, spotsNow, infoMarked, numberSource, accessSource, marksNow, pressMarkNow, pinsNow, signsNow, stockedNow, stockedSource, chartsNow, chartsSource,
     setCallout });
 
   const statusNow = useRef(status);
@@ -280,8 +282,8 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   const { camMoving, onCameraFrame, onRegionWillChange, onRegionDidChange, onStyle, onStylePatched, onLayout } = useCameraEvents(live, {
     hold, holdOn, meNow, probe, looks, renderer, colouringSwapped, anchorMarks, reportVisible, settleAsk, copyDraw, setCallout,
     setScaleAt, setSeenAt, setStyled, setGen, report });
-  const { spotsSaid, spotJson, spotLook, markJson, markLook, pinJson, pinLook, circleJson, circleLook, stockedJson, stockedLook, stockedGroupJson, stockedGroupLook, chartJson, chartLook } = useMapMarks({
-    spots, marks, marker, pins, salmon, stocked, charts, closedParts, status, modes, theme, spotsAt, scaleAt, seenAt, labelAt, furniture, markBoxName,
+  const { spotsSaid, spotJson, spotLook, markJson, markLook, pinJson, pinLook, circleJson, circleLook, stockedJson, stockedLook, stockedGroupJson, stockedGroupLook, chartJson, chartLook, signJson, signLook, warmthJson, warmthLook, dropJson, dropLook } = useMapMarks({
+    spots, marks, marker, pins, salmon, stocked, charts, conditions, closedParts, status, modes, theme, spotsAt, scaleAt, seenAt, labelAt, furniture, markBoxName,
     sent: { gaugeData, tracePinJson, traceLines, copyData, meJson, images, shown } });
   // (T1411) the stretch of a river being chosen to save: drawn by the map, its rings taken by `StretchRings`
   const stretchLook = useMemo(() => stretchLayers(theme), [theme]);
@@ -340,6 +342,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
         copy={copyData}
         circles={{ data: circleJson, layers: circleLook }}
         stocked={{ data: stockedJson, layers: stockedLook, groups: { data: stockedGroupJson, layers: stockedGroupLook, cluster: STOCKED_CLUSTER, source: stockedSource } }}
+        conditions={{ signs: { data: signJson, layers: signLook }, temps: { data: warmthJson, layers: warmthLook }, drops: { data: dropJson, layers: dropLook } }}
         charts={{ data: chartJson, layers: chartLook, cluster: CHART_CLUSTER, source: chartsSource }}
         me={{ data: meJson, look: meLook }}
         pins={{ data: pinJson, layer: pinLook }}

@@ -17,7 +17,7 @@ import { PARKED } from "../packages/ui-native/src/shell/parked";
 type Layer = { id: string; paint?: Record<string, unknown>; layout?: Record<string, unknown> } & Record<string, unknown>;
 type Style = { layers: Layer[]; sources: Record<string, Record<string, unknown>> };
 /** each channel's feature-state key (`colouring.ts`, the `*Input` functions) */
-const KEY = { status: "p", standing: "standing", temp: "temp", stocked: "stocked", survey: "survey", salmon: "sp", method: "gm", runs: "rt", issue: "gi", bank: "bk", half: "bb" } as const;
+const KEY = { status: "p", standing: "standing", temp: "temp", stocked: "stocked", survey: "survey", salmon: "sp", known: "kn", method: "gm", runs: "rt", issue: "gi", bank: "bk", half: "bb" } as const;
 
 const AT = { atlas: "file:///d/atlas.pmtiles", basemap: "file:///d/basemap.pmtiles", outside: "file:///d/o.geojson", assets: "file:///d/map-assets-1/" };
 const STATUS = { closed: ["p1"], own: ["p0"], base: ["b"], no_access: ["p2"], finfish: ["s1"] } as unknown as ChannelValues["status"];
@@ -40,7 +40,8 @@ const LOOKS: [string, BrowseTab, Style][] = [
   ["rules, another day", "map", look("map", {}, { status: { closed: ["p0", "p1"], own: [], base: ["b"], no_access: ["p2"] } as never })],
   ["salmon", "map", look("map", { salmon: true })],
   ["conditions", "conditions", look("conditions")],
-  ["conditions, temperature", "conditions", look("conditions", { flowParam: "temperature" })],
+  // (T2198) the Conditions map is flow alone, now or on a coming day: the app asks for no other look there (`useMapColouring`)
+  ["conditions, a coming day", "conditions", look("conditions", { horizon: 3 })],
   ["runs", "runs", look("runs")],
   ["runs on their way", "runs", look("runs", { runs: false, runsWaiting: true }, { runs: null })],
   ["depth", "runs", look("runs", { infoDepth: true })],
@@ -83,7 +84,8 @@ describe("(T2149) a map tab switch on a phone", () => {
   });
   it("(T2151) labels are held back on the way into Temp, and into no other look", () => {
     for (const [a, , x] of LOOKS) for (const [b, , y] of LOOKS)
-      expect(opensTemp(stylePatch(x, y, new Set())!), `${a} -> ${b}`).toBe(b === "conditions, temperature" && a !== b);
+      expect(opensTemp(stylePatch(x, y, new Set())!), `${a} -> ${b}`).toBe(false);
+    expect(opensTemp(stylePatch(LOOKS[0]![2], look("conditions", { flowParam: "temperature" }), new Set())!)).toBe(true);
   });
   it("(T2151) Temp's colours written again are every line and fill that reads a temperature, one step of grey off or two, never the look's own", () => {
     for (const basemap of ["map", "satellite"]) {
@@ -103,7 +105,7 @@ describe("(T2149) a map tab switch on a phone", () => {
     // the reading works: each tab does draw its own
     expect(["p", "sp", "gm", "bb"].filter((k) => reads(LOOKS[0]![2]).has(k))).toEqual(["p", "sp", "gm", "bb"]);
     expect(reads(LOOKS[3]![2]).has("standing")).toBe(true);
-    expect(["temp", "standing"].map((k) => reads(LOOKS[4]![2]).has(k))).toEqual([true, false]);   // (T2151)
+    expect(["temp", "standing", "kn"].map((k) => reads(LOOKS[4]![2]).has(k))).toEqual([false, true, true]);
     expect(reads(LOOKS[5]![2]).has("rt")).toBe(true);
   });
   it("loads the style whole for a theme, for satellite, and for another archive", () => {

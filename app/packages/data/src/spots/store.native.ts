@@ -103,6 +103,16 @@ export function openRiverStore(): RiverStore {
   const file = fileStore("river-lists.json");
   return { read: async () => file.read(), write: async (text) => { file.write(text); } };
 }
+/** (T2181) the rivers' clarity (`feed/clarity.ts`): the last file, for a reader with no signal */
+export function openClarityStore(): RiverStore {
+  const file = fileStore("river-clarity.json");
+  return { read: async () => file.read(), write: async (text) => { file.write(text); } };
+}
+/** (T2198) where its stretches are */
+export function openClarityPlacesStore(): RiverStore {
+  const file = fileStore("clarity-places.json");
+  return { read: async () => file.read(), write: async (text) => { file.write(text); } };
+}
 /** (T200) the last captured stocking feed */
 export function openStockingStore(): { read(): string | null; write(text: string): void } {
   return fileStore("stocking-feed.json");
@@ -162,6 +172,11 @@ export function openThemeStore(): { read(): string | null; write(text: string): 
 /** (T1458) The "Units" choice ("metric" | "imperial"; nothing stored = metric), a small file of its own: T1397's Depth units file, so an older "feet" reads as imperial. */
 export function openUnitsStore(): { read(): string | null; write(text: string): void } {
   return fileStore("depth-unit.txt");
+}
+
+/** (T2169) The river forecast picked in "Forecast from" (a model's name; nothing stored = the B.C. mix), a small file of its own. */
+export function openForecastModelStore(): { read(): string | null; write(text: string): void } {
+  return fileStore("forecast-model.txt");
 }
 
 /** (T2120) Where the map stood when the app was last open (`@app/ui` `lastPlace`), a small file of its own: never sent, and not in Android's backup set. */
