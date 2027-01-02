@@ -1,6 +1,6 @@
 /**
- * (T2196, jasij 2027-01-02 "it needs the unchanging part only") THE CONDITIONS TAB IN A WEB PAGE THAT IS BUILT AHEAD: what stays true of this water, and the
- * live cards as empty boxes that keep their place and claim nothing. The running app never draws it (`isPrerendering`); its own tab takes over.
+ * (T2196, jasij 2027-01-02 "it needs the unchanging part only") THE CONDITIONS TAB IN A WEB PAGE THAT IS BUILT AHEAD: what stays true of this water, and
+ * nothing of the live cards. The app shows this drawing until its own tab is read (`keptTab`); it never draws it itself (`isPrerendering`).
  */
 import { View } from "react-native";
 import { CONDITIONS_WORDS, figureIn, gaugePath, OUTLOOK_WORDS as W } from "@app/core";
@@ -11,18 +11,13 @@ import { Text } from "./Text";
 import { GUTTER, SPACE, type Palette } from "./theme";
 import { TYPE } from "./type";
 
-const HELD = { now: 176, days: 300 } as const;
-
 export function LastingConditions({ source, section, here, lead, palette }: {
   source: WaterSource; section: SectionId; here: { lat: number; lon: number } | null; lead: React.ReactNode; palette: Palette;
 }) {
   const got = useLastingConditions(source, section, here), v = got.state === "ready" ? got.value : null;
-  const held = (height: number) => <View aria-hidden style={{ height, ...cardFace(palette) }} />;
   return (
     <View testID="lasting-conditions" style={{ backgroundColor: palette.page, paddingHorizontal: GUTTER, paddingTop: SPACE.s3, paddingBottom: SPACE.s4, gap: SPACE.s4 }}>
       <View style={{ marginHorizontal: -GUTTER }}>{lead}</View>
-      {held(HELD.now)}
-      {held(HELD.days)}
       {v && (
         <View testID="lasting-gauge" style={{ padding: SOFT_PAD, gap: SPACE.s1, ...cardFace(palette) }}>
           {!v.gauge.lake && <Text style={{ ...TYPE.meta, color: palette.sub }}>{v.gauge.own ? W.gauge : W.bestGauge}</Text>}
