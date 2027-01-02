@@ -25,6 +25,7 @@ export type { Db, Row } from "./sql/db";
 export { forecastModels } from "./feed/models";
 export { FEED_TTL_MS, httpFeed, type GaugeFeed } from "./feed/http";
 export { httpRivers } from "./feed/rivers";
+export { httpClarity } from "./feed/clarity";
 // (T1039) the public gauge page's source: the app's chart over the feed and the station's climatology
 export { stationChartSource, type StationClim } from "./feed/stationSource";
 // (T315) the gauges' last week, kept on the phone for offline

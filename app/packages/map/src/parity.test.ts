@@ -542,18 +542,9 @@ describe("the flow ramp's units", () => {
     expect(sentinel).toHaveLength(1);
   });
 
-  it("says 'no baseline' with a dash rather than with a hue", () => {
-    /*
-     * IT USED TO BE A PURPLE ON THE FLOW RAMP, and that is the one thing a sequential scale
-     * must not carry: every other colour on it means a POSITION between low and high, and
-     * this one means the axis does not exist here. A reader with any form of colour
-     * blindness could not tell it from a value; a reader without had to learn a hue that
-     * appears nowhere else.
-     *
-     * The stop is now the neutral ungauged grey and the distinction is a DASH —
-     * `stream-nobaseline` in runtime-style.ts, its own layer because `line-dasharray`
-     * cannot be varied per feature.
-     */
+  it("a reading with no usual range is grey, and the dash says that nobody knows how clear the river is (T2195)", () => {
+    // IT USED TO BE A PURPLE ON THE FLOW RAMP, the one thing a sequential scale must not carry: every other colour on it means a
+    // POSITION between low and high. Then it was a dash, which now has one meaning: the river's own page says "no usual range".
     const mode = STYLE_META.colorModes.stream!.standing! as
       { stops: [number, { token: string }][] };
     const sentinel = mode.stops.find(([at]) => at < 0)!;
@@ -561,13 +552,10 @@ describe("the flow ramp's units", () => {
 
     const dashed = runtimeStyle({ atlas: "a.pmtiles", basemap: "b.pmtiles" } as never,
                                 "light", { stream: "standing" }, PMTILES)
-      .layers.find((l: { id: string }) => l.id === "stream-nobaseline") as
+      .layers.find((l: { id: string }) => l.id === "stream-unclear") as
         { paint: Record<string, unknown> } | undefined;
-    expect(dashed).toBeDefined();
-    expect(dashed!.paint["line-dasharray"]).toBeDefined();
-    // Shown only where the feature-state says -1, and invisible everywhere else.
-    expect(JSON.stringify(dashed!.paint["line-opacity"]))
-      .toContain('["feature-state","standing"]');
+    expect(dashed!.paint["line-dasharray"]).toEqual([1.3, 1.3]);
+    expect(JSON.stringify(dashed!.paint["line-opacity"])).toContain('["feature-state","kn"]');
   });
 
   it("reads the value from feature-state, not from the tile", () => {

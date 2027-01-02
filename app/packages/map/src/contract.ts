@@ -16,7 +16,7 @@ import {
   MAP_STYLE, NO_VALUES, STYLE_META, followerMode, followersOf, isRuntimeLayer, profileChannel,
   IMAGERY_WATER_LAYERS, onImageryTokens, resolveTheme, type ChannelValues, type Tokens,
 } from "./style";
-import { AGE_LAYERS, ageCreekPaint, agePaint, BANK_CUE_LAYERS, BANK_LAYERS, BANK_MODES, bankCuePaint, bankHalfPaint, GEAR_BANK_LAYERS, gearBankPaint, SALMON_CASING_LAYER, salmonCasingPaint, ISSUE_LAYERS, issuePaint, CLOSED_CUE_LAYER, closedCuePaint, casingPaint, glowPaint, focusTheOthers, hideTheOthers, veilTheOthers, VEIL_LAYER, veilPaint, copyFillPaint, copyLinePaint, GEAR_LAYERS, gearPaint, NOACCESS_LAYER, noaccessPaint, NOBASELINE_LAYER, nobaselineOpacity, RUNS_PASS_LAYER, runsPassPaint,
+import { AGE_LAYERS, ageCreekPaint, agePaint, BANK_CUE_LAYERS, BANK_LAYERS, BANK_MODES, bankCuePaint, bankHalfPaint, GEAR_BANK_LAYERS, gearBankPaint, SALMON_CASING_LAYER, salmonCasingPaint, ISSUE_LAYERS, issuePaint, CLOSED_CUE_LAYER, closedCuePaint, casingPaint, glowPaint, focusTheOthers, hideTheOthers, veilTheOthers, VEIL_LAYER, veilPaint, copyFillPaint, copyLinePaint, GEAR_LAYERS, gearPaint, NOACCESS_LAYER, noaccessPaint, UNCLEAR_LAYER, unclearOpacity, unclearPaint, RUNS_PASS_LAYER, runsPassPaint,
          paintFor, ringPaint, SELECTION_CASING, SELECTION_GLOW, SELECTION_RINGS, type SelectionCue,
          markShownIn, markWidth, splitStream, STREAM_HEAVY, streamWidths, takesAccessFromStatus } from "./paint";
 import { landOutline, openedPaint, waterOnImagery } from "./on-imagery";
@@ -243,13 +243,13 @@ export function baseAdapter(): MapAdapter {
        * stream's width only where it can show (`markWidth`), and a mark this mode never shows is not drawn at all.
        */
       const sw = streamWidths(mode, tokens, values);
-      const dash = quiet({ "line-opacity": nobaselineOpacity(mode) })["line-opacity"];
+      const dash = quiet({ "line-opacity": unclearOpacity(mode) })["line-opacity"];
       const split = splitStream(out, sw, dash);
       for (const [prop, value] of Object.entries(onGround(split.stream, sw.base, tokens))) h.setPaint("stream", prop, value);
       for (const [prop, value] of Object.entries(onGround(split.heavy, sw.heavyWidth, tokens))) h.setPaint(STREAM_HEAVY, prop, value);
-      h.setVisibility(NOBASELINE_LAYER, markShownIn("nobaseline", mode));
-      h.setPaint(NOBASELINE_LAYER, "line-opacity", dash);
-      h.setPaint(NOBASELINE_LAYER, "line-color", tokens["color.water.ungauged"]);
+      const uw = markWidth("unclear", mode, sw);
+      h.setVisibility(UNCLEAR_LAYER, markShownIn("unclear", mode));
+      for (const [prop, value] of Object.entries(onGround({ ...unclearPaint(mode, out, sw), "line-opacity": dash }, uw, tokens))) h.setPaint(UNCLEAR_LAYER, prop, value);
       // (T165) and so do the no-access dots: shown where this mode (and its day) paints a section no_access
       h.setVisibility(NOACCESS_LAYER, markShownIn("noaccess", mode));
       for (const [prop, value] of Object.entries(quiet(noaccessPaint(mode, tokens, values)))) h.setPaint(NOACCESS_LAYER, prop, value);

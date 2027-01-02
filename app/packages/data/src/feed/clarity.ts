@@ -29,7 +29,7 @@ interface Held { readonly sha256: string; readonly clarity: RiverClarity }
 const decoder = new TextDecoder();
 
 export function httpClarity(base: string, store: RiverStore | null, fetchImpl: typeof fetch = fetch,
-                            opts: { sleep?: (ms: number) => Promise<void>; places?: RiverStore } = {}): ClarityFeed {
+                            opts: { sleep?: (ms: number) => Promise<void>; places?: RiverStore | null } = {}): ClarityFeed {
   const root = trimTrailingSlashes(base);
   let index: { readonly of: unknown } | null = null;   // the feed's own newest; null: none yet
   let held: Held | null = null;

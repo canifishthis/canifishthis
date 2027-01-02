@@ -23,27 +23,29 @@ const OVER = new Set<string>([ME_ACCURACY, PIN_ICON, MARK_RING, MARK_LABEL]);
 const under = (m: maplibregl.Map) => m.getLayersOrder().find((id) => OVER.has(id));
 
 /** what one kind of marks puts on the map: its pictures, its sources (`data`: made anew when the marks change) and its layers */
-interface Kind<M> {
+export interface Kind<M> {
   readonly images: (theme: string) => readonly { readonly id: string; readonly pixelRatio: number }[];
-  readonly sources: readonly { readonly id: string; readonly data: (marks: readonly M[] | null | undefined, theme: string) => unknown; readonly options?: object }[];
+  readonly sources: readonly { readonly id: string; readonly data: (marks: M | null | undefined, theme: string) => unknown; readonly options?: object }[];
   readonly layers: (theme: string) => readonly unknown[];
   readonly ids: readonly string[];
+  /** a layer that they go under; absent, or not drawn now: under the reader's own marks alone */
+  readonly before?: string;
 }
-const STOCKED: Kind<NonNullable<MapProps["stocked"]>[number]> = {
+const STOCKED: Kind<NonNullable<MapProps["stocked"]>> = {
   images: (theme) => stockedImages(theme), ids: STOCKED_LAYER_IDS, layers: (theme) => [...stockedLayers(), ...stockedGroupLayers(theme)],
   sources: [{ id: STOCKED_SOURCE, data: stockedData }, { id: STOCKED_GROUP_SOURCE, data: stockedGroupData, options: STOCKED_CLUSTER }],
 };
-const CHARTS: Kind<NonNullable<MapProps["charts"]>[number]> = {
+const CHARTS: Kind<NonNullable<MapProps["charts"]>> = {
   images: chartImages, ids: CHART_LAYER_IDS, layers: chartLayers, sources: [{ id: CHART_SOURCE, data: chartData, options: CHART_CLUSTER }],
 };
 
 export function useStockedMarks(refs: WebMapRefs, marks: MapProps["stocked"], charts: MapProps["charts"], theme: string) {
-  useMarks(refs, STOCKED, marks, theme);
-  useMarks(refs, CHARTS, charts, theme);
+  useMarks(refs, STOCKED, marks, theme, !!marks?.length);
+  useMarks(refs, CHARTS, charts, theme, !!charts?.length);
 }
 
-function useMarks<M>({ map }: WebMapRefs, kind: Kind<M>, marks: readonly M[] | null | undefined, theme: string) {
-  const on = !!marks?.length;
+/** `on`: there is something to draw; off, its sources and layers are not on the map */
+export function useMarks<M>({ map }: WebMapRefs, kind: Kind<M>, marks: M | null | undefined, theme: string, on: boolean) {
   const now = useRef(marks);
   now.current = marks;
   useEffect(() => {
@@ -55,7 +57,7 @@ function useMarks<M>({ map }: WebMapRefs, kind: Kind<M>, marks: readonly M[] | n
       if (!alive || !styledOnce.has(m)) return;
       for (const g of images) if (!m.hasImage(g.id)) m.addImage(g.id, g as unknown as ImageData, { pixelRatio: g.pixelRatio });
       for (const s of kind.sources) if (!m.getSource(s.id)) m.addSource(s.id, { type: "geojson", data: s.data(now.current, theme) as never, ...s.options } as never);
-      for (const l of kind.layers(theme) as Layer[]) if (!m.getLayer(l.id)) m.addLayer(l, under(m));
+      for (const l of kind.layers(theme) as Layer[]) if (!m.getLayer(l.id)) m.addLayer(l, kind.before && m.getLayer(kind.before) ? kind.before : under(m));
     };
     const undo = afterLoad(m, ensure);
     m.on("styledata", ensure);

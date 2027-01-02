@@ -145,7 +145,6 @@ export const CALLED = {
   "packages/map/src/style.ts::tidalColours": { count: 1, why: THEME },
   "packages/map/src/style.ts::waterStatusColour": { count: 1, why: THEME },
   "packages/ui-native/src/coho.ts::cohoSheet": { count: 1, why: BUILT },
-  "packages/ui-native/src/theme.ts::rampColour": { count: 1, why: THEME },
   "packages/ui/src/sprite.ts::spriteGridStaircase": { count: 2, why: ARG },
   "packages/ui/src/sprite.ts::spriteStaircase": { count: 1, why: ARG },
 };

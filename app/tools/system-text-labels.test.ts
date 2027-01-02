@@ -46,11 +46,10 @@ const { FootLine } = await import("../packages/ui-native/src/shell/FootLine");
 const { TABS } = await import("../packages/ui-native/src/TabBar");
 const { MapKeyChip } = await import("../packages/ui-native/src/shell/MapKey");
 const { MapLegend } = await import("../packages/ui-native/src/shell/MapLegend");
-const { MAP_KEY, runsKey, SALMON_WORDS, CONDITIONS_PICKER, CONDITIONS_WORDS } = await import("@app/core");
-const { FootTabs } = await import("../packages/ui-native/src/shell/FootTabs");
+const { MAP_KEY, runsKey, SALMON_WORDS, CONDITIONS_WORDS } = await import("@app/core");
 const { CardPicker } = await import("../packages/ui-native/src/CardPicker");
 const { ChartControls } = await import("../packages/ui-native/src/ChartControls");
-const { horizonChips } = await import("@app/ui");
+const { horizonChips, LayoutWidthContext } = await import("@app/ui");
 const { MapCredits } = await import("../packages/map/src/MapCredits");
 const { mapChrome, footRow } = await import("../packages/map/src/index");
 const { printedCreditWeb } = await import("../packages/map/src/credits");
@@ -60,9 +59,8 @@ const { forecastRowVM } = await import("@app/core");
 const { Badge, BadgeRow } = await import("../packages/ui-native/src/Badge");
 const { LegendRow, Swatch } = await import("../packages/ui-native/src/Legend");
 const { MapKeyCard, RAIL_CLEAR } = await import("../packages/ui-native/src/shell/MapKey");
-const { ConditionsKeyGroups } = await import("../packages/ui-native/src/shell/ConditionsKey");
+const { ConditionsFoot } = await import("../packages/ui-native/src/shell/ConditionsFoot");
 const { RunsKeyGroups } = await import("../packages/ui-native/src/shell/InfoKey");
-const { BAND_SHORT_ORDER, bandShort, CHANGE_LEGEND, LEVEL_RING_KEY, MOVE_KEY_WORDS, TEMP_LEGEND } = await import("@app/core");
 
 /** every text-holding leaf: its words, how many lines it drew, whether it is cut (ellipsis or hidden overflow), its width and its cell's */
 const MEASURE = `(() => {
@@ -87,7 +85,7 @@ const CARD_SPANS = [["72h", CONDITIONS_WORDS.spanShort["72h"]], ["week", CONDITI
 const SCALES = [1, 1.15, 1.3] as const;
 const WIDTHS = [320, 360, 412] as const;
 
-function laidOut(which: "tabs" | "switch" | "rail" | "key" | "conditions" | "card"): Record<string, Label[]> {
+function laidOut(which: "tabs" | "switch" | "rail" | "key" | "card"): Record<string, Label[]> {
   const jobs: { page: string; size: [number, number]; measure: string; shot?: string }[] = [];
   const keys: string[] = [];
   for (const scale of SCALES) for (const w of WIDTHS) {
@@ -96,11 +94,6 @@ function laidOut(which: "tabs" | "switch" | "rail" | "key" | "conditions" | "car
     render(which === "key"
       // (T1211) the floating Map key's chip at the map's foot (T1189: a cell of the floating line)
       ? h(View, { style: { flex: 1, justifyContent: "flex-end" } }, h(FootLine, { palette: LIGHT }, h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {} })))
-      : which === "conditions"
-      // (T1401) the Conditions picker in the floating line: Flow | Level | Temp | Change
-      ? h(View, { style: { flex: 1, justifyContent: "flex-end" } }, h(FootLine, { palette: LIGHT }, h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {} }),
-          h(FootTabs, { palette: LIGHT, testID: "conditions-show", label: CONDITIONS_PICKER.label,
-                        tabs: CONDITIONS_PICKER.options.map((o) => ({ key: o.key, chip: o.chip, label: o.said, on: o.key === "change", onPress() {} })) })))
       : which === "card"
       // (T1938) the water card's picker at its tile's top, in the body's 16 px gutter, and the chart's span under it
       ? h(View, { style: { paddingHorizontal: 16, gap: 8 } },
@@ -165,12 +158,7 @@ describe("T1201 fixed-size labels at a larger system text size, laid out in Chro
   }, 120_000);
 });
 
-describe("T1401 the Conditions picker's four labels (Flow | Level | Temp | Change)", () => {
-  it("are one line and whole at 320, 360 and 412 wide, text 1, 1.15 and 1.3 (labelMinWidth: the strip grows before a word is cut)", () => {
-    const m = laidOut("conditions");
-    expect(faults(m, CONDITIONS_PICKER.options.map((o) => o.chip))).toEqual([]);
-  }, 120_000);
-
+describe("T1401 the water card's picker", () => {
   it("(T1938) the water card's tabs, its days and the chart's times are one line and whole, at every width and text size", () => {
     const m = laidOut("card");
     expect(faults(m, ["Flow", "Level", "Change", "Now", "Sun", "29", "Wed", "Sat", "5", ...CARD_SPANS.map((s) => s[1])])).toEqual([]);
@@ -255,37 +243,38 @@ function floatingLine(): Record<string, { strip: Box; standard: Box; salmon: Box
 }
 
 /**
- * (T1408 review) THE CONDITIONS FOOT LINE, AS LAID OUT: the Key chip FIRST, then Flow | Level | Temp | Change (tight, as production draws it).
- * Boxes by Chrome at 320, 360 and 390 wide, text 1x, 1.15x and 1.3x. At 1x the line is ONE row; at 1.15x and 1.3x the picker's words are wider,
- * so the line wraps (the picker alone on its row, the chip on its own row), and then nothing may overlap the chip, nothing may be clipped, no
- * label cut. (T1431) The line keeps no room for a ©: the credits stand in the row over it.
+ * (T2195) THE CONDITIONS MAP'S CARD, LAID OUT: the days, the colours and the drops, the count and the forecast's name, shut and with its whole key open,
+ * with the real face. Nothing in it is cut or stands outside it, every control is 44 px tall, and the eight days are whole.
  */
-const COND = `JSON.stringify((() => { const q = (id) => document.querySelector('[data-testid="' + id + '"]');
-  const box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; };
-  const cut = [...document.querySelectorAll('[data-testid="conditions-show"] *')].some((e) => !e.children.length && e.textContent.trim() && e.scrollWidth > e.clientWidth + 0.5);
-  return { cells: [...q("conditions-show").querySelectorAll('[role=radio]')].map((e) => Math.round(e.getBoundingClientRect().width * 10) / 10), chip: box(q("map-key-chip")), picker: box(q("conditions-show")), line: box(q("foot-line")), cut, w: innerWidth }; })())`;
-writeFileSync(join(dir, "cond.js"), COND);
-function conditionsLine(): Record<string, { chip: Box; picker: Box; line: Box; cut: boolean; w: number }> {
-  const jobs: { page: string; size: [number, number]; measure: string; shot?: string }[] = [];
-  const keys: string[] = [];
+writeFileSync(join(dir, "cond.js"), `JSON.stringify((() => { const q = (id) => document.querySelector('[data-testid="' + id + '"]'), c = q("conditions-card").getBoundingClientRect();
+  const words = [...q("conditions-card").querySelectorAll("[dir=auto]")].filter((e) => e.textContent.trim());
+  const name = (e) => e.dataset.testid, box = (e) => e.getBoundingClientRect();
+  return { card: { l: c.left, r: c.right, h: c.height }, w: innerWidth,
+    cut: words.filter((e) => e.scrollWidth > e.clientWidth + 0.5).map((e) => e.textContent),
+    out: words.filter((e) => box(e).left < c.left - 0.5 || box(e).right > c.right + 0.5).map((e) => e.textContent),
+    low: [...q("conditions-card").querySelectorAll("[role=radio],[role=button]")].filter((e) => box(e).height < 43.5).map((e) => name(e) + " " + box(e).height),
+    days: [...q("conditions-days").children].map((e) => e.textContent) }; })())`);
+interface CardLaid { card: { l: number; r: number; h: number }; w: number; cut: string[]; out: string[]; low: string[]; days: string[] }
+function conditionsCard(open: boolean): Record<string, CardLaid> {
+  const jobs: { page: string; size: [number, number]; measure: string }[] = [], keys: string[] = [];
+  const days = [0, 1, 2, 3, 4, 5, 6, 7].map((day) => ({ day, percentile: 0.8, cover: 1, unweighed: false, move: null }));
+  const col = { dayAhead: 0, pickDay() {}, mm: { onConditions: true }, regsLayer: "standard", obstaclesFar: false, landFar: false,
+                over: { line: { dir: "up", text: "12 rivers rise a lot, most Wed", short: "12 rivers rise a lot", up: new Set([2, 3]), down: new Set([3]) }, only: false, setOnly() {}, clarity: "shown" },
+                forecastFrom: { use: null }, forecastRow: { state: "ready", basin: { id: "COW", name: "Cowichan" }, vm: forecastRowVM("Cowichan", days as never, 0, "discharge", new Date(2026, 10, 28, 12)) },
+                layers: { water: { drawn: "regulations" }, effective: { groups: {}, layers: { gauges: true, temperature: true } } } } as never;
   for (const scale of SCALES) for (const w of [320, 360, 390]) {
     SCALE.v = scale; WIN.w = w;
-    render(h(View, { style: { flex: 1, justifyContent: "flex-end" } },
-             h(FootLine, { palette: LIGHT }, h(MapKeyChip, { palette: LIGHT, open: false, onToggle() {} }),
-               h(FootTabs, { palette: LIGHT, testID: "conditions-show", label: CONDITIONS_PICKER.label,
-                        tabs: CONDITIONS_PICKER.options.map((o) => ({ key: o.key, chip: o.chip, label: o.said, on: o.key === "flow", onPress() {} })) }))));
-    const file = join(dir, `cond-${w}-${scale}.html`);
+    const r = render(h(LayoutWidthContext.Provider, { value: w }, h(View, { style: { flex: 1, width: w, justifyContent: "flex-end" } }, h(ConditionsFoot, { col, palette: LIGHT, theme: "light" }))));
+    if (open) fireEvent.click(r.getByTestId("conditions-key"));
+    const file = join(dir, `cond-${open}-${w}-${scale}.html`);
     writeFileSync(file, snapshot());
     cleanup();
-    const shot = process.env.T1408_SHOTS ? { shot: join(process.env.T1408_SHOTS, `cond-${w}-${scale}.png`) } : {};
-    jobs.push({ page: file, size: [w, 200], measure: join(dir, "cond.js"), ...shot });
+    jobs.push({ page: file, size: [w, 900], measure: join(dir, "cond.js") });
     keys.push(`${w} wide, text ${scale}x`);
   }
   SCALE.v = 1; WIN.w = 1024;
-  const out = execFileSync(process.execPath, [join(process.cwd(), "tools", "wide-measure.mjs"), JSON.stringify({ jobs })],
-                           { encoding: "utf8", timeout: 120_000 });
-  const res = JSON.parse(out);
-  return Object.fromEntries(keys.map((k, i) => [k, res[i]]));
+  const res = JSON.parse(execFileSync(process.execPath, [join(process.cwd(), "tools", "wide-measure.mjs"), JSON.stringify({ jobs })], { encoding: "utf8", timeout: 120_000 })) as CardLaid[];
+  return Object.fromEntries(keys.map((k, i) => [k, res[i]!]));
 }
 
 /**
@@ -439,24 +428,11 @@ describe("T1211 the floating Map key's chip (T1201's rule)", () => {
     expect(bad).toEqual([]);
   }, 120_000);
 
-  it("(T1408) the Conditions line: (T2007) the chip first, at the bar's edge, on every width and text size; ONE row at 1x (320 to 390); wrapped at 1.15x and 1.3x with nothing over the © or the chip and nothing cut", () => {
-    const m = conditionsLine();
-    if (process.env.T1201_DEBUG) console.log(JSON.stringify(m));
-    const bad: string[] = [];
-    const over = (a: Box, b: Box) => a.l < b.r - 0.5 && a.r > b.l + 0.5 && a.t < b.b - 0.5 && a.b > b.t + 0.5;
-    for (const [k, r] of Object.entries(m)) {
-      if (Math.abs(r.chip.l) > 0.5) bad.push(`${k}: the chip is at x ${r.chip.l}, not 0`);
-      if (r.chip.w < MIN_HIT - 0.5 || r.chip.h < MIN_HIT - 0.5) bad.push(`${k}: the chip is ${r.chip.w} x ${r.chip.h}`);
-      if (r.picker.h < MIN_HIT - 0.5) bad.push(`${k}: the picker is ${r.picker.h} tall`);
-      if (r.cut) bad.push(`${k}: a picker label is cut`);
-      for (const [n, b] of [["the chip", r.chip], ["the picker", r.picker]] as const) {
-        if (b.l < -0.5 || b.r > r.w + 0.5) bad.push(`${k}: ${n} is outside the bar (${b.l}-${b.r} of ${r.w})`);
-      }
-      if (over(r.chip, r.picker)) bad.push(`${k}: the chip and the picker overlap`);
-      const oneRow = Math.abs(r.chip.t - r.picker.t) < 1;
-      if (Math.abs(r.picker.r - r.w) > 0.5) bad.push(`${k}: the tabs end at ${r.picker.r}, not at the window's edge ${r.w}`);
-      if (k.endsWith("text 1x") && !oneRow) bad.push(`${k}: the line wrapped at normal text`);
-    }
+  for (const open of [false, true]) it(`(T2195) the Conditions map's card, its key ${open ? "open" : "shut"}: nothing cut, nothing outside it, every control 44 px tall, 320 to 390 wide, text 1 to 1.3`, () => {
+    const bad = Object.entries(conditionsCard(open)).flatMap(([k, r]) => [
+      ...(r.card.l < 0 || r.card.r > r.w + 0.5 ? [`${k}: the card is ${r.card.l}-${r.card.r} of ${r.w}`] : []),
+      ...r.cut.map((t) => `${k}: "${t}" is cut`), ...r.out.map((t) => `${k}: "${t}" is outside the card`), ...r.low.map((t) => `${k}: ${t} is too low`),
+      ...(r.days.length === 8 && r.days.every((d) => d.length > 2) ? [] : [`${k}: the days are ${r.days.join()}`])]);
     expect(bad).toEqual([]);
   }, 120_000);
 
@@ -541,25 +517,16 @@ describe("T1401 the shared Badge and LegendRow at 1, 1.15 and 1.3, 320 to 390 wi
 });
 
 /**
- * (T1401, T1372 items 1, 2, 9) THE KEY CARD'S ROWS at 1, 1.15 and 1.3, 320 / 360 / 390 wide: the Conditions card (the five bands, the
- * flow-change line, the ring) with Change's three colours and Temperature's bands, and the Runs card. Every row's words are
+ * (T1401, T1372 items 1, 2, 9) THE KEY CARD'S ROWS at 1, 1.15 and 1.3, 320 / 360 / 390 wide: the Runs card (the Conditions map's has its own test, T2195). Every row's words are
  * whole (a row may wrap, a word is never cut or wider than its cell) and the card stops short of the rail.
  */
 writeFileSync(join(dir, "measure-card.js"), `(() => { const m = JSON.parse(${MEASURE}); const c = document.querySelector('[data-testid="map-key-card"]')?.getBoundingClientRect();
   m.card = c ? { r: c.right, w: c.width } : null; return JSON.stringify(m); })()`);
-const CARD_FOR = { temperature: false, moves: true, change: false,
-                   ring: { label: LEVEL_RING_KEY, fill: LIGHT.sub, ring: LIGHT.ink } } as const;
 const CARDS = {
-  conditions: () => h(ConditionsKeyGroups, { palette: LIGHT, theme: "light", f: CARD_FOR }),
-  change: () => h(ConditionsKeyGroups, { palette: LIGHT, theme: "light", f: { ...CARD_FOR, change: true } }),
-  temperature: () => h(ConditionsKeyGroups, { palette: LIGHT, theme: "light", f: { ...CARD_FOR, temperature: true, moves: false, ring: null } }),
   runs: () => h(RunsKeyGroups, { palette: LIGHT, theme: "light", today: true }),
   runsDay: () => h(RunsKeyGroups, { palette: LIGHT, theme: "light", today: false }),
 } as const;
 const CARD_WORDS: Record<keyof typeof CARDS, readonly string[]> = {
-  conditions: [...BAND_SHORT_ORDER.map((b) => bandShort(b)!), MOVE_KEY_WORDS.lead, ...MOVE_KEY_WORDS.moves.map((m) => m.word), LEVEL_RING_KEY],
-  change: [CHANGE_LEGEND.high, CHANGE_LEGEND.mid, CHANGE_LEGEND.low],
-  temperature: TEMP_LEGEND.metric.map((b) => b.label),
   runs: MAP_KEY.runs.rows.map((r) => r.label),
   runsDay: runsKey(false).rows.map((r) => r.label),
 };
@@ -602,9 +569,4 @@ describe("T1401 the key card's rows at 1, 1.15 and 1.3, 320 to 390 wide", () => 
       expect(bad).toEqual([]);
     }, 120_000);
   }
-  it("'Very low' is whole on one line at every size (the cut 'Very' of T1372 item 1)", () => {
-    const m = cardsLaidOut("conditions");
-    const bad = Object.entries(m).filter(([, r]) => r.labels.find((x) => x.t === "Very low")?.lines !== 1).map(([k]) => k);
-    expect(bad).toEqual([]);
-  }, 120_000);
 });

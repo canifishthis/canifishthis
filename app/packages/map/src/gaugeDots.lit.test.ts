@@ -7,7 +7,7 @@ describe("(T1556) the lit gauge dot", () => {
   const layers = gaugeLayers("light", { gauges: "standing" }, resolveTheme("light")["color.outside"] as string) as { id: string; source: string; filter: unknown[]; paint: Record<string, unknown> }[];
   const ids = layers.map((l) => l.id);
   it("a ring layer sits between the dot and its label, on the gauges source", () => {
-    expect(ids).toEqual(["gauge-dot", "gauge-dot-lit", "gauge-label"]);
+    expect(ids).toEqual(["gauge-dot", "gauge-dot-lit", "gauge-room", "gauge-label"]);
     expect(layers[1]?.source).toBe("gauges");
   });
   it("it draws only the feature carrying lit: true, an open ring in the selection ink, wider than the dot", () => {

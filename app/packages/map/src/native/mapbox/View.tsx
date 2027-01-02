@@ -57,6 +57,7 @@ import { RIVER_PLACE_DATA, RIVER_PLACE_SOURCE } from "../../river-places";
 import type { ClusterSource, PressEvent, RegionEvent, MapboxViewProps } from "./types";
 import type { EngineCredits } from "../../chrome";
 import { atlasHandle, bindingRefs, cameraHandle, clusterHandle, copyHandle, mapHandle } from "./handle";
+import { DROP_BEFORE, DROP_SOURCE, SIGN_SOURCE, WARMTH_SOURCE } from "../../conditions-marks";
 import { HeldLabels } from "./HeldLabels";
 import { SpecLayer, specStyle, type Spec } from "./SpecLayer";
 import { mapLoadingError, type MapLoadingError } from "./log";
@@ -108,7 +109,7 @@ export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, ini
                              onPress, onTapUp, onTouchDown, onLongPress, onRegionWillChange, onRegionIsChanging, onRegionDidChange,
                              onFrame, onFrameFull, onStyleLoaded, labelling, onStylePatched, onStyleRefused, onRenderedFully, onFail, logoAt, attributionAt,
                              held: { store: hold, ids: adopted, now: heldNow }, images, gauges: gaugeData, trace, tracePins,
-                             copy: copyData, circles: { data: circleJson, layers: circleLook }, stocked, charts,
+                             copy: copyData, circles: { data: circleJson, layers: circleLook }, stocked, charts, conditions,
                              me: { data: meJson, look: meLook }, pins: { data: pinJson, layer: pinLook },
                              spots: { data: spotJson, layers: spotLook }, marks: { data: markJson, layers: markLook },
                              info, lockTo, stretch, lit }: MapboxViewProps) {
@@ -255,6 +256,16 @@ export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, ini
       {/* (T812) THE CLOSED-AREA CIRCLES, under the streams */}
       <ShapeSource id={SALMON_CIRCLE_SOURCE} existing={has(SALMON_CIRCLE_SOURCE)} shape={shape(SALMON_CIRCLE_SOURCE, circleJson)}>
         {circleLook.map((l) => <SpecLayer key={l.id} spec={spec(l)} below={SALMON_CIRCLE_BEFORE} />)}
+      </ShapeSource>
+      {/* (T2195) THE CONDITIONS MAP'S DROPS, under the rivers' names; its temperature labels and arrows, over the map's layers */}
+      <ShapeSource id={DROP_SOURCE} existing={has(DROP_SOURCE)} shape={shape(DROP_SOURCE, conditions.drops.data)}>
+        {conditions.drops.layers.map((l) => <SpecLayer key={l.id} spec={spec(l)} below={DROP_BEFORE} />)}
+      </ShapeSource>
+      <ShapeSource id={WARMTH_SOURCE} existing={has(WARMTH_SOURCE)} shape={shape(WARMTH_SOURCE, conditions.temps.data)}>
+        {conditions.temps.layers.map((l) => <SpecLayer key={l.id} spec={spec(l)} />)}
+      </ShapeSource>
+      <ShapeSource id={SIGN_SOURCE} existing={has(SIGN_SOURCE)} shape={shape(SIGN_SOURCE, conditions.signs.data)}>
+        {conditions.signs.layers.map((l) => <SpecLayer key={l.id} spec={spec(l)} />)}
       </ShapeSource>
       {/* (T200) THE STOCKED LAKES' BADGES, over the map's layers and under the reader's own marks */}
       <ShapeSource id={STOCKED_SOURCE} existing={has(STOCKED_SOURCE)} shape={shape(STOCKED_SOURCE, stocked.data)}>

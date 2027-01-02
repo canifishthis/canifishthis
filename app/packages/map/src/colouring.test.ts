@@ -82,7 +82,7 @@ function rig(modes: Record<string, string> = { stream: "profile", lake: "profile
     setVisibility: () => {},
     setPaint: (l, p, v) => {
       if (p === "line-color" || p === "fill-color") { if (COLOUR_LAYERS.includes(l)) log.push(`paint ${l} ${describe(l, v)}`); }
-      else if (l === "stream-nobaseline" && p === "line-opacity") log.push(`dash ${JSON.stringify(v) === "0" ? "off" : "on"}`);
+      else if (l === "stream-unclear" && p === "line-opacity") log.push(`dash ${JSON.stringify(v) === "0" ? "off" : "on"}`);
     },
     setFeatureState: (l, id, s) => log.push(`${l} ${id} ${JSON.stringify(s)}`),
     clearFeatureStates: () => {},
@@ -350,7 +350,7 @@ describe("the standing channel: the same engine, the Conditions map's values", (
     ]);
   });
 
-  it("the stream's no-baseline dash follows the stream's mode: on in standing, off in every other", () => {
+  it("the dash of a river whose clarity nobody knows follows the stream's mode: on in standing, off in every other", () => {
     const r = rig({ stream: "profile" });
     r.take();
     r.adapter.setLayerMode(r.h, "stream", "standing", "light");

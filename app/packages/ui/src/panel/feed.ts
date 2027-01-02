@@ -19,6 +19,9 @@ export type PanelFeed = {
   observations?: GaugeFeed["observations"];
   /** (T2169) The forecasts a reader can pick from (`GaugeFeed.choices`). */
   choices?: GaugeFeed["choices"];
+  /** (T2181) How clear the rivers are (`GaugeFeed.clarity`). */
+  clarity?: GaugeFeed["clarity"];
+  clarityPlaces?: GaugeFeed["clarityPlaces"];
 };
 
 /**

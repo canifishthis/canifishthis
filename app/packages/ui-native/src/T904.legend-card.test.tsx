@@ -1,7 +1,7 @@
 /**
- * T904 (owner 2026-11-19: "map in background and remove big white bars on desktop") — the Conditions key and the
- * forecast row (T1189: it replaced the ramp and the watershed day strip) are a CARD floating over the map at the desktop class (window ≥ 1280 px), not a full-width bar
- * under it; at 1279 px and below (tablet, phone) the bar is as it was.
+ * T904 (owner 2026-11-19: "map in background and remove big white bars on desktop"): at the desktop class (window ≥ 1280 px) the map keeps its whole
+ * height and its keys float over it; at 1279 px and below (tablet, phone) they are the bar under it. The Conditions map's card (T2195) has its own
+ * test, ConditionsFoot.test.tsx.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -20,27 +20,7 @@ const col = {
   salmonOffered: false, statusOk: true, salmonFacts: null, isolated: null, isolate: () => {}, forecastRow: { state: "none", line: "in no watershed" }, pickDay: () => {},
   layers: { water: { drawn: "regulations" }, effective: { groups: { obstacles: false }, layers: { gauges: false } } },
 } as never;
-const at = (w: number) => render(
-  <LayoutWidthContext.Provider value={w}>
-    <MapLegend col={col} conditions palette={LIGHT} theme="light" mapDay={null} />
-  </LayoutWidthContext.Provider>);
-
-describe("(T904) the Conditions key at the desktop breakpoint", () => {
-  it("1280 px: a card with its own border and margin, no bar (no top-border-only strip)", () => {
-    at(1280);
-    const card = screen.getByTestId("legend-card");
-    const s = getComputedStyle(card);
-    expect(s.borderTopWidth).toBe("1px");
-    expect(s.borderBottomWidth).toBe("1px");
-    expect(s.marginBottom).toBe("12px");
-    expect(s.borderTopLeftRadius === "" || s.borderTopLeftRadius === "0px").toBe(true);
-  });
-
-  it("1279 px: the bar, as before (no card)", () => {
-    at(1279);
-    expect(screen.queryByTestId("legend-card")).toBeNull();
-  });
-
+describe("(T904) the map's keys at the desktop breakpoint", () => {
   it("the scale bar, attribution and gauge chip drop to the map's bottom at 1280 px; on all three map tabs; lifted over the bar at 1279", () => {
     const inset = (w: number, tab: string) => mapFootInset(tabsAsRail(w >= 1280 ? "desktop" : "tablet"), tab, 140);
     expect(inset(1280, "conditions")).toBe(0);

@@ -198,8 +198,6 @@ describe("back, everywhere: one mechanism", () => {
       "packages/map/src/MapCredits.tsx",
       // (T476, T420) the Developer card, in a development or staging build only
       "packages/ui-native/src/DeveloperModal.tsx",
-      // (T2169) the map's list of river forecasts, over the days
-      "packages/ui-native/src/ForecastFrom.tsx",
       "packages/ui-native/src/JoinTestCard.tsx", "packages/ui-native/src/Sheet.tsx", "packages/ui-native/src/menu/MenuPage.tsx",
       // (T915) the day calendar's popover on a desktop browser
       "packages/ui-native/src/regs/DaySheet.web.tsx",
@@ -249,8 +247,6 @@ describe("back, everywhere: every surface registers a back layer", () => {
       "packages/ui-native/src/DeveloperCard.tsx#DeveloperCard: takes onClose",
       "packages/ui-native/src/DeveloperModal.tsx#DeveloperModal: a Modal",
       "packages/ui-native/src/Faces.tsx#FaceBar: takes onBack",
-      // (T2169) the map's list of river forecasts, over the days: its own Modal, registered (useBackLayer)
-      "packages/ui-native/src/ForecastFrom.tsx#Over: a Modal",
       "packages/ui-native/src/GaugeScreen.tsx#GaugeScreen: takes onBack",
       // (T700) a notice opened in the bell's inbox: back steps back to the list
       "packages/ui-native/src/InSeasonInbox.tsx#InSeasonInboxDetail: takes onBack",

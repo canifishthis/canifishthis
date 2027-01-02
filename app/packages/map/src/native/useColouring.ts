@@ -18,7 +18,7 @@
  *   parked       a channel this tab does not draw keeps its labels on the map (`Colouring.park`, T2149).
  */
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { Colouring, LABEL_SOURCE_LAYERS, bankInput, halfInput, issueInput, methodInput, runsInput, runsKeyOf, salmonInput, standingInput, statusInput, stockedInput, surveyInput, temperatureInput,
+import { Colouring, LABEL_SOURCE_LAYERS, bankInput, halfInput, issueInput, knownInput, methodInput, runsInput, runsKeyOf, salmonInput, standingInput, statusInput, stockedInput, surveyInput, temperatureInput,
          type Channel, type ChannelInput, type LabelTarget, type TileRenderer } from "../colouring";
 import type { MapAdapter } from "../contract";
 import type { MapProps } from "../map-props";
@@ -41,7 +41,7 @@ export interface AtlasSource {
   nativeTag(): number;
 }
 
-type Channels = Pick<MapProps, "status" | "standing" | "temps" | "lakes" | "salmon" | "method" | "issue" | "halves" | "runs" | "parked">;
+type Channels = Pick<MapProps, "status" | "standing" | "temps" | "lakes" | "salmon" | "method" | "issue" | "halves" | "runs" | "known" | "parked">;
 
 /**
  * (T369 D14) THE PHONE'S FEATURE-STATE QUEUE, per source-layer, in the order asked. A layer CLEARED is not sent as
@@ -290,7 +290,7 @@ export function useNativeColouring(o: {
    * old (or no) day profiles first and the values a render later — two style swaps, the first drawing the streams
    * without their colours (the flicker going to the Map tab).
    */
-  const { status, standing, temps, lakes, salmon, method, issue, halves, runs } = o;
+  const { status, standing, temps, lakes, salmon, method, issue, halves, runs, known } = o;
   const statusDay = status ? readingDayOf(status.day) : 0;
   // (T796 A6) with the salmon handed over, the day's DFO finfish closures paint closed on Standard (`statusInput`)
   const statusIn = useMemo(() => (status ? statusInput(status, salmon) : null),
@@ -328,6 +328,10 @@ export function useNativeColouring(o: {
   const issueIn = useMemo(() => (issue ? issueInput(issue) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [issue?.sections, o.atlasUrl]);
+  // (T2195) what is known of a river on the Conditions map: the sum IS the label, another day relabels
+  const knownIn = useMemo(() => (known ? knownInput(known) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [known?.of, known?.key, o.atlasUrl]);
   // (T199) the run timing: the state IS the label, a species or month change relabels
   const runsKey = runsKeyOf(runs);
   const runsIn = useMemo(() => (runs ? tabProbe.work("runs input", () => runsInput(runs)) : null),
@@ -347,6 +351,7 @@ export function useNativeColouring(o: {
   useEffect(() => toChannel("half", halfIn), [halfIn]);              // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => toChannel("method", methodIn), [methodIn]);        // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => toChannel("issue", issueIn), [issueIn]);          // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => toChannel("known", knownIn), [knownIn]);          // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => toChannel("runs", runsIn), [runsIn]);              // eslint-disable-line react-hooks/exhaustive-deps
   // (T2149) after the channels: one this look draws (or any, once the pair is not proven) keeps no labels without its data
   const parkedKey = (o.parked ?? []).join();
@@ -354,6 +359,7 @@ export function useNativeColouring(o: {
   /** What the engine's `setChannel` would write for each channel (`Colouring.set`: `input.values()`, or null). */
   const values = useMemo<ChannelValues>(() => ({
     issue: null,   // (T759) the stripe is labels (`gi`) and a layer; the style reads no values
+    known: null,   // (T2195) what is known of a river is labels (`kn`); the style reads no values
     bank: null,    // (T1029) the one-bank cue is labels (`bk`); its day is the salmon channel's
     temp: null,    // (T2151) the temperatures are labels (`temp`); the style reads no values
     half: null,    // (T1029 Q6) the book's closed halves are labels (`bb`); the style reads no values

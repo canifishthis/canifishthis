@@ -1,6 +1,7 @@
 /** (T1194) The gauge tap's one rule: a 44 px box centred on the DOT, a pill at its own drawn size, the pill first, the nearest dot, no station no gauge. */
 import { describe, expect, it, vi } from "vitest";
 import type * as maplibregl from "maplibre-gl";
+import { SIGN_FAR, SIGN_NEAR } from "../conditions-marks";
 import { GAUGE_DOT_LAYER, GAUGE_DOT_REACH, GAUGE_PILL_LAYER, GAUGE_TAP_PX, dotBox, gaugeHit, pillBox, queryGauge, type GaugeFeature } from "../gauge-hit";
 import { hitGauge } from "./gaugeHit";
 
@@ -58,6 +59,19 @@ describe("(T1194) what a tap opens: the dot, the pill, or the river (review 2026
     const two = [{ st: "A", x: 100, y: 100 }, { st: "B", x: 118, y: 100 }];
     expect(await queryGauge(screen(two, []), 112, 100, at(112, 100))).toBe("B");
     expect(await queryGauge(screen(two, []), 99, 100, at(99, 100))).toBe("A");
+  });
+});
+
+describe("(T2195) a tap on a big change's arrow", () => {
+  const arrow = (layer: string) => async (_box: unknown, asked: string) => (asked === layer ? [{ properties: { station: "UP" }, geometry: { type: "Point", coordinates: at(100, 100) } }]
+    : asked === GAUGE_DOT_LAYER && layer === SIGN_FAR ? [{ properties: { station: "UP" }, geometry: { type: "Point", coordinates: at(100, 100) } }] : []);
+  it("near, it opens its gauge, also where no dot is drawn; far out it is no gauge's, dot or not: it is the way in to its river", async () => {
+    expect([await queryGauge(arrow(SIGN_NEAR), 100, 100, at(100, 100), true), await queryGauge(arrow(SIGN_FAR), 100, 100, at(100, 100), true)]).toEqual(["UP", null]);
+  });
+  it("with no arrows on the map their layers are not asked (a phone would report it)", async () => {
+    const asked: string[] = [];
+    await queryGauge((_box, layer) => { asked.push(layer); return []; }, 100, 100, at(100, 100));
+    expect(asked.sort()).toEqual([GAUGE_DOT_LAYER, GAUGE_PILL_LAYER]);
   });
 });
 
