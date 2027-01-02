@@ -1,0 +1,28 @@
+# T2214 — The Facts page's map is lower on a small phone
+
+Status: IN PROGRESS — the pull request
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T2214 | The Facts page's map is lower on a small phone | IN PROGRESS | | The Mac's look on a low screen |
+
+Release: this release
+Affects: both apps
+
+Source: the screens audit of 2027-01-02, the card `hunt3-screens-small-phone-facts` on the findings page.
+
+## Owner
+- [x] 2027-01-02 — the map and its key take at most 40% of a low screen and stay on top → "a"
+- [x] 2027-01-02 — with a picture before and after (small phones): "Put the lower Facts map on small phones, as in the picture?" → "Yes, put it in"
+
+## What changed
+- On a screen lower than 700 px, the map at the top of a lake's or river's Facts page and the key under it take 40% of the height at most (`factsMapMost`). Before, the map alone was 250 to 330 px: over half of a screen of 568.
+- The key's height is told from its words (`factsKeyHeight`), so the map has its height from the first frame and does not change it. The map is never lower than 120 px.
+- A river's map keeps room for the row that names red hatching (T2211), shown or not: the two stay within 40% and the map's height never moves for it.
+- A higher screen, a window at 200% zoom (its map scrolls away) and the computer's two sides are as before.
+
+## Acceptance
+- [x] Core tests of the height, the key's rows and the whole lake in its room.
+- [x] Web export on staging's data: Okanagan and Mill Lake and Vedder River take 39 to 40% at 320x568, 360x640 (also larger text) and 375x667; at 390x844 Okanagan Lake is as before.
+- [ ] One independent review.
+- [ ] The Mac's look on a low screen (T1600's cloud page, line 91).

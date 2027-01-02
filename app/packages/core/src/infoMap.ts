@@ -199,6 +199,21 @@ export function infoMapLockAt(cam: { readonly lon: number; readonly lat: number;
 
 /** The Facts map's least and greatest height on a phone, px (T2197, jasij 2027-01-02: "facts map is too small"), and its one height in a low window. */
 export const FACTS_MAP_HEIGHT = { min: 250, max: 330, low: 160 } as const;
+/** (T2214, jasij 2027-01-02 "Yes, put it in") (`LEAST`: a lower map shows no lake; only the largest text, with a key of four rows, comes to it.) A screen lower than this, px, is a small phone's: there the map and the key under it take no more than this part of its height, and stay on top. */
+const SMALL_SCREEN = 700, SMALL_SHARE = 0.4, LEAST = 120;
+/** What the map and its key may take together on a screen this high, px; null: a screen with room or not known yet, or a low window, whose map scrolls. */
+export const factsMapMost = (screen: number, low: boolean): number | null => (low || !screen || screen >= SMALL_SCREEN ? null : Math.floor(screen * SMALL_SHARE));
+/** The height of the key under the map, px: its marks with their words in rows across `width`, as `ui-native` `MapKeys` lays them. Told from the words, so the map never changes its height once drawn. */
+export function factsKeyHeight(marks: readonly { readonly words: string; /** the mark's own width */ readonly mark: number }[], o: { readonly width: number; readonly edge: number; readonly scale: number }): number {
+  if (!marks.length) return 0;
+  const room = o.width - 2 * o.edge, GAP = 16, LETTER = 7;
+  let rows = 1, x = 0;
+  for (const m of marks) {
+    const w = m.mark + 4 + m.words.length * LETTER * o.scale;
+    if (x > 0 && x + GAP + w > room) { rows++; x = w; } else x += (x > 0 ? GAP : 0) + w;
+  }
+  return Math.ceil(rows * Math.max(30, 18 * o.scale) + (rows - 1) * 4 + 18);
+}
 /** What the two corner pieces take: the name chip's own height (44 px), and half of it for the credits row. */
 export const FACTS_MAP_PIECE = 44;
 /** The rest of the top row: the map's own switch (Map | Satellite | Chart) is this much lower than a name chip's row. */
@@ -235,15 +250,15 @@ export interface FactsMapFrame {
  * B.C. round it (r52-others-3): the room is then at the sides, where such a window has it to spare, unless that shows the water smaller.
  */
 export function factsMapFrame(box: readonly [number, number, number, number],
-                              o: { readonly width: number; readonly edge: number; readonly maxZoom: number; readonly low?: boolean }): FactsMapFrame {
+                              o: { readonly width: number; readonly edge: number; readonly maxZoom: number; readonly low?: boolean; /** the most the map may take, px (`factsMapMost` less the key) */ readonly most?: number | null }): FactsMapFrame {
   const H = FACTS_MAP_HEIGHT, room = { top: o.edge + FACTS_MAP_PIECE + (o.low ? 0 : SWITCH), right: o.edge, bottom: o.edge + FACTS_MAP_PIECE / 2, left: o.edge };
   const framed = (r: FactsMapFrame["room"]): FactsMapFrame => {
     const wanted = Math.max(1, o.width - r.left - r.right) * boxAspect(box) + r.top + r.bottom;
-    const height = o.low ? H.low : Math.round(Math.min(H.max, Math.max(H.min, wanted)));
+    const height = o.low ? H.low : Math.round(Math.min(o.most == null ? H.max : Math.max(LEAST, o.most), H.max, Math.max(H.min, wanted)));
     return { height, camera: fitCameraIn(box, o.maxZoom, o.width, height, r), room: r };
   };
   const upright = framed(room);
-  if (!o.low) return upright;
+  if (!o.low && upright.height >= H.min) return upright;
   const half = FACTS_MAP_PIECE / 2;                 // a mark at the water's very end is drawn whole
   const sides = { top: half, right: o.edge + FACTS_MAP_PIECE + half, bottom: half, left: o.edge + FACTS_MAP_NAME + half };
   if (o.width - sides.left - sides.right < 1) return upright;

@@ -3,7 +3,7 @@
  * (Englishman River: salmon up to 16.1 km, steelhead up to 33.6 km, its falls numbered on the stem). Whole strings (AGENTS 33).
  */
 import { describe, expect, it } from "vitest";
-import { boxWithMarks, factsMapFrame, INFO_MAP_WIDEST, infoMapLock, infoMapLockAt, INFO_MAP_WORDS, STREAM_MARK_CLUSTER_PROPERTIES, streamMarkRange, accessClusterImage, accessKey, accessKeyLabel, accessMarkImage, accessPrivateIcons, accessNeedsOsmCredit, accessPrivateKey, ACCESS_PRIVATE_CLUSTER, lakeAccessMapLabel, ACCESS_PRIVATE_MARK, lakeGetsPinnedMap, streamMapView } from "./infoMap";
+import { boxWithMarks, factsKeyHeight, factsMapFrame, factsMapMost, INFO_MAP_WIDEST, infoMapLock, infoMapLockAt, INFO_MAP_WORDS, STREAM_MARK_CLUSTER_PROPERTIES, streamMarkRange, accessClusterImage, accessKey, accessKeyLabel, accessMarkImage, accessPrivateIcons, accessNeedsOsmCredit, accessPrivateKey, ACCESS_PRIVATE_CLUSTER, lakeAccessMapLabel, ACCESS_PRIVATE_MARK, lakeGetsPinnedMap, streamMapView } from "./infoMap";
 import { fitCamera } from "./ladder";
 import { mainStem } from "./infoReach";
 import type { AccessPoint } from "./infoAccess";
@@ -210,6 +210,29 @@ describe("boxWithMarks (T1829)", () => {
   });
   it("is the lake's own box where the release has no marks", () => {
     expect([boxWithMarks(LAKE, null), boxWithMarks(LAKE, [])]).toEqual([LAKE, LAKE]);
+  });
+});
+
+describe("(T2214) a small phone: the map and its key take 40% of the screen at most", () => {
+  const words = (...w: string[]) => w.map((x) => ({ words: x, mark: 24 })), OKANAGAN = [...words("Boat launch", "Dock", "Marina", "Campground"), { words: "May be private", mark: 48 }];
+  it("only on a low screen, and not where the map scrolls away", () => {
+    expect([568, 667, 699, 700, 844].map((h) => factsMapMost(h, false))).toEqual([227, 266, 279, null, null]);
+    expect([factsMapMost(422, true), factsMapMost(0, false)]).toEqual([null, null]);
+  });
+  // measured in a browser: Okanagan Lake's key is 80 px at 320, 360 and 375 wide, one row is 36 to 41
+  it("the key's height from its words: no less than it is drawn, more rows with larger text", () => {
+    for (const width of [320, 360, 375]) expect(factsKeyHeight(OKANAGAN, { width, edge: 16, scale: 1 })).toBe(82);
+    expect([factsKeyHeight(words("Campground"), { width: 320, edge: 16, scale: 1 }), factsKeyHeight([], { width: 320, edge: 16, scale: 1 })]).toEqual([48, 0]);
+    expect(factsKeyHeight(OKANAGAN, { width: 320, edge: 16, scale: 1.3 })).toBe(116);
+  });
+  // MUTATION: drop `most` -> a map of 330 px on a screen of 568
+  it("a map with a most is never higher, and the whole lake is still in its room", () => {
+    const box = [-119.9, 49.5, -119.3, 50.35] as const, f = factsMapFrame(box, { width: 320, edge: 16, maxZoom: 15, most: 145 });
+    expect(f.height).toBe(145);
+    const px = 512 * 2 ** f.camera.zoom, y = (lat: number) => (0.5 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / (2 * Math.PI)) * px;
+    expect(y(box[1]) - y(box[3])).toBeLessThanOrEqual(145 - f.room.top - f.room.bottom + 0.5);
+    expect(factsMapFrame(box, { width: 320, edge: 16, maxZoom: 15, most: null }).height).toBe(330);
+    expect(factsMapFrame(box, { width: 320, edge: 16, maxZoom: 15, most: 60 }).height).toBe(120);
   });
 });
 

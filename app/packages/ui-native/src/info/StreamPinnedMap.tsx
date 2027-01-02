@@ -7,7 +7,7 @@
  */
 import { useContext, useMemo, useState } from "react";
 import { View } from "react-native";
-import { CHART_MAP_LOCK, factsMapFrame, fitCameraIn, INFO_MAP_WORDS, infoMapLock } from "@app/core";
+import { CHART_MAP_LOCK, factsKeyHeight, factsMapFrame, fitCameraIn, INFO_MAP_WORDS, infoMapLock, MAP_KEY } from "@app/core";
 import { useWindowClass, type StreamMapModel } from "@app/ui";
 import { reachKeyColours } from "@app/map/colours";
 import type { MapProps, TileEndpoints } from "@app/map";
@@ -19,6 +19,7 @@ import { FactsWindowContext } from "../shell/factsWindow";
 import { FactsWindowCover } from "../shell/FactsWindowCover";
 import { useFactsWindowSlot } from "../shell/useFactsWindowSlot";
 import { ClosedLandKey } from "../shell/KeyBody";
+import { useCappedScale } from "../textScale";
 import { MAP_EDGE, type Palette } from "../theme";
 import { BigMapOver, useBigMap, useStreamPlaces, type GoTo } from "./BigMap";
 import { BarKey, barRoom, GroundSwitch, MapKeys } from "./FactsMapBar";
@@ -40,20 +41,25 @@ function Swatch({ colour, dashed }: { colour: string; dashed: boolean }) {
  * (T1507, owner 2026-12-10: "A: pinned at top") PINNED THE WAY A LAKE'S IS (owner 2026-12-09: "i think the stream map should also be stickied the same way"): the same height rule
  * (`factsMapFrame`), corner button and words on the map. `fill`: the wide split's map pane. Draws nothing without a model that has a map.
  */
-export function StreamPinnedMap({ model, tiles, theme, palette, basemap, width, name = null, fill = false, low = false, paneHeight = 600, page = null, go = null, testID = "stream-pinned-map" }: {
+export function StreamPinnedMap({ model, tiles, theme, palette, basemap, width, name = null, fill = false, low = false, most = null, paneHeight = 600, page = null, go = null, testID = "stream-pinned-map" }: {
   /** the page's height, that the map may grow to */ page?: number | null; /** a place asked for by the page */ go?: GoTo | null;
   model: StreamMapModel; tiles: TileEndpoints; theme: string; palette: Palette; basemap?: MapProps["basemap"];
   width: number; name?: string | null; fill?: boolean; paneHeight?: number; testID?: string;
   /** (T1817) in a low window: the least height (core `factsMapFrame`) */
   low?: boolean;
+  /** (T2214) the most the map and its key may take on a small phone, px (core `factsMapMost`) */
+  most?: number | null;
 }) {
   const { view, stem, box, key } = model;
+  // (T2214) the row that names closed land (T2211) has its room kept too: it comes and goes with the map, and the map's height never moves for it
+  const scale = useCappedScale(), legend = view.words ? null : view.reach?.legend;
+  const keyHeight = useMemo(() => factsKeyHeight([...(legend ?? []).map((l) => ({ words: l.words, mark: 24 })), { words: MAP_KEY.land.closed, mark: 48 }], { width, edge: MAP_EDGE, scale }), [legend, width, scale]);
   const frame = useMemo(() => {
     if (!box) return null;
     if (fill) return { height: paneHeight, camera: fitCameraIn(box, FRAME_MAX_ZOOM, width, paneHeight, barRoom(FRAME_PAD, low)), pad: FRAME_PAD, room: null };
-    const f = factsMapFrame(box, { width, edge: MAP_EDGE, maxZoom: FRAME_MAX_ZOOM, low });
+    const f = factsMapFrame(box, { width, edge: MAP_EDGE, maxZoom: FRAME_MAX_ZOOM, low, most: most && most - keyHeight });
     return { height: f.height, camera: f.camera, pad: f.room.top, room: f.room };
-  }, [box, width, fill, low, paneHeight, name, view.reach]);
+  }, [box, width, fill, low, most, keyHeight, paneHeight, name, view.reach]);
   // (T1536 A) each "Along the river" number is named on the map once zoomed in (`INFO_NAMES_FROM`)
   const info = useMemo(() => ({ key, box, stem, reach: view.reach, marks: view.marks, access: null,
                                 names: Object.fromEntries((view.along?.rows ?? []).map((r) => [r.n, r.words])) }), [key, box, stem, view]);

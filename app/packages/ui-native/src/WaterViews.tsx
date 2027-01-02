@@ -24,9 +24,10 @@ import { useInert } from "./inert";
 import { useGiveBack } from "./useSay";
 import { PageScroll } from "./PageScroll";
 import { useLowWindow } from "./lowWindow";
+import { useCappedScale } from "./textScale";
 import { useKeptPlace } from "./keptPlace";
 import { regsScrollKey } from "./regs/scrollMemory";
-import { boxWithMarks, FACTS_CARD_WORDS, fitCameraIn, hatchCard, quickCell, riverLine, runsAnswer, STOCKING_WORDS, stockedBy, stockYears, conditionsOpening, fishSeen, factsMapFrame, HATCH_WORDS, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoNoun, infoTiles, runsDoubt, isEnvironment, lakeAccessMapLabel, LAKE_INFO_WORDS, DEPTH_CHART_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, NET_WORDS, noRunWords, RUN_WORDS, runSheet, stockingOf, runsTable, WATER_SCREEN_WORDS, waterNoun, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
+import { boxWithMarks, FACTS_CARD_WORDS, fitCameraIn, hatchCard, quickCell, riverLine, runsAnswer, STOCKING_WORDS, stockedBy, stockYears, conditionsOpening, fishSeen, accessKey, accessPrivateIcons, accessPrivateKey, factsKeyHeight, factsMapFrame, factsMapMost, lakeDepths, HATCH_WORDS, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoNoun, infoTiles, runsDoubt, isEnvironment, lakeAccessMapLabel, LAKE_INFO_WORDS, DEPTH_CHART_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, NET_WORDS, noRunWords, RUN_WORDS, runSheet, stockingOf, runsTable, WATER_SCREEN_WORDS, waterNoun, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
 import { openProbe, type ItemId, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
 import { isPrerendering, LayoutWidthContext, useBcToday, useDepthUnit, useUnits, type PanelFeed } from "@app/ui";
 import type { MapProps, TileEndpoints } from "@app/map";
@@ -343,7 +344,13 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   // (T1817) a low window (a phone at 200% zoom: too narrow for two sides): the map is the least height and scrolls away with the facts
   const low = lowWindow && !split;
   const pane = mapOnly ? { width: layoutWidth ?? win.width, height: win.height } : sideways ? { width: phoneWidth / 2, height: Math.max(1, win.height - WATER_FRAME.headerHeight - DOCKED_BAR) } : splitPane(win);
-  const frame = useMemo(() => (box && !split ? factsMapFrame(box, { width: phoneWidth, edge: MAP_EDGE, maxZoom: PIN_FIT.maxZoom, low }) : null), [box, split, phoneWidth, low]);
+  // (T2214) on a small phone the map and its key take 40% of the screen at most, so the facts under them have room
+  const most = split ? null : factsMapMost(win.height, low), scale = useCappedScale(), deepest = sheet.state === "ready" && lakeDepths(lakeFeed?.facts ?? null, (sheet.value?.sections ?? []).map(Number)).deepestM !== null;
+  const keyHeight = useMemo(() => {
+    const own = accessPrivateKey(access), marks = [...(deepest ? [{ words: "000+ ft", mark: 84 }] : []), ...accessKey(access).map((k) => ({ words: k.words, mark: 24 })), ...(own ? [{ words: own, mark: 24 * accessPrivateIcons(access).length }] : [])];
+    return factsKeyHeight(marks, { width: phoneWidth, edge: MAP_EDGE, scale });
+  }, [access, deepest, phoneWidth, scale]);
+  const frame = useMemo(() => (box && !split ? factsMapFrame(box, { width: phoneWidth, edge: MAP_EDGE, maxZoom: PIN_FIT.maxZoom, low, most: most && most - keyHeight }) : null), [box, split, phoneWidth, low, most, keyHeight]);
   const mapCamera = useMemo(() => (box ? frame?.camera ?? fitCameraIn(box, PIN_FIT.maxZoom, pane.width, pane.height, barRoom(PIN_FIT.pad, sideways)) : null), [box, frame, pane.width, pane.height, sideways]);
   // (owner 2026-11-30) the pinned map is held to the lake, framed as above: a pan or a zoom out stops around it
   const mapLock = useMemo(() => (box ? infoMapLock(box, frame
@@ -442,7 +449,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   );
   const streamPinMap = streamPinned && (
     <StreamPinnedMap key={item} model={streamMap.value!} tiles={tiles!} theme={theme ?? "light"} palette={palette} basemap={basemap}
-                     width={splitMap ? pane.width : phoneWidth} name={chipped ? name ?? "" : null} fill={!!splitMap} low={low || sideways} paneHeight={pane.height} page={pageHeight} go={desk?.side === "map" ? desk.go : goTo} />
+                     width={splitMap ? pane.width : phoneWidth} name={chipped ? name ?? "" : null} fill={!!splitMap} low={low || sideways} most={most} paneHeight={pane.height} page={pageHeight} go={desk?.side === "map" ? desk.go : goTo} />
   );
   // (T1629) any lake that gets the pinned map (charted, or uncharted with access marks), not the charted alone: an uncharted lake's Facts page drew without
   // its map's room, then the map came in above the tiles and pushed the page down.

@@ -636,6 +636,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     the word the row "Best gauge to check". (c) Vedder River, Conditions, press "3 gauges": each row has bars and a word, no per cent. (d) A gauge with a red line: with the largest text no word of it is cut, and in the table "Today" fits its
     column where that row is there. (e) Any gauge's page: the button "Open on the website" is still there and opens the browser. (f) Conditions map, press "Forecast": the list begins with the name of one area. The lines below dams
     (Capilano at Canyon) need staging's feeds worker of this branch.
+92. T2214, a lower Facts map on a small phone. BEFORE MERGE, a build of its commit on staging's data, on a screen lower than 700 points (an iPhone SE simulator, 667 points; an Android emulator at 360 x 640). (a) Okanagan Lake > Facts:
+    the map with its key takes at most 40% of the screen, the whole lake is in view, no word of the key is cut, and the map does not change its height while the page opens. Scroll: it stays on top. (b) Vedder River > Facts: the same. (c) Largest
+    text: the same lake, the map is still there and the key whole. (d) The usual tall phone: Okanagan Lake's map is as high as before.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).
