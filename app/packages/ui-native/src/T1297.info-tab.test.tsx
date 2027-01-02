@@ -238,7 +238,7 @@ describe("(T1506, T1535) a charted lake's map keeps its place from the first fra
     expect(await screen.findByTestId("info-depth-map")).toBeTruthy();
     expect(screen.queryByTestId("info-depth-map-space")).toBeNull();
   });
-  it("(T2214) on a small phone that place and the map are lower, by the page's own height: what a keyboard leaves of the window moves nothing", async () => {
+  it("(T2217) on a small phone that place and the map are lower, by the page's own height: what a keyboard leaves of the window moves nothing", async () => {
     const page = vi.spyOn(document.documentElement, "clientHeight", "get");
     const heights = async () => {
       let give: (b: typeof BOX) => void = () => undefined;

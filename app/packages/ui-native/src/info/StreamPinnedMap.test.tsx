@@ -74,7 +74,7 @@ describe("(T1332) the stream's map", () => {
     fireEvent.click(screen.getByTestId("mini-map-clear"));
     expect(screen.queryByTestId("facts-map-keys")).toBeNull();
   });
-  it("(T2214) on a small phone the room of that row is kept from the start: the map's height never moves for it, and the two stay within the most", () => {
+  it("(T2217) on a small phone the room of that row is kept from the start: the map's height never moves for it, and the two stay within the most", () => {
     pinned(ENGLISHMAN, STEM, 227);
     const height = () => JSON.parse(screen.getByTestId("mini-map").textContent!).height;
     const before = height();

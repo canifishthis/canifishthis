@@ -344,7 +344,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   // (T1817) a low window (a phone at 200% zoom: too narrow for two sides): the map is the least height and scrolls away with the facts
   const low = lowWindow && !split;
   const pane = mapOnly ? { width: layoutWidth ?? win.width, height: win.height } : sideways ? { width: phoneWidth / 2, height: Math.max(1, win.height - WATER_FRAME.headerHeight - DOCKED_BAR) } : splitPane(win);
-  // (T2214) on a small phone the map and its key take 40% of the screen at most, so the facts under them have room. The page's own height: a keyboard does not move the map
+  // (T2217) on a small phone the map and its key take 40% of the screen at most, so the facts under them have room. The page's own height: a keyboard does not move the map
   const most = factsMapMost(usePageHeight(), low || split), scale = useCappedScale(), deep = sheet.state === "ready" && lakeDepths(lakeFeed?.facts ?? null, (sheet.value?.sections ?? []).map(Number)).deepestM !== null;
   const mapMost = useMemo(() => factsMapOver(most, factsKeyHeight(lakeKeyMarks(access, deep), { width: phoneWidth, edge: MAP_EDGE, scale })), [most, access, deep, phoneWidth, scale]);
   const frame = useMemo(() => (box && !split ? factsMapFrame(box, { width: phoneWidth, edge: MAP_EDGE, maxZoom: PIN_FIT.maxZoom, low, most: mapMost }) : null), [box, split, phoneWidth, low, mapMost]);

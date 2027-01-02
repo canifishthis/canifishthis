@@ -1,10 +1,10 @@
-# T2214 — The Facts page's map is lower on a small phone
+# T2217 — The Facts page's map is lower on a small phone
 
 Status: IN PROGRESS — the pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2214 | The Facts page's map is lower on a small phone | IN PROGRESS | | The Mac's look on a low screen |
+| T2217 | The Facts page's map is lower on a small phone | IN PROGRESS | | The Mac's look on a low screen |
 
 Release: this release
 Affects: both apps
@@ -20,6 +20,7 @@ Source: the screens audit of 2027-01-02, the card `hunt3-screens-small-phone-fac
 - The key's height is told from its words (`factsKeyHeight`), so the map has its height from the first frame and does not change it. The map is never lower than 120 px: with the largest text and a key of many rows the two take more than 40%.
 - A river's map keeps room for the row that names red hatching (T2211), shown or not: the two stay within 40% and the map's height never moves for it.
 - The height is the page's own: a phone's keyboard does not move the map.
+- On a phone the browse map fits the lake again when the slot it is seen through changes its height (`factsSlotKey`). The slot opens before the lake's marks are in and gets lower over their key; the map kept the camera of the taller slot and cut off the south of Okanagan Lake (the Mac, Android 360 x 640).
 - A higher screen, a window at 200% zoom (its map scrolls away) and the computer's two sides are as before.
 
 ## Acceptance

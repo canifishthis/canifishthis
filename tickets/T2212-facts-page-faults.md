@@ -30,7 +30,7 @@ Source: the screens audit of 2027-01-02, the cards `hunt3-screens-…` on the fi
 - **A flow under zero** by less than 0.1 m³/s (a dry or frozen gauge's small error) is 0, in the app, the website and the shared picture (`figureIn`). A bigger one stays: the tide can turn a river (T1968).
 
 ## Left
-- The seventh card (`small-phone-facts`, a lower map on a low screen) is T2214.
+- The seventh card (`small-phone-facts`, a lower map on a low screen) is T2217.
 - Not part of the yes, and not changed: a lake that goes on outside B.C. does not say "in B.C." on its card; on the Stocked fish card there is an empty space under "Usually next" (`Answer`'s
   `flexBasis` in a column), as before.
 

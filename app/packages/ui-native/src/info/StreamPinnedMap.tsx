@@ -47,7 +47,7 @@ export function StreamPinnedMap({ model, tiles, theme, palette, basemap, width, 
   width: number; name?: string | null; fill?: boolean; paneHeight?: number; testID?: string;
   /** (T1817) in a low window: the least height (core `factsMapFrame`) */
   low?: boolean;
-  /** (T2214) the most the map and its key may take on a small phone, px (core `factsMapMost`) */
+  /** (T2217) the most the map and its key may take on a small phone, px (core `factsMapMost`) */
   most?: number | null;
 }) {
   const { view, stem, box, key } = model;

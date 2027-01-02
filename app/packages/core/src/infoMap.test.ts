@@ -213,7 +213,7 @@ describe("boxWithMarks (T1829)", () => {
   });
 });
 
-describe("(T2214) a small phone: the map and its key take 40% of the screen at most", () => {
+describe("(T2217) a small phone: the map and its key take 40% of the screen at most", () => {
   const at = (kind: string, possibly_private = false) => ({ kind, possibly_private }) as AccessPoint, PUBLIC = ["launch", "dock", "marina", "camp"].map((k) => at(k));
   const OKANAGAN = lakeKeyMarks([...PUBLIC, at("launch", true), at("dock", true)], false), one = (o: Partial<{ width: number; scale: number }> = {}) => ({ width: 320, edge: 16, scale: 1, ...o });
   it("only on a low screen, and not where the map scrolls away", () => {

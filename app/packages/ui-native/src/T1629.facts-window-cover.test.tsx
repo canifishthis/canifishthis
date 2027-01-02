@@ -97,6 +97,28 @@ describe("(T1629) the store's reveal", () => {
     expect(result.current.store!.revealed()).toBe(true);
     void store;
   });
+  it("(T2217) a slot that got its height late (the marks' key came in under the map) is fitted again, and covered until that is drawn", () => {
+    const camera = { current: { lon: -123, lat: 49, zoom: 7 } };
+    const browseRef = { current: { measureInWindow: (f: (x: number, y: number, w: number, h: number) => void) => f(0, 0, 360, 640) } };
+    const { result } = renderHook(() => useFactsWindow({ browseKept: true, camera, browseRef: browseRef as never, on: true, front: false }));
+    const store = result.current.store!, tall = { ...spec("lake:a"), height: 250 };
+    act(() => { store.claim(); });
+    act(() => store.set(tall));
+    const first = result.current.win!;
+    act(() => first.drawn!());
+    expect(store.revealed()).toBe(true);
+    act(() => store.set({ ...tall, height: 174 }));
+    const second = result.current.win!;
+    expect(second.fit.key).not.toBe(first.fit.key);   // MUTATION: the key without the slot -> the map keeps the camera for 250 and the lake's south is cut off
+    expect(second.fit.camera).not.toEqual(first.fit.camera);
+    expect(store.revealed()).toBe(false);
+    act(() => first.drawn!());                          // the old camera's draw, said late
+    expect(store.revealed()).toBe(false);
+    act(() => second.drawn!());
+    expect(store.revealed()).toBe(true);
+    act(() => store.set({ ...tall, height: 174, info: {} as never }));   // new marks on the same slot: no new fit, no cover
+    expect([result.current.win!.fit.key, store.revealed()]).toEqual([second.fit.key, true]);
+  });
   it("each opening of the window is a new fit key: a quick Facts -> Rules -> Facts never takes the last opening's draw", () => {
     const camera = { current: { lon: -123, lat: 49, zoom: 7 } };
     const browseRef = { current: { measureInWindow: (f: (x: number, y: number, w: number, h: number) => void) => f(0, 0, 390, 700) } };

@@ -200,7 +200,7 @@ export function infoMapLockAt(cam: { readonly lon: number; readonly lat: number;
 
 /** The Facts map's least and greatest height on a phone, px (T2197, jasij 2027-01-02: "facts map is too small"), and its one height in a low window. */
 export const FACTS_MAP_HEIGHT = { min: 250, max: 330, low: 160 } as const;
-/** (T2214, jasij 2027-01-02 "Yes, put it in") A screen lower than this, px, is a small phone's: there the map and the key under it take no more than this part of its height, and stay on top. */
+/** (T2217, jasij 2027-01-02 "Yes, put it in") A screen lower than this, px, is a small phone's: there the map and the key under it take no more than this part of its height, and stay on top. */
 const SMALL_SCREEN = 700, SMALL_SHARE = 0.4;
 /** The map itself is never lower, or it shows no lake: with the largest text and a key of many rows the two then take more than their part. */
 const LEAST = 120;
