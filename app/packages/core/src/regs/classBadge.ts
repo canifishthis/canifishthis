@@ -59,17 +59,17 @@ const datesOf = (w: LicWords): string => w.period && (w.period as { kind?: strin
 /**
  * (T1879, r37-eyes-1) A designation the book puts to sleep: "Classified Waters Licence or Steelhead Stamp not required until reopened
  * to steelhead fishing" (p.43, the Atnarko and Bella Coola; Burnt Bridge Creek). The pipeline stores the closure it sleeps
- * under (`fields.suspended_while`, rules of its own row) and leaves it out of `holds.designations` while that closure binds
+ * under (`fields.suspended_while`, rules of its own row or of the row it names) and leaves it out of `holds.designations` while that closure binds
  * (`read.designations_in_force`). So, not in force, it sleeps on a day inside its own dates, and on every other day while
  * that closure is one that stands all year (the row's "No Fishing for steelhead", no dates).
  */
 function asleep(inp: RegsInputs, w: LicWords): boolean {
-  const under = (w.fields.suspended_while ?? []) as readonly { readonly rule_id: string }[];
+  const under = (w.fields.suspended_while ?? []) as readonly { readonly rule_id: string; readonly entry_id?: string }[];
   if (!under.length) return false;
   const day = inp.day.month * 100 + inp.day.day;
   if (whenDates({ dates: w.period?.dates } as RuleWhen).some(([a, b]) => (a <= b ? a <= day && day <= b : day >= a || day <= b))) return true;
-  const entry = w.key.slice(0, w.key.lastIndexOf("::"));      // the closure is a rule of the same row
-  return under.some((x) => { const key: RuleKey = `${entry}::${x.rule_id}`, r = inp.rules.byKey?.(key); return !!r && !r.missing && !r.wins.length; });
+  const entry = w.key.slice(0, w.key.lastIndexOf("::"));      // the closure is a rule of the same row, or (T2209) of the one it names
+  return under.some((x) => { const key: RuleKey = `${x.entry_id ?? entry}::${x.rule_id}`, r = inp.rules.byKey?.(key); return !!r && !r.missing && !r.wins.length; });
 }
 
 /** The badge for the page's part on its day; null: no badge (not classified, A out of period, no frame: outside B.C.,

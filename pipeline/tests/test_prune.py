@@ -2,7 +2,12 @@
 
 from dataclasses import replace
 
-from pipeline.atlas.graph.prune import _leaves_at, _nearest_exit, _same_river, loop_nodes, prune_mainstem_loops
+import pytest
+from shapely.geometry import LineString
+
+from pipeline.atlas.graph.prune import (
+    _leaves_at, _nearest_exit, _same_river, join_canal_ends, loop_nodes, prune_mainstem_loops,
+)
 from pipeline.common.models import FlowEdge, NameSource, NameTuple, NodeKind, StreamGraph, StreamNode
 
 MAIN = "100-0001"          # the river's watershed code
@@ -746,3 +751,60 @@ def test_a_channel_the_gap_rule_keeps_stays_when_the_water_also_has_its_own_mout
              "5:0": LineString([(40000, 0), (41000, 0)])}     # creek sits 40 km off where the braid meets the river
     _g, n, _fids = prune_mainstem_loops(g, geoms, reconnect_tributaries=True, max_shift_m=5000.0)
     assert n == 0 and "9:0" in g.nodes
+
+
+def _two_mouths():
+    """A creek (5) with its own mouth on ANOTHER water (7) and a way through the ditch 9, which goes."""
+    nodes = [_n("1:1000", "1", length=5000.0), replace(_n("1:0", "1", length=5000.0), down_m=0.0, up_m=5000.0),
+             _n("9:0", "9"), _n("5:0", "5", wsc=TRIB, name="A Creek"), _n("7:0", "7", wsc="100-0001-0003", name="Other Creek")]
+    g = _graph([("1:1000", "1:0"), ("1:1000", "9:0"), ("9:0", "1:0"), ("5:0", "9:0"), ("5:0", "7:0"), ("7:0", "1:0")], nodes)
+    geoms = {"1:1000": LineString([(5000, 0), (9000, 0)]), "1:0": LineString([(0, 0), (5000, 0)]),
+             "9:0": LineString([(1400, 20), (1600, 20)]), "5:0": LineString([(1500, 50), (1500, 900)]),
+             "7:0": LineString([(500, 0), (500, 900)])}
+    return g, geoms
+
+
+def test_a_listed_creek_keeps_only_its_own_mouth_when_a_ditch_goes():
+    """T2209 (RULINGS T31): the creek by the North Alouette. MUTATION: the list empty -> the creek also joins the river."""
+    def out(**kw):
+        g, geoms = _two_mouths()
+        prune_mainstem_loops(g, geoms, reconnect_tributaries=True, **kw)
+        assert "9:0" not in g.nodes
+        return sorted(e.to_node for e in g.edges if e.from_node == "5:0")
+    assert out() == ["1:0", "7:0"]
+    assert out(own_mouth=frozenset({"5"})) == ["7:0"]
+
+
+def test_a_listed_creek_with_no_other_way_out_is_still_joined():
+    g, geoms = _two_mouths()
+    g = _graph([(e.from_node, e.to_node) for e in g.edges if (e.from_node, e.to_node) != ("5:0", "7:0")], g.nodes.values())
+    prune_mainstem_loops(g, geoms, reconnect_tributaries=True, own_mouth=frozenset({"5"}))
+    assert [e.to_node for e in g.edges if e.from_node == "5:0"] == ["1:0"] or "9:0" in g.nodes
+
+
+def _ditch():
+    """A ditch 9 whose lower end lies on creek 5 at 272 m and which the graph drains nowhere, with a feeder 6."""
+    nodes = [replace(_n("5:0", "5", wsc=TRIB), down_m=0.0, up_m=900.0), _n("9:0", "9"), _n("6:0", "6", wsc=TRIB)]
+    g = _graph([("6:0", "9:0")], nodes)
+    return g, {"5:0": LineString([(0, 0), (900, 0)]), "9:0": LineString([(272, 0), (272, 400)]), "6:0": LineString([(272, 400), (272, 800)])}
+
+
+def test_a_listed_ditch_is_joined_to_the_water_it_ends_on():
+    """T2209: the Salmon River's drain near Falkland. Both adjacency maps know the new edge."""
+    g, geoms = _ditch()
+    assert join_canal_ends(g, geoms, {"9": "5"}) == [("9:0", "5:0", 272.0)]
+    e = g.edges[-1]
+    assert (e.from_node, e.to_node, e.at_measure, e.x, e.y) == ("9:0", "5:0", 272.0, 272.0, 0.0)
+    assert g.up_adj["5:0"] == g.down_adj["9:0"] == [len(g.edges) - 1]
+
+
+def test_a_ditch_end_that_is_wrong_is_refused_and_one_outside_the_build_is_left_out():
+    g, geoms = _ditch()
+    assert join_canal_ends(g, geoms, {"8": "5", "9": "4"}) == []
+    with pytest.raises(SystemExit, match="not on it"):
+        join_canal_ends(g, {**geoms, "5:0": LineString([(0, 9), (900, 9)])}, {"9": "5"})
+    # a small build whose box cut the receiving line short has no end to join: left out
+    assert join_canal_ends(g, {**geoms, "5:0": LineString([(600, 0), (900, 0)])}, {"9": "5"}, whole=False) == []
+    join_canal_ends(g, geoms, {"9": "5"})
+    with pytest.raises(SystemExit, match="already flows"):
+        join_canal_ends(g, geoms, {"9": "5"})

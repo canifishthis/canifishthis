@@ -877,16 +877,18 @@ def bundle_problems(bundle: Path, entries: Mapping[str, Mapping], book: Sequence
 
 
 def _closure_binds(db: sqlite3.Connection, eid: str, rec: Mapping, sid: int, md: tuple[int, int]) -> bool:
-    """Does a closure the designation sleeps under (`suspended_while`, a rule of its own entry with a closure grade)
+    """Does a closure the designation sleeps under (`suspended_while`, a rule with a closure grade: `closure_key`)
     bind the section and hold on the day?"""
     from pipeline.deliver.bundle.read import in_force
+    from pipeline.deliver.bundle.read.licensing import closure_key
     for x in rec.get("suspended_while") or []:
+        key = closure_key(eid, x)
         got = db.execute("SELECT r.when_, r.closure_grade FROM rule r WHERE r.entry_id = ? AND r.rule_id = ?",
-                         (eid, x["rule_id"])).fetchone()
+                         key).fetchone()
         if not got or not got[1]:
             continue
         binds = db.execute("SELECT 1 FROM section_ruleset s JOIN ruleset rs ON rs.set_id = s.set_id WHERE s.sid = ? "
-                           "AND rs.entry_id = ? AND rs.rule_id = ?", (sid, eid, x["rule_id"])).fetchone()
+                           "AND rs.entry_id = ? AND rs.rule_id = ?", (sid, *key)).fetchone()
         if binds and in_force(json.loads(got[0]) if got[0] else None, md) == "yes":
             return True
     return False

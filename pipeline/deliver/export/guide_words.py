@@ -872,8 +872,8 @@ LICENSING_FIELD_TEXT = {
                     "day, where a designation bound there is in force and waives the Steelhead "
                     "Stamp outright (its `stamp_waiver.outright`; Chilko upstream of Brittany "
                     "Creek Jun 11-Oct 31). Outside those dates or sections it holds as written",
-    "suspended_while": "[{rule_id, verbatim}]: dormant while that closure rule (same entry) "
-                       "binds",
+    "suspended_while": "[{rule_id, entry_id, verbatim}]: dormant while any of those closure rules binds (a rule of the "
+                       "same entry, or of `entry_id` where one is given)",
     "law": "{item, verbatim, adds}: what of this record is B.C.'s law and not the row's words (B.C. Reg. 125/90, "
            "Schedule A: its item, and the item's row as the law prints it) — `adds`: `tributaries` (the row gives the "
            "class for the river alone) or `water` (the row gives none)",

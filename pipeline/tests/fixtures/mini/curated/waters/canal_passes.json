@@ -16,5 +16,7 @@
    "why": "Robertson Creek's side channel (177 m) leaves Boot Lagoon and ends in Great Central Lake, above the dam where the Stamp River's January 1 to April 30 closure ends: it said open while the creek beside it is closed. CLOSED IS A READING: by its flow the channel is no tributary of the closed stretch, and it ends about 240 m from the Ash Main Bridge, past the part of the lake page 16 closes; it is closed as a channel of its creek (T1146). To undo: delete this row",
    "source": "owner 2026-12-29 (findings page, hunt3-side-creeks): \"Yes, fix it\"; the card: \"177 m near the hatchery stays open from January to April while the creek itself is closed.\"",
    "added_by": "Claude (T2140), the owner's yes", "added": "2026-12-30"}
- ]
+ ],
+ "_about_own_mouth": "THE CREEKS THAT KEEP ONLY THEIR OWN MOUTH (T2209, RULINGS T31). The atlas build takes needless loops away and joins what flowed into them to the water behind. A creek that has its own mouth elsewhere must not be joined so through a ditch: a ditch stops a river's rules. `blk` is the CREEK, not the ditch. Read by the atlas build (`reach.canal_passes.load_own_mouth`, `graph.prune.prune_mainstem_loops`).",
+ "own_mouth": []
 }

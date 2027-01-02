@@ -9,6 +9,7 @@ import json
 import sqlite3
 from collections import defaultdict
 from pathlib import Path
+from pipeline.deliver.bundle.read.licensing import closure_key
 from pipeline.deliver.bundle.rules import catch_and_release
 from pipeline.regs.parsing import catalogue as C
 from pipeline.common import entry_id as EID
@@ -755,7 +756,7 @@ def _find_suspended_while(K, R, rid, water, add, single):
         for i in K.lic.get(p["licensing_set"], []):
             x = K.d["licensing"].get(i)
             for sw in (x or {}).get("fields", {}).get("suspended_while") or []:
-                k = (x["entry_id"], sw["rule_id"])
+                k = closure_key(x["entry_id"], sw)
                 if k in K.members[p["ruleset"]]:
                     hit = (i, k)
         if hit:

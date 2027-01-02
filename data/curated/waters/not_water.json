@@ -1,5 +1,5 @@
 {
- "_about": "T1808. Polygons that the Freshwater Atlas draws as unnamed lakes but that are NO WATER TO FISH: a swimming pool, or a pond that is gone. The atlas leaves each one out, so it has no rules, no shape on the map and no place in a list. Only for a nameless shape that no stream line on the network runs through; the build refuses another. A piece of the sea goes into sea_shapes.json instead. Hand-written from a recorded owner answer only. Read by the atlas build (`atlas.waters.not_water`); an atlas input (`atlas.inputs.ATLAS_INPUTS`).",
+ "_about": "T1808. Polygons that the Freshwater Atlas draws as unnamed lakes but that are NO WATER TO FISH: a swimming pool, or a pond that is gone. The atlas leaves each one out, so it has no rules, no shape on the map and no place in a list. Only for a nameless shape. One that a stream line runs through names that line (`creek`): the creek then runs on through the place; without it the build refuses the shape. A piece of the sea goes into sea_shapes.json instead. Hand-written from a recorded owner answer only. Read by the atlas build (`atlas.waters.not_water`); an atlas input (`atlas.inputs.ATLAS_INPUTS`).",
  "format": "not_water/1",
  "shapes": [
   {
@@ -59,6 +59,26 @@
    "owner": "q-words-113 (2026-12-24): \"Yes, take them off\"",
    "decided": "2026-12-24",
    "ticket": "T1808"
+  },
+  {
+   "wbk": "329676412",
+   "place": "Heal Lake, the Hartland landfill near Victoria",
+   "at": [
+    48.5392,
+    -123.4651
+   ],
+   "area_ha": 1.68,
+   "creek": "354139324",
+   "why": "There is no water. The lake was drained in 1991 for the landfill, and its name was withdrawn in 1993.",
+   "evidence": [
+    "BC Geographical Names: the record of Heal Lake says it was drained, and its name is rescinded (1993)",
+    "air picture (Esri World Imagery, looked at 2027-01-02): the terraces and roads of the landfill on the shape, no water",
+    "Freshwater Atlas: one nameless creek runs through it (blue line 354139324), 1,102 m below the shape and 280 m above it; the 176 m inside carry the lake's key"
+   ],
+   "against": "The Freshwater Atlas draws the creek across the landfill. It stays drawn: every government line stays (owner 2026-10-29), and nobody has checked the ground.",
+   "owner": "findings page, lake-heal (2027-01-02): \"Yes, take it off\"; then, told that the shape would stay for now: \"Fix those 2 as well?\"",
+   "decided": "2027-01-02",
+   "ticket": "T2208"
   }
  ]
 }
