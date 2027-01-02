@@ -11,7 +11,7 @@ import { factsWindowFit } from "@app/core";
 import { openProbe } from "@app/data";
 import { mapError } from "@app/ui";
 import type { Camera, MapProps } from "@app/map";
-import { factsWindowStore, useFactsWindowClaimedBy, useFactsWindowSpec, type FactsWindowSpec, type FactsWindowStore } from "./factsWindow";
+import { factsSlotKey, factsWindowStore, useFactsWindowClaimedBy, useFactsWindowSpec, type FactsWindowSpec, type FactsWindowStore } from "./factsWindow";
 
 /** (T1629) how long the browse map stays covered after Facts, waiting for the reader's camera to be drawn, before it is shown anyway (reported) */
 export const FACTS_RESTORE_WAIT_MS = 4000;
@@ -110,8 +110,8 @@ export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObjec
         keepZoom: saved.current?.zoom });
       // test bed only: the open probe's marks (`facts-open`): the fit is sent now; the browse map's next rest is `window idle` (`mapbox/View.tsx`)
       if (openProbe.on()) { openProbe.stamp("window fit"); (globalThis as { __t1506Fit?: boolean }).__t1506Fit = true; }
-      setWin({ open: true, creditsBottom: Math.max(0, Math.round(h - (spec.windowY - y) - spec.height)), fit: { key: `facts:${spec.key}:${open}:${Math.round(spec.windowY - y)}:${Math.round(h)}`, bbox: null, camera: cam, instant: true },
-               info: spec.info, look: spec.look ?? null, box: spec.box, lockTo: lock, closedLand: spec.onClosedLand ? { on: spec.onClosedLand, band: { top: spec.windowY - y, height: spec.height } } : null, drawn: () => store.reveal(spec.key),
+      setWin({ open: true, creditsBottom: Math.max(0, Math.round(h - (spec.windowY - y) - spec.height)), fit: { key: `facts:${spec.key}:${open}:${Math.round(spec.windowY - y)}:${Math.round(h)}:${factsSlotKey(spec)}`, bbox: null, camera: cam, instant: true },
+               info: spec.info, look: spec.look ?? null, box: spec.box, lockTo: lock, closedLand: spec.onClosedLand ? { on: spec.onClosedLand, band: { top: spec.windowY - y, height: spec.height } } : null, drawn: () => store.reveal(spec.key, factsSlotKey(spec)),
                back: saved.current ? { camera: saved.current, opens: open } : undefined });
     });
     return () => { alive = false; };

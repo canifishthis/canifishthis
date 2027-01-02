@@ -35,6 +35,9 @@ export interface FactsWindowSpec {
   onClosedLand?: MapProps["onClosedLand"];
 }
 
+/** (T2217) what the fit is worked out from besides the place: the map fits again when it changes. A lake's slot opens before its marks are in, and is lower over their key. */
+export const factsSlotKey = (s: Pick<FactsWindowSpec, "box" | "height" | "room">): string => JSON.stringify([s.box, s.height, s.room]);
+
 export interface FactsWindowStore {
   get(): FactsWindowSpec | null;
   set(s: FactsWindowSpec | null): void;
@@ -45,7 +48,7 @@ export interface FactsWindowStore {
    * (T1629) the browse map has drawn the window's fit whole (camera at rest there, this water lit: `MapProps.onDrawn`): until then the slot
    * stays covered, so the reader never sees the map at the old camera or in the old look. Cleared by a new ask for another water, or none.
    */
-  reveal(key: string): void;
+  reveal(key: string, /** the slot (`factsSlotKey`) that draw was for: one it no longer is stays covered (T2217) */ slot?: string): void;
   revealed(): boolean;
   subscribe(f: () => void): () => void;
 }
@@ -57,10 +60,10 @@ export function factsWindowStore(): FactsWindowStore {
   const subs = new Set<() => void>();
   return {
     get: () => cur,
-    // a re-measure of the same water's slot keeps it shown; another water, or none, covers it again
-    set(s) { if (s === cur) return; if (!s || s.key !== cur?.key) shown = false; cur = s; subs.forEach((f) => f()); },
+    // a re-measure of the same water's slot keeps it shown; another water, a slot that must be fitted again (T2217), or none, covers it again
+    set(s) { if (s === cur) return; if (!s || !cur || s.key !== cur.key || factsSlotKey(s) !== factsSlotKey(cur)) shown = false; cur = s; subs.forEach((f) => f()); },
     // only for the water asked now: a draw said for the water before (its window not yet re-fitted) reveals nothing
-    reveal(key) { if (shown || cur?.key !== key) return; shown = true; subs.forEach((f) => f()); },
+    reveal(key, slot) { if (shown || cur?.key !== key || (slot !== undefined && slot !== factsSlotKey(cur))) return; shown = true; subs.forEach((f) => f()); },
     revealed: () => shown,
     claim() { claims += 1; subs.forEach((f) => f()); let done = false; return () => { if (done) return; done = true; claims -= 1; subs.forEach((f) => f()); }; },
     claimed: () => claims > 0,

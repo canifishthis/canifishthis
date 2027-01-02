@@ -19,7 +19,7 @@ export const FACTS_WINDOW_WAIT_MS = 4000;
 
 export type FactsWindowAsk = Omit<FactsWindowSpec, "windowY" | "height">;
 
-export function useFactsWindowSlot(store: FactsWindowStore | null, askWanted: FactsWindowAsk | null, height: number):
+export function useFactsWindowSlot(store: FactsWindowStore | null, askWanted: FactsWindowAsk | null, height: number, /** (T2217) the slot's height is not final yet (the lake's marks are being read): it is claimed and covered, and asks once it is */ wait = false):
     { ref: RefObject<ComponentRef<typeof View> | null>; onLayout: () => void; on: boolean; covered: boolean } {
   // (T1565) a held map (T1386: the paused card stands where the map would be) is never a window: the browse map's full card would
   // be cut by the Facts content over it. The card then draws its own small map, whose paused card is the compact one that fits it.
@@ -42,18 +42,18 @@ export function useFactsWindowSlot(store: FactsWindowStore | null, askWanted: Fa
     return store.claim();
   }, [store, on]);
   useEffect(() => {
-    if (!store || !ask || y === null) return;
+    if (!store || !ask || y === null || wait) return;
     if (openProbe.on()) openProbe.stamp("window ask");   // test bed only (the open probe)
     store.set({ ...ask, windowY: y, height });
     // (T1570) `look` is a new object each render: only its being there is part of the ask (a slot that gains or loses its look asks again)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `ask` is its parts: a new object each render is no new ask
-  }, [store, on, ask?.key, ask?.box, ask?.maxZoom, ask?.room, ask?.info, !!ask?.look, y, height]);
+  }, [store, on, ask?.key, ask?.box, ask?.maxZoom, ask?.room, ask?.info, !!ask?.look, y, height, wait]);
   // the ask goes with the slot, or with its being a window (T1910: a lake's depth charts are looked at on the card's own map): the next
   // window is covered again until the browse map has drawn it
   useEffect(() => (on ? () => { store?.set(null); } : undefined), [store, on]);
   const covered = on && !revealed;
   useEffect(() => {
-    if (!covered) return undefined;
+    if (!covered || wait) return undefined;   // the browse map's wait, for the fit it was sent
     const t = setTimeout(() => {
       if (openProbe.on()) openProbe.stamp("window gave up");
       // (W46) never silent: the give-up is reported, as a map failure is
@@ -61,6 +61,6 @@ export function useFactsWindowSlot(store: FactsWindowStore | null, askWanted: Fa
       store?.set(null); setGaveUp(true);
     }, FACTS_WINDOW_WAIT_MS);
     return () => clearTimeout(t);
-  }, [covered, store]);
+  }, [covered, store, wait, height]);
   return { ref, onLayout, on, covered };
 }

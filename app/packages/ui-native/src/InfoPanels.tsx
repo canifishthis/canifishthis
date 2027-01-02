@@ -143,7 +143,7 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
    * (T1506) this slot is a window onto the browse map kept under the card (`shell/factsWindow.ts`) when the Shell offers one: the
    * lake's box, the room kept clear and the closest zoom. Null: this map draws its own (always, in the wide split).
    */
-  onMap?: { box: readonly [number, number, number, number]; room: { top: number; right: number; bottom: number; left: number }; maxZoom: number; key: string } | null;
+  onMap?: { box: readonly [number, number, number, number]; room: { top: number; right: number; bottom: number; left: number }; maxZoom: number; key: string; /** (T2217) the lake's marks are being read, and their key makes this map lower: it asks once they are in */ wait?: boolean } | null;
   /** (T1910) the Province's scanned depth charts of this lake; null: it has none, and nothing of them is drawn */
   charts?: LakeCharts | null;
   /** (T2144) how often the "Depth charts" link was pressed: each press opens the menu */
@@ -178,7 +178,7 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
   // (T1570, owner 2026-12-14 "A: grey others") a lake's chart is always on and the other waters are grey, as the Map tab draws them
   // (T1910) while its charts are looked at, the card draws its own map: the browse map keeps its own look and camera
   const slot = useFactsWindowSlot(store, store && onMap && !fill && !chart.active && !grown.big ? { key: depths.drawn ? onMap.key : `${onMap.key}:plain`, box: onMap.box, maxZoom: onMap.maxZoom, room: onMap.room, info,
-    look: { ...look, sections } } : null, height);
+    look: { ...look, sections } } : null, height, onMap?.wait);
   const floats = fill && !low;   // a phone held sideways: the map is too low for a card on it
   const bar = !chart.active && hasKey && (
     <MapKeys palette={palette} floating={floats}>

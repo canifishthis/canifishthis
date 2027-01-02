@@ -63,7 +63,7 @@ describe("the pinned map's own bar (jasij 2027-01-02)", () => {
   });
 });
 
-const pinned = (f = ENGLISHMAN, stem = STEM) => render(<StreamPinnedMap model={model(f, stem)} tiles={{} as never} theme="light" palette={LIGHT} width={360} page={700} />);
+const pinned = (f = ENGLISHMAN, stem = STEM, most: number | null = null) => render(<StreamPinnedMap model={model(f, stem)} tiles={{} as never} theme="light" palette={LIGHT} width={360} page={700} most={most} />);
 
 describe("(T1332) the stream's map", () => {
   it("(T2211) red hatched land is named under the map while some is in view, and only then", () => {
@@ -73,6 +73,14 @@ describe("(T1332) the stream's map", () => {
     expect(screen.getByTestId("facts-map-keys").textContent).toBe("No entry or no fishing");
     fireEvent.click(screen.getByTestId("mini-map-clear"));
     expect(screen.queryByTestId("facts-map-keys")).toBeNull();
+  });
+  it("(T2217) on a small phone the room of that row is kept from the start: the map's height never moves for it, and the two stay within the most", () => {
+    pinned(ENGLISHMAN, STEM, 227);
+    const height = () => JSON.parse(screen.getByTestId("mini-map").textContent!).height;
+    const before = height();
+    expect(before).toBe(181);   // 227 less a row of 46. MUTATION: leave the closed land's row out of the key's height -> 227, and 273 with the row
+    fireEvent.click(screen.getByTestId("mini-map-closed"));
+    expect(height()).toBe(before);
   });
   it("Englishman River: the map handed the reach and the numbers, and held to its water", () => {
     pinned();

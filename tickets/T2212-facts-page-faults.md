@@ -1,10 +1,10 @@
 # T2212 — The Facts page: six groups of faults from the screens audit
 
-Status: IN PROGRESS — the pull request
+Status: DONE (9b32e9b61) — merged in PR 1641
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2212 | The Facts page: six groups of faults from the screens audit | IN PROGRESS | | The Mac's look on both phones |
+| T2212 | The Facts page: six groups of faults from the screens audit | DONE | 9b32e9b61 | |
 
 Release: this release
 Affects: both apps
@@ -30,7 +30,7 @@ Source: the screens audit of 2027-01-02, the cards `hunt3-screens-…` on the fi
 - **A flow under zero** by less than 0.1 m³/s (a dry or frozen gauge's small error) is 0, in the app, the website and the shared picture (`figureIn`). A bigger one stays: the tide can turn a river (T1968).
 
 ## Left
-- The seventh card (`small-phone-facts`, a lower map on a low screen) has its own pull request: the owner sees pictures first.
+- The seventh card (`small-phone-facts`, a lower map on a low screen) is T2217.
 - Not part of the yes, and not changed: a lake that goes on outside B.C. does not say "in B.C." on its card; on the Stocked fish card there is an empty space under "Usually next" (`Answer`'s
   `flexBasis` in a column), as before.
 
@@ -40,4 +40,4 @@ Source: the screens audit of 2027-01-02, the cards `hunt3-screens-…` on the fi
 - [x] One independent review: nothing that must stop it; its points on months, the screen reader's words, and the switch's width are in. Left: one old pair of years in a row still makes a lake of every second
   year a yearly one for "Usually next" (4 lakes); a visit's own list
   can still show a flow under zero (`spots/words.ts`), and the runs page's bars have no pale days (it says them in words).
-- [ ] The Mac's look on both phones (T1600's cloud page, line 90).
+- [x] The Mac's look on both phones (T1600's cloud page, line 90): every press passed, Mill Lake's size buttons too. The choice between the two "no run" lines came later and was looked at in the web export only.
