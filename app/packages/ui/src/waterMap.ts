@@ -355,16 +355,16 @@ export function showRegsActions(onScreen: ItemId, item: ItemId, partIx: number, 
  * (T1023, a staging report of 2026-11-23: show the section it flows into, not the other water's rules) it opens on its MAP,
  * framed on that part (a water with no Map view opens on its first, `openWater`): the link was pressed on a map.
  */
-export function exitAction(item: ItemId, part: number | null, group?: readonly ItemId[]): RouteAction {
-  return openWater({ item, part, view: "map", group });
+export function exitAction(item: ItemId, part: number | null, group?: readonly ItemId[], view: "map" | "conditions" = "map"): RouteAction {
+  return openWater({ item, part, view, group });
 }
 
 /** ▲ / ▼ into the water this one goes on from or as (`water_continue`): that water, its Map in front, on the part it
  *  meets this one. A river that changes its name is ONE system (owner 2026-10-22 late), so it REPLACES the water on
  *  screen (the route's `cross`) — to and fro never stacks, and one back leaves the system for where it was opened
  *  from. "Flows into" (`exitAction`) from a tributary stays a layer. */
-export function crossAction(item: ItemId, part: number): RouteAction {
-  return { type: "cross", item, part };
+export function crossAction(item: ItemId, part: number, view?: "conditions"): RouteAction {
+  return { type: "cross", item, part, ...(view ? { view } : {}) };
 }
 
 /**

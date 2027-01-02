@@ -1,7 +1,8 @@
 """SILT's sums (T2177): how clear each stretch of river is likely to be on a day, from the flow of the gauges round it and the rain on its land.
 
-A stretch's guess is log10 of its turbidity (NTU), in three parts: its own line through season, flow and rain (`coef`); how far the samples
-of its season lie from that line (`sampled`); and a correction that small trees learned on 8,939 lab samples of other rivers.
+A stretch's guess is log10 of its turbidity (NTU), in four parts: its own line through season, flow and rain (`coef`); how far the samples
+of its season lie from that line (`sampled`); a correction that small trees learned on 8,939 lab samples of other rivers; and, last, `level`
+(T2206): how far anglers' reports say that the stretch lies from all that. It is not in the samples, so the trees do not see it.
 """
 
 from __future__ import annotations
@@ -100,7 +101,7 @@ def guess(b: Bundle, day: np.datetime64, q: np.ndarray, n3: np.ndarray) -> np.nd
     k = season(day)
     line = (x * b["coef"]).sum(1) + b["sampled"][:, k]
     table = np.c_[q, n3, line, b["usual"][:, k]].astype("f4")
-    return line + np.mean([tree.predict(table) for tree in b.trees], 0)
+    return line + np.mean([tree.predict(table) for tree in b.trees], 0) + b.tables.get("level", 0.0)  # a bundle from before T2206 has none
 
 
 def steps(v: np.ndarray) -> np.ndarray:

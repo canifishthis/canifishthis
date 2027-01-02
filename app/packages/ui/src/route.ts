@@ -204,9 +204,9 @@ export type RouteAction =
    * (Owner 2026-10-22 late, "a river that changes its name is ONE system") ▲ / ▼ off the end of a water into the water
    * it CONTINUES AS / FROM (`water_continue`: the Vedder ↔ Chilliwack): that water at `part`, its Map in front, IN
    * PLACE of the top frame — so to and fro never stacks and one back leaves the whole system. Built ONLY by
-   * `crossAction` (waterMap.ts). Nothing in browse mode.
+   * `crossAction` (waterMap.ts). Nothing in browse mode. `view`: stepped from the map beside Conditions, it stays there.
    */
-  | { type: "cross"; item: ItemId; part: number }
+  | { type: "cross"; item: ItemId; part: number; view?: "conditions" }
   /** `leave` (T2168): out of the water at once, past the view held (`WaterFrame.last`): the header's ‹, Escape, a tap taken back. */
   | { type: "back"; leave?: true }
   /**
@@ -412,7 +412,7 @@ export function reduce(r: Route, a: RouteAction): Route {
       return f === null ? r : enter(r, f);
     }
     case "cross": {                 // one system: the top frame is replaced (a water already under it is gone back to)
-      const f = opened({ type: "openWater", item: a.item, part: a.part, view: "map" });
+      const f = opened({ type: "openWater", item: a.item, part: a.part, view: a.view ?? "map" });
       if (f === null) return r;
       const under = { ...r, stack: r.stack.slice(0, -1) };
       return enter(under, under.stack.some((s) => sameWater(s, f)) ? f : turned(top(r), f));

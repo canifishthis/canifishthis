@@ -16,10 +16,10 @@ import type { PhotoSource, PickedPhoto } from "@app/data/spots";
 /** What this platform can offer. */
 export const PHOTO_SOURCES: readonly PhotoSource[] = ["library", "camera"];
 
-/** (T2121) The library gives as many photos as are chosen, in their order; the camera one. None: closed without a choice. */
-export async function pickPhoto(from: PhotoSource): Promise<readonly PickedPhoto[]> {
+/** (T2121) The library gives as many photos as are chosen (`one`: a single one), in their order; the camera one. None: closed without a choice. */
+export async function pickPhoto(from: PhotoSource, one = false): Promise<readonly PickedPhoto[]> {
   const options: ImagePicker.ImagePickerOptions = {
-    mediaTypes: ["images"], quality: 0.8, exif: false, allowsMultipleSelection: from === "library", orderedSelection: true,
+    mediaTypes: ["images"], quality: 0.8, exif: false, allowsMultipleSelection: from === "library" && !one, orderedSelection: true,
   };
   if (from === "camera") {
     const allowed = await duringExternalFlow(() => ImagePicker.requestCameraPermissionsAsync());

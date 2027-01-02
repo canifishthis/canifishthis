@@ -27,7 +27,7 @@ vi.mock("./resumeNote", () => ({ RESUME_OPENS: true, resumePlace: async () => { 
   resumeStore: { put: (n: string) => { h.notes.push(n); }, take: () => { h.notes.push("taken back"); return null; } } }));
 vi.mock("./replaced", () => ({ reloadPage: () => {}, autoReload: () => { h.refreshed.push("code"); return null; },
   dataReload: (r: string | null, restart: () => void) => { h.refreshed.push(r); restart(); return null; }, installReplaced: (o: { state: typeof h.state; fetch: unknown }) => { h.state = o.state; h.fetch = o.fetch; return () => {}; } }));
-const { useUpdates } = await import("./useUpdates");
+const { bothOutboxes, useUpdates } = await import("./useUpdates");
 
 const held = { release: "r2" } as never, stage = vi.fn(async () => {}), remeter = vi.fn(async () => {});
 const ready = (o: object = {}) => ({ state: "ready", booted: { manifest: { data_release: "r2", generated_at: "2026-12-20T00:00:00Z" }, held, loader: null, latest: { data_release: "r3" }, rolledBack: null, applied: null, stage, remeter, ...o } }) as unknown as BootState;
@@ -240,5 +240,15 @@ describe("what else the toast says, and a page the server has moved on from", ()
     act(() => h.state!.raise({ kind: "data", release: "r2" }));
     await settle(); await settle();
     expect([h.refreshed, h.restarts.length]).toEqual([["r2"], 1]);
+  });
+});
+
+describe("bothOutboxes (T2171)", () => {
+  it("flushes both, the second whether or not the first could, and counts what waits in both", async () => {
+    const box = (n: number, flush: () => Promise<number>) => ({ pending: () => n, flush: vi.fn(flush) });
+    const a = box(2, async () => { throw new Error("no"); }), b = box(3, async () => 3), both = bothOutboxes(a, b)!;
+    await both.flush();
+    expect([both.pending(), a.flush.mock.calls.length, b.flush.mock.calls.length]).toEqual([5, 1, 1]);
+    expect([bothOutboxes(null, b), bothOutboxes(a, null), bothOutboxes(null, null)]).toEqual([b, a, null]);
   });
 });

@@ -81,7 +81,7 @@ def read_listing() -> dict:
 def read_text() -> dict:
     """The Play text; Play counts characters (code points), newlines included."""
     src = read_listing()
-    text = {"title": src["name"], "shortDescription": src["playShortDescription"], "fullDescription": src["fullDescription"]}
+    text = {"title": src["storeName"], "shortDescription": src["playShortDescription"], "fullDescription": src["fullDescription"]}
     for field, limit in LIMITS.items():
         if not text[field]:
             die(f"{field} is empty")
@@ -94,7 +94,7 @@ def print_appstore() -> None:
     """Every App Store Connect text field, its length and limit; nothing is sent (the owner pastes)."""
     src = read_listing()
     lim = src["limits"]
-    rows = [("Name", src["name"], lim["name"]), ("Subtitle", src["appStoreSubtitle"], lim["appStoreSubtitle"]),
+    rows = [("Name", src["storeName"], lim["storeName"]), ("Subtitle", src["appStoreSubtitle"], lim["appStoreSubtitle"]),
             ("Promotional text", src["appStorePromotionalText"], lim["appStorePromotionalText"]),
             ("Description", src["fullDescription"], lim["fullDescription"]),
             ("Keywords", src["appStoreKeywords"], lim["appStoreKeywords"]),

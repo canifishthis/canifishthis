@@ -33,6 +33,8 @@ export const LEGAL_WORDS = {
           + "following the regulations where you fish." },
     ],
     accept: "I understand",
+    /** (T1152, owner 2027-01-02 "A: strip at the bottom") on the website's water page the notice is a strip: its first point's title, and this to read it all */
+    more: "Read more",
     /** the link to the page that names every source and its licence (More → Sources and licences) */
     sources: "Sources and licences",
   },

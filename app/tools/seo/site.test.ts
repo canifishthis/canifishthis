@@ -215,10 +215,21 @@ describe("T193 + T269 water pages (the app's own pane) and About", () => {
       + "for a day’s counting. The token is deleted when you turn notifications off, or when Apple tells me it no longer works. "
       + "From version 0.10.0, the app sends the token only while this phone lets it show notifications and at least one is on; if you turn notifications off for the app in the phone’s settings, the app tells my server to delete the token the next time you open it. A token the app has not sent again for 30 days is deleted (the app sends it again about once a week when you open it), and it is not used after those 30 days. "
       + "It is not linked to you or to an account and is not backed up.");
-    expect(text(pv.html)).toContain("The app sends me four things: a problem report, only when you press Send; unless you switch "
+    expect(text(pv.html)).toContain("The app sends me five things: a problem report, only when you press Send; your answer about how clear a river is, with a photo if you add one, only when you press Send; unless you switch "
       + "it off, a short error report when the app itself fails; on an iPhone with notifications on, a push token so I can "
       + "tell the app to check for new data; and, in the phone app, its random install id each time the app starts or comes back to the front, "
       + "so I can count installs and keep Mapbox’s cost in check (see Counting map users).");
+    // (T2171, owner 2027-01-01, the text as approved) the answer about a river's clarity: what it holds, who reads it, how long it is kept
+    for (const said of ["Three things that can show roughly where you were do leave it, all explained below: a saved spot’s place, rounded to about 1 km, goes to a weather service; "
+        + "a problem report you choose to send includes the middle of the map you were looking at; and an answer about how clear a river is, if you choose to send one, can name the stretch of it you tapped, and the place if you marked it on the map or sent it from a saved visit, to about 100 m.",
+      "the map centre in a problem report you choose to send, and the river, the stretch and the place in a clarity answer you choose to send.",
+      "On a river’s Conditions page, and on a visit you saved, you can tell me how clear the water is. Sending an answer is your choice.",
+      "the river, and the stretch of it you tapped on the map;", "the place on the river, to about 100 m, if you marked it on the map or sent it from a visit to a saved spot;", "the time you pressed Send, and the day you saw the water;", "how clear you said the water is, and what you measured, if you typed it;",
+      "It holds no name, no email, no install id and not your GPS position, unless it is a spot you pinned where you stood. The stretch, the place and the day can show where someone was, but not who. "
+        + "Answers are stored privately on Cloudflare and are read only by me. I use them to check and improve the water clarity map. I may publish the map, but not single answers or photos. "
+        + "To limit abuse I keep a salted one-way hash of your IP address for a day’s counting, apart from the answers. "
+        + "Because an answer is not connected to you, I can’t find yours to delete it. Please leave people out of a photo. If you are in one, write to privacy@canifishthis.ca with the river and the day, and I delete it. I keep the answers for as long as the clarity map is in use."])
+      expect(text(pv.html)).toContain(said);
     // (T1164, owner 2026-12-17 "Yes we should") the crash report's screen line, whole, with the part whose boundary caught it
     expect(text(pv.html)).toContain("the kind of screen you were on — map, conditions, runs, spots, menu or a water page — and, when a water was open, that water’s id number in my data "
       + "and how its page was set (which view and part, whether the whole water was shown, whether a search or a spot was open), and, when a part of the app could not be drawn, "
@@ -232,11 +243,12 @@ describe("T193 + T269 water pages (the app's own pane) and About", () => {
     expect(text(pv.html)).toContain("The services named above (Cloudflare, Open-Meteo, Esri, Mapbox, Apple for push and for the App Store version check, and Google Play for its update check) receive only "
       + "the requests described here.");
     // (T1737) the phone's own backup holds the spots (`plugins/with-backup-rules.js`, iCloud): the page never says they are only on the device
-    for (const said of ["Your photos and the spots you save stay on your device, and in your phone’s own backup if you have it on. I never see either, and the app never sends me your GPS position.",
-      "The pictures stay on your device and are never sent to me. Your phone’s own backup can keep a copy.",
-      "Spots, notes and photos are stored on your device, and there is no account. I never see them. If your phone’s own backup is on, it can keep a copy in your Google account or iCloud. "
+    for (const said of ["The spots you save and their photos stay on your device, and in your phone’s own backup if you have it on. I never see either, unless you press “Tell us” on a visit (see Saved spots). Apart from that, the app never sends me your GPS position.",
+      "The pictures of your spots stay on your device and are never sent to me. Your phone’s own backup can keep a copy.",
+      "Spots, notes and photos are stored on your device, and there is no account. I never see them, unless you press “Tell us” on a visit to a river: then I get how clear the water was, the day and the place, to about 100 m, but not your notes or the visit’s photos. If you pinned the spot where you stood, that place is where you were. You can take it off before you send. If your phone’s own backup is on, it can keep a copy in your Google account or iCloud. "
         + "If you delete the app or clear its data, they are gone from the device and I cannot recover them. Your phone’s backup may bring them back when you install the app again.",
-      "Spots, photos, notes and settings live on your device: delete them in the app, or uninstall the app, and they are gone from it. If your phone’s own backup is on, it can keep its last copy in your Google account or iCloud; you delete that copy there."])
+      "The picture in an answer is sent to me when you press Send.", "a photo, if you add one. Your phone makes it smaller first, and leaves out where and when it was taken and with what camera;",
+      "Spots, their photos, notes and settings live on your device: delete them in the app, or uninstall the app, and they are gone from it. If your phone’s own backup is on, it can keep its last copy in your Google account or iCloud; you delete that copy there."])
       expect(text(pv.html)).toContain(said);
     expect(text(pv.html)).not.toMatch(/only on your device/);
     // (T1098) the page's claims pinned to the code where it is cheap: the map app per platform, the headers sent, the install id with an email
