@@ -73,7 +73,7 @@ export function reachTile(r: ReachRow | null, noun: string, outsideKm = 0): Info
   // the label names the fish whose reach the answer is: steelhead when they go farther or are the only fish modelled
   const steelheadAnswer = far.fish === "steelhead" && (as.length === 1 || !same(near, far));
   const question = steelheadAnswer ? INFO_CARD_WORDS.tiles.seaRunSteelhead : INFO_CARD_WORDS.tiles.seaRun;
-  return { key: "seaRun", question, answer, sub, modelled: true, osm: false,
+  return { key: "seaRun", question, answer, sub, modelled: true, osm: false, small: null,
            label: INFO_CARD_WORDS.tileLabel(question, answer, sub, true) };
 }
 

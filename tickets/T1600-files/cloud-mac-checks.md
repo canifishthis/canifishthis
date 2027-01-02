@@ -607,6 +607,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     same word. (c) Conditions map over Vancouver Island, press the day that wears an arrow: the arrows of that day stay, also on the button, and the line counts those rivers; press the day after: they go.
     (d) Clear the app's data or install anew, open Chilliwack River > Conditions on a slow line: a loading sign, then "Flow now"; never "Estimate for this spot" first. No word is cut with the largest text on (a).
     (e) Conditions map on a place with an unsure day (North Thompson near Blue River on 2027-01-02): those days wear a "?", and under the days stands "? Forecast unsure"; also with the largest text.
+90. T2212, the Facts page's six groups of faults. A build of its commit on both phones, staging's data. (a) Largest text: Vedder River > Facts > "Fish here": a year with no room beside the name stands whole under it. (b) Normal text:
+    Cowichan River > Facts: "How far fish can swim up" or "Along the river" has no black stop bar; in "Salmon and steelhead" some days are pale and the key says "Some years". (c) Same page, the small map: in a dot with two numbers
+    (10 or more, on a river with many places, e.g. Fraser River) both numbers are inside the dot. (d) Vedder River > Facts > "Insect hatches": each row ends with its months and the bars have full colours. (e) Reginald Lake > Facts:
+    "Years stocked, by month" over the bars; open it: "All sizes" is chosen; under "Fish here" the rainbow trout says "stocked 2026". (f) Conditions map: the eight days stand in one row. A gauge's page: "Chart | Table" and the year buttons stand in one row, no word cut. With VoiceOver or TalkBack an insect's row says its months.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

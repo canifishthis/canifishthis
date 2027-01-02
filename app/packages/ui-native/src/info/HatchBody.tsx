@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { HATCH_WORDS, hatchAt, hatchBars, hatchLines, hatchList, hatchToday, type Hatch, type HatchDay, type Hatches, type HatchGroup, type HatchLevel } from "@app/core";
+import { HATCH_WORDS, hatchAt, hatchBars, hatchLines, hatchList, hatchMonths, hatchToday, type Hatch, type HatchDay, type Hatches, type HatchGroup, type HatchLevel } from "@app/core";
 import { Chevron } from "../Chevron";
 import { Divider } from "../Divider";
 import { Pressable } from "../Pressable";
@@ -33,17 +33,18 @@ function Band({ hatch, day, palette }: { hatch: Hatch; day: HatchDay; palette: P
 }
 
 function InsectRow({ hatches, hatch, level, day, palette }: { hatches: Hatches; hatch: Hatch; level: HatchLevel; day: HatchDay; palette: Palette }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false), when = hatchMonths(hatch);
   return (
     <View>
       <Divider palette={palette} />
-      <Pressable testID={`hatch-row-${hatch.id}`} accessibilityRole="button" accessibilityLabel={[hatch.name, HATCH_WORDS.level[level]].filter(Boolean).join(", ")} aria-expanded={open}
+      <Pressable testID={`hatch-row-${hatch.id}`} accessibilityRole="button" accessibilityLabel={[hatch.name, HATCH_WORDS.level[level], when].filter(Boolean).join(", ")} aria-expanded={open}
                  onPress={() => setOpen(!open)} style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s3, paddingVertical: SPACE.s2, minHeight: MIN_HIT }}>
         <BugArt kind={hatch.kind} colour={hatchColour(hatch.group, palette)} size={40} />
         <View style={{ flex: 1, gap: SPACE.s1 }}>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline", columnGap: SPACE.s2 }}>
-            <Text style={{ ...TYPE.bodyStrong, color: level ? palette.ink : palette.sub }}>{hatch.name}</Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: SPACE.s2 }}>
+            <Text style={{ ...TYPE.bodyStrong, color: level ? palette.ink : palette.sub, flexGrow: 1 }}>{hatch.name}</Text>
             {level > 0 && <Text style={{ ...TYPE.small, color: palette.ink, fontWeight: level === 2 ? "700" : "400" }}>{HATCH_WORDS.level[level]}</Text>}
+            <Text testID={`hatch-when-${hatch.id}`} style={{ ...TYPE.bodyStrong, color: level ? palette.ink : palette.sub, marginLeft: "auto" }}>{when}</Text>
           </View>
           <Band hatch={hatch} day={day} palette={palette} />
         </View>

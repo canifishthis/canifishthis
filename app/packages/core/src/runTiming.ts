@@ -472,6 +472,8 @@ export const RUN_WORDS = {
   scale: { title: "Spawning fish counted by DFO. Total, or adults if no total. Tap a stream.", ticks: ["10", "100", "1k", "10k", "100k"] as const,
            none: "No counts. The app never guesses a count." },
   sheetTitle: "Fish runs here",
+  /** (T2212) a water with no run of any fish, whatever fish is picked on the map */
+  noneAtAll: "No salmon or steelhead run is recorded on this water.",
   none: (species: readonly string[]) =>
     `No ${speciesList(species).toLowerCase()} run is recorded on this water. No record does not mean no fish.`,
   inWater: (p: number) => `In the water ${pentadLabel(p)}`,
@@ -626,6 +628,8 @@ export interface RunRowVM {
   /** (T1868) in the water on the day shown in some surveyed years only: a DFO run outside its own dates */
   readonly someYears: boolean;
   readonly nowWords: string;
+  /** (T2212) the year chart's days that count in some surveyed years only */
+  readonly someDays?: readonly boolean[];
   /** (T1688) the years its line comes back in; null or absent: every year */
   readonly brood?: "odd" | "even" | null;
   /** the year chart: 73 pentads, in the water or not */
@@ -675,13 +679,14 @@ export function runSheet(f: RunTimingFacts, sid: number, chosen: readonly RunSpe
   const rows = ordered.map(({ run, index, relation }) => {
     const bits = f.inWater(index);
     const now = bits[pentad] === 1 && thisYear.has(run.slot);
-    const does = { entry: run.src === "psf", now, someYears: now && run.src === "dfo" && !!run.window && !inDates(run.window, pentad) };
+    const some = (p: number) => run.src === "dfo" && !!run.window && !inDates(run.window, p);
+    const does = { entry: run.src === "psf", now, someYears: now && some(pentad) };
     return { key: `${run.id}:${relation}`, title: runTitle(run), code: RUN_SPECIES_CODE[run.sp] ?? null,
              population: run.name, relation: f.relationWords[relation] ?? relation,
              kind: relation === "passage" ? "pass" as const : "spawn" as const, dates: runDates(run),
              ...does, nowWords: runNowWords(does, pentad),
              brood: broodOf(f.slots[run.slot]),
-             year: Array.from(bits, (b) => b === 1),
+             year: Array.from(bits, (b) => b === 1), someDays: Array.from(bits, (b, p) => b === 1 && some(p)),
              survey: run.years ? RUN_WORDS.surveyed(run.years) : null, counts: runCounts(run, year),
              source: f.sources[run.src]?.credit ?? run.src };
   });

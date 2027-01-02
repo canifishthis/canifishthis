@@ -13,11 +13,11 @@ const table = (month: number, fish: readonly (readonly [name: string, code: stri
 }) as unknown as RunsTable;
 
 it("the words", () => {
-  const { all, allKinds, areasWith, kindsNow, from, mostIn, ...plain } = FACTS_CARD_WORDS;
+  const { all, allKinds, areasWith, kindsNow, someYears, from, mostIn, ...plain } = FACTS_CARD_WORDS;
   expect(plain).toEqual({
     labels: { deep: "Deepest", year: "Charted", big: "Size", long: "Length", clear: "See down to", launch: "Boat launch", road: "Road", camping: "Camping", august: "Water in August", seaRun: "From the sea" },
     runs: "Salmon and steelhead", fish: "Fish here", spawning: "Seen spawning", stocked: "Last stocked", noRuns: "None recorded", mouth: "Mouth", source: "Source", estimate: "an estimate",
-    park: "BC Park", parkNear: "Park nearby", trail: "Trail", back: "Back to Facts", map: "Map", satellite: "Satellite", chart: "Chart", mapLabel: "What the map shows", bigger: "Bigger map", smaller: "Close the map",
+    park: "BC Park", parkNear: "Park nearby", back: "Back to Facts", map: "Map", satellite: "Satellite", chart: "Chart", mapLabel: "What the map shows", bigger: "Bigger map", smaller: "Close the map",
     fishOnMap: "Fish on the map", month: "Month", now: "Now", key: "Key", fishPick: "Fish", allFish: "All fish",
   });
   expect([all(10), allKinds(13), areasWith("Steelhead"), areasWith(null), kindsNow(3), from("Jul"), mostIn("March")]).toEqual(["All 10", "All 13 fish", "Areas with steelhead", "Areas with fish", "3 kinds now", "From Jul", "Most in March"]);
@@ -28,6 +28,10 @@ describe("which runs are in", () => {
     const coho = ["Coho salmon", "CO", [9, 10], false] as const, steel = ["Steelhead", "ST", [0, 1, 11], true] as const;
     expect(runsAnswer(table(0, [coho, steel]))).toEqual({ big: "Steelhead", sub: "Coming in from the sea" });
     expect(runsAnswer(table(0, [["Chum salmon", "CM", [0], true], steel]))).toEqual({ big: "2 kinds now", sub: "Chum, Steelhead" });
+    // (T2212) the card's own tag "Some years", for a screen reader
+    const t = table(0, [["Chum salmon", "CM", [0], true], steel]);
+    expect(FACTS_CARD_WORDS.someYears("Chum")).toBe("Chum (some years)");
+    expect(runsAnswer({ ...t, fish: t.fish.map((f) => (f.code === "CM" ? { ...f, entry: false, someYears: true } : f)) }).sub).toBe("Chum (some years), Steelhead");
     expect(runsAnswer(table(6, [coho]))).toEqual({ big: "From Oct", sub: "Coho" });
     // MUTATION: the search stops at December
     expect(runsAnswer(table(11, [["Sockeye salmon", "SK", [2], false]]))).toEqual({ big: "From Mar", sub: "Sockeye" });
@@ -42,9 +46,9 @@ describe("the river", () => {
   const LOWER = { salmon: "lower", salmon_km: 10, steelhead: "lower", steelhead_km: 20, salmon_dam_below: false, steelhead_dam_below: false };
   const view = (rows: readonly { n: number; km: number }[] | null) => ({ noun: "river", along: rows && { title: "Along the river", summary: "1 dam · 1 lake", rows } }) as unknown as StreamMapView;
   it("is a line from mouth to source: the farthest fish, the places at their share, from the mouth of the water itself", () => {
-    expect(riverLine(facts(LOWER), view([{ n: 1, km: 10 }, { n: 2, km: 41 }]))).toEqual({ reach: 0.5, at: [{ n: 1, x: 0.25 }, { n: 2, x: 1 }] });
+    expect(riverLine(facts(LOWER), view([{ n: 1, km: 10 }, { n: 2, km: 41 }]))).toEqual({ whole: false, reach: 0.5, at: [{ n: 1, x: 0.25 }, { n: 2, x: 1 }] });
     expect(riverLine(facts(LOWER), view([{ n: 1, km: 30 }]), 10)!.at).toEqual([{ n: 1, x: 0.5 }]);
-    expect(riverLine(facts({ ...LOWER, salmon: "whole" }), view(null))).toEqual({ reach: 1, at: [] });
+    expect(riverLine(facts({ ...LOWER, salmon: "whole" }), view(null))).toEqual({ whole: true, reach: 1, at: [] });
     expect([riverLine(facts(LOWER, null), view(null)), riverLine(null, view(null)), riverLine(facts(null), null)]).toEqual([null, null, null]);
   });
   const stops = (rows: readonly { n: number; km: number }[], words: readonly (readonly [fish: string, value: string])[], reach: object | null = LOWER) => {
@@ -63,19 +67,25 @@ describe("the river", () => {
     expect(stops(KM.slice(0, 5), []).few).toBe(5);
     // MUTATION: the cut ignores the stop: the fourth row was the last one shown, the fish stop over the fifth
     expect(stops([1, 2, 3, 4, 25, 30, 35].map((km, i) => ({ n: i + 1, km })), [])).toMatchObject({ stop: 4, few: 6 });
-    expect(stops(KM, [], { ...LOWER, steelhead: "whole" })).toMatchObject({ stop: 7, few: 4 });
+    // (T2212) fish that swim the whole river stop nowhere: no bar, not even at the source
+    expect(stops(KM, [], { ...LOWER, steelhead: "whole" })).toMatchObject({ stop: null, few: 4 });
+    expect(stops(KM, [], { ...LOWER, steelhead_km: 40 })).toMatchObject({ stop: 7 });
   });
 });
 
 describe("the plain figures", () => {
   it("long answers are a word or two on the tile, whole on the page", () => {
-    expect([["camping", "In a BC Park with camping"], ["camping", "BC Park 2 km away"], ["camping", "8 sites"], ["road", "Trail only"], ["deep", "40 m"]].map(([key, answer]) => quickAnswer({ key: key!, answer: answer! })))
-      .toEqual(["BC Park", "Park nearby", "8 sites", "Trail", "40 m"]);
+    expect([["camping", "In a BC Park with camping"], ["camping", "BC Park 2 km away"], ["camping", "8 sites"], ["road", "Trail or boat"], ["deep", "40 m"]].map(([key, answer]) => quickAnswer({ key: key!, answer: answer! })))
+      .toEqual(["BC Park", "Park nearby", "8 sites", "Trail or boat", "40 m"]);
   });
   it("a figure from a model says it is an estimate; a river's size is its length", () => {
     const t = { key: "big", question: "Length", answer: "40 km", sub: "Small river", modelled: true, label: "Length: 40 km" };
-    expect(quickCell(t, "stream")).toEqual({ key: "big", label: "Length", answer: "40 km", whole: "40 km", sub: "Small river · an estimate", modelled: true, said: "Length: 40 km", link: null });
-    expect(quickCell({ ...t, sub: null, modelled: false }, "lake")).toMatchObject({ label: "Size", sub: null });
+    expect(quickCell(t, "stream")).toEqual({ key: "big", label: "Length", answer: "40 km", whole: "40 km", sub: "Small river · an estimate", small: "an estimate", said: "Length: 40 km", link: null });
+    expect(quickCell({ ...t, sub: null, modelled: false }, "lake")).toMatchObject({ label: "Size", sub: null, small: null });
+    expect(quickCell({ ...t, modelled: false, small: "in B.C." }, "stream")).toMatchObject({ sub: "Small river", small: "in B.C." });
+    // (T2212) the way to one recreation site is named as that, never as the lake's road
+    const road = (question: string, answer: string) => { const c = quickCell({ key: "road", question, answer, sub: null, modelled: false, label: "" }, "lake"); return [c.label, c.answer]; };
+    expect([road("Recreation site", "Trail or boat"), road("Road", "2WD")]).toEqual([["Recreation site", "Trail or boat"], ["Road", "2WD"]]);
   });
   it("the depths end at the deepest line, in the reader's unit", () => {
     expect([depthEnd(19, "metres"), depthEnd(19, "feet")].map((d) => d.words)).toEqual(["15+ m", "49+ ft"]);

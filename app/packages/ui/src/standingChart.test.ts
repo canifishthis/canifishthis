@@ -55,6 +55,14 @@ describe("the next days", () => {
     expect(c.forecast).toBeNull();
     expect(c.now.x).toBeGreaterThan(c.width * 0.8);
   });
+  // MUTATION: put "Now" at the newest reading again -> half the word is past the chart's edge
+  it("(T2212) the word Now stays whole inside a chart with no day ahead, at any width", () => {
+    for (const width of [150, 340]) {
+      const c = buildNextDays(input({ width }))!;
+      expect(c.days[0]!.label).toBe("Now");
+      expect(c.days[0]!.x).toBeLessThanOrEqual(width - 16);
+    }
+  });
   it("no normal range, or no reading: no chart", () => {
     const i = input();
     expect(buildNextDays({ ...i, band: i.band.map(() => null) })).toBeNull();
@@ -87,6 +95,10 @@ describe("the past year", () => {
     const c = buildPastYear({ year: 2026, values: low, band, width: 340, height: 280 })!;
     expect([c.read.day, c.read.standing]).toEqual(["2026-07-15", "much-below"]);
     expect(buildPastYear({ year: 2026, values: low, band, width: 340, height: 280, at: 10 })!.read.day).toBe("2026-01-11");
+  });
+  it("(T2212) fewer months are written where every second one would touch", () => {
+    const months = (width: number) => buildPastYear({ year: 2026, values, band, width, height: 280 })!.xTicks.map((t) => t.label);
+    expect([months(340), months(150)]).toEqual([["Jan", "Mar", "May", "Jul", "Sep", "Nov"], ["Jan", "May", "Sep"]]);
   });
   it("the same flow is normal in winter and low in summer", () => {
     const same = values.map(() => 45), at = (k: number) => buildPastYear({ year: 2026, values: same, band, width: 340, height: 280, at: k })!.read;
