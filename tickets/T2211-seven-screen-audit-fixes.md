@@ -33,6 +33,7 @@ Source: the screens audit of 2027-01-02, seven cards of the findings page (`hunt
 - **Run chart.** Its title is "Areas in B.C. with steelhead".
 
 ## Left
+- On a slow line the day buttons of the Conditions map go up once, by about 44 points, when "Still loading" comes after 5 seconds (the Mac, Android).
 - On a low map a reader who moves the map can still bring the river under that sample.
 - On the Map tab the "No entry or no fishing" sample floats at the map's foot: a row under the map would change the map's height, and with it what is in view.
 - A gauge opened from search still says "Back to Conditions" at its top, though it returns to the list: no new words were approved for it.

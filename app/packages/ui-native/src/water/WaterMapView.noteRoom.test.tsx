@@ -42,6 +42,7 @@ describe("the closed land's line on a water's map", () => {
     expect(await covers(96)).toEqual([undefined, cover, cover]);
   }, 30_000);
   it("a map with room: framed as before", async () => {
+    // 500: where this test puts the line on its own map, in px; no value of the release
     expect(await covers(500)).toEqual([undefined, undefined, undefined]);
   }, 30_000);
 });
