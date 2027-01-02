@@ -27,6 +27,7 @@ import { NATIVE_DRIVER, SHEET_MOTION, useReducedMotion } from "./motion";
 import { hitProps } from "./regs/hit";
 import { BottomInset } from "./WindowInset";
 import { Chip } from "./Chip";
+import { Icon } from "./icons";
 import { ModalBack } from "./ModalBack";
 import { BREAK_ANYWHERE } from "./breakAnywhere";
 import { CoachScrollContext, useCoachScroller } from "./coachScroll";
@@ -64,8 +65,8 @@ export const TITLE_SHARE = 0.2;
 export function Sheet({ open, onClose, title, palette, children, scroll = false, sub, scrollRef, layout, dialog = false, footer, icon, overlay, head, centred = false, done = true }: {
   open: boolean; onClose: () => void; title: string;
   palette: Palette; children: React.ReactNode;
-  /** (T2120) false: no "Done" in the title row, where the body has the one button that finishes it (the first notice) */
-  done?: boolean;
+  /** (T2120) false: no "Done" in the title row, where the body has the one button that finishes it (the first notice). (T2171) "close": an × instead, where "Done" would read as the body's own Send */
+  done?: boolean | "close";
   /** (T37) the body scrolls inside the sheet, at most SHEET_BODY_CAP (0.68) of the window tall (the regs sheets); default false: as before */
   scroll?: boolean;
   /** (T173) a small mark before the title (the fish obstacle's icon); absent: the title alone */
@@ -164,6 +165,7 @@ export function Sheet({ open, onClose, title, palette, children, scroll = false,
     ? <View style={{ flexShrink: 1 }} onLayout={(e) => { if (windowHeight > 0 && e.nativeEvent.layout.height > windowHeight * TITLE_SHARE) setTallFor(titleKey); }}>{titleWhole}</View>
     : titleWhole;
   const doneStyle = grown ? { flexShrink: 0, marginLeft: 12 } as const : undefined;
+  const closeMark = <Pressable testID="sheet-close" onPress={onClose} accessibilityRole="button" accessibilityLabel={SHEET_WORDS.close} {...hitProps({ w: 24, h: 24 })} style={doneStyle}><Icon name="close" colour={palette.ink} size={24} /></Pressable>;
   useEffect(() => {
     /*
      * The wide dialog's Modal shows `open` itself and runs no motion of ours, so a close there must put `up` down at once:
@@ -228,7 +230,7 @@ export function Sheet({ open, onClose, title, palette, children, scroll = false,
                                paddingBottom: 10, borderBottomWidth: 1.5,
                                borderBottomColor: palette.ink }}>
                   {titleEl}
-                  {done && <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={SHEET_WORDS.done} {...DONE_HIT} style={doneStyle}>
+                  {done === "close" ? closeMark : done && <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={SHEET_WORDS.done} {...DONE_HIT} style={doneStyle}>
                     <Text style={{ ...DONE_WORD, color: palette.accent }}>{SHEET_WORDS.done}</Text>
                   </Pressable>}
                 </View>
@@ -285,7 +287,7 @@ export function Sheet({ open, onClose, title, palette, children, scroll = false,
                              paddingBottom: 10, borderBottomWidth: 1.5,
                              borderBottomColor: palette.ink }}>
                 {titleEl}
-                {done && <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={SHEET_WORDS.done}
+                {done === "close" ? closeMark : done && <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={SHEET_WORDS.done}
                            {...DONE_HIT} style={doneStyle}>
                   <Text style={{ ...DONE_WORD, color: palette.accent }}>{SHEET_WORDS.done}</Text>
                 </Pressable>}

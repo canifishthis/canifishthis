@@ -27,7 +27,12 @@ The right step 62 times in 100 on days 1 to 4 and 61 after, at most one step off
 
 Two things in the bundle since 2027-01-02: the height of the land (`piece_warmer`: a weather map's cell is 25 km wide, so rain in a valley was read as the snow of the peaks), and the
 land burned in the last five summers (`burned`; where over 15 % burned the water was about twice as muddy as told). **Fires age: make a new bundle each autumn.**
-It tells the lower Cheakamus coloured or muddy on 32 of its 40 rainiest winter storms of 2012 to 2026, but the water above Culliton Creek on 30, which anglers say stays clearer.
+SILT tells the lower Cheakamus coloured or muddy on 32 of its 40 rainiest winter storms of 2012 to 2026, but the water above Culliton Creek on 30, which anglers say stays clearer.
+
+A bundle can also hold `level` (T2206): log10 of what a stretch's finished NTU is multiplied by, where anglers' reports show that SILT lies off. Since
+2027-01-02: x 2 on the Vedder River and the lowest piece of the Chilliwack (km 0 to 11.5), x 0.7 on the Squamish from its mouth to km 49.5. A bundle without it
+runs as before. Code from before T2206 ignores it without a word, so the code is merged first.
+**A bundle made anew drops `level` without a word: add it again** (`mkbundle4-level.py`, beside the bundle's scripts).
 
 ## Turning it on (the owner, staging), once RIFFLE runs
 

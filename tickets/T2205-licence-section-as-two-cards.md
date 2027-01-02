@@ -4,7 +4,7 @@ Status: IN PROGRESS — built, in its pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T2205 | The Licence section of the Rules page as two cards | IN PROGRESS | | A look on both phones, then the merge |
+| T2205 | The Licence section of the Rules page as two cards | IN PROGRESS | | The merge; a listen with a screen reader |
 
 Release: this release
 Affects: both apps
@@ -25,8 +25,8 @@ Affects: both apps
 - The line under the buttons that said the picked angler again is gone: the buttons say it.
 
 ## Not checked
-Seen as the web app only: no iPhone, no Android phone, no screen reader.
+A screen reader. Android's list of what is on the screen gives a row as its name, yearly price, when, other prices. Both phones were looked at on 2027-01-02 (the Mac).
 
 ## Test
 `core/src/regs/licence.test.ts` (T2205: what each row says, and when a box stays); `ui-native/src/regs/methods-licence.render.test.tsx`, `rhythm.test.tsx`, `a11y.test.tsx`.
-On a phone: step 85 in [cloud-mac-checks.md](T1600-files/cloud-mac-checks.md).
+On a phone: step 86 in [cloud-mac-checks.md](T1600-files/cloud-mac-checks.md).

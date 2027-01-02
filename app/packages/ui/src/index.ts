@@ -102,6 +102,7 @@ export * from "./sync";
 export * from "./appUpdate";
 // (owner 2026-10-29) the open page follows the feeds: their versions
 export * from "./feedVersion";
+export * from "./backOnline";
 export * from "./inseason";
 export * from "./dfoNotice";
 export * from "./prefetch";
@@ -116,6 +117,7 @@ export * from "./gestures";
 export * from "./leave";
 export * from "./menu";
 export * from "./report";
+export * from "./claritySend";
 export { useReportDrafts, reportDrafts, type ReportDrafts } from "./reportDrafts";
 export * from "./errorLog";
 export * from "./crashReport";

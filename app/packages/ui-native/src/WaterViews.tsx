@@ -25,6 +25,7 @@ import { useGiveBack } from "./useSay";
 import { PageScroll } from "./PageScroll";
 import { useLowWindow } from "./lowWindow";
 import { useKeptPlace } from "./keptPlace";
+import { regsScrollKey } from "./regs/scrollMemory";
 import { boxWithMarks, FACTS_CARD_WORDS, fitCameraIn, hatchCard, quickCell, riverLine, runsAnswer, STOCKING_WORDS, stockYears, conditionsOpening, fishSeen, factsMapFrame, HATCH_WORDS, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoNoun, infoTiles, runsDoubt, isEnvironment, lakeAccessMapLabel, LAKE_INFO_WORDS, DEPTH_CHART_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, NET_WORDS, RUN_WORDS, runSheet, stockingOf, runsTable, WATER_SCREEN_WORDS, waterNoun, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
 import { openProbe, type ItemId, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
 import { isPrerendering, LayoutWidthContext, useBcToday, useDepthUnit, useUnits, type PanelFeed } from "@app/ui";
@@ -32,6 +33,7 @@ import type { MapProps, TileEndpoints } from "@app/map";
 import { useAskAgain, useClarity, useFrameView, useHatches, useItemFacts, useMapEntries, useRegsStore, useReleaseLines, useSpeakerMeasures, useUnnamedName, useWater, useWaterBoxRead,
          useWaterLine, useWaterName, useWaterPlace, useWaterStreamMap } from "@app/ui";
 import type { ReleaseLoader } from "@app/data/release";
+import { ClarityAsk } from "./clarity/ClarityAsk";
 import { ConditionsPanel } from "./ConditionsPanel";
 import { LastingConditions } from "./LastingConditions";
 import { Selectable } from "./Text";
@@ -158,6 +160,7 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
   const where = useWaterPlace(loader, source, item, section, entries?.names ?? null, entries?.places ?? null, entries);
   // (T1140) the line to the other parts, as on the Regulations head: the water's Map, its list of parts open
   const views = useContext(WaterViewsContext);
+  const placeKey = regsScrollKey(item, part ?? null, tapSid ?? null);
   const clear = useClarity(feed, loader, section);   // (T2196)
   const clarity = useMemo(() => (clear ? { on: clear, colours: { steps: palette.clarity } } : undefined), [clear, palette]);
 
@@ -208,10 +211,14 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
                            parameter={parameter} onParameter={setOwn} gauge={gauge ?? null} onGauge={onGauge} onGaugePage={onGaugePage} clarity={clarity} from={here}
                            credits={credits} regsDay={regsDay} waterLine={item !== null && boxRead.state === "loading" ? undefined : line} lineBox={box} waterBox={here ? null : box}
                            {...(sheet.state === "ready" && sheet.value ? { noun: waterNoun(sheet.value.kind, "page") } : {})}
+                           // opened at a gauge, the section is the gauge's own and not one the reader tapped: the river goes alone
+                           clarityAsk={sheet.state === "ready" && sheet.value?.kind === "stream" ? <ClarityAsk key={`${item}:${section}`} palette={palette} water={item} section={tapSid === null || gauge ? null : Number(tapSid)}
+                             map={tiles && (here || box) ? { tiles, theme: theme ?? "light", sections: line, box, here } : null} /> : undefined}
                            alertWater={name ? { item, name } : null}
                            note={start.note} offer={start.offer}
                            reportAbout={{ water: item, place: name, part: part ?? null, partLabel: where.place?.full ?? null }}
                            askAgain={askGauges}
+                           scrollKey={placeKey && `conditions:${placeKey}`}
                            holding={measured === null && measures.state !== "failed"} />}
         </>
       )}

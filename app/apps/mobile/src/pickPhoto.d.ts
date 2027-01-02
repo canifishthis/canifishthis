@@ -5,5 +5,5 @@
 import type { PhotoSource, PickedPhoto } from "@app/data/spots";
 
 export declare const PHOTO_SOURCES: readonly PhotoSource[];
-export declare function pickPhoto(from: PhotoSource): Promise<readonly PickedPhoto[]>;
+export declare function pickPhoto(from: PhotoSource, one?: boolean): Promise<readonly PickedPhoto[]>;
 export declare function pendingPhoto(): Promise<readonly PickedPhoto[]>;

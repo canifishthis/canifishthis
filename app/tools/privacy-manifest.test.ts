@@ -51,7 +51,7 @@ describe("the iPhone privacy manifest matches the App Privacy labels (T1099)", (
   it("the owner's pick (2026-11-24, strict: linked): every type linked, Coarse Location and Performance Data not", () => {
     const s = shipped();
     expect(Object.keys(s).sort()).toEqual(["CoarseLocation", "CrashData", "DeviceID", "EmailAddress", "OtherDiagnosticData",
-      "OtherUserContent", "PerformanceData", "PreciseLocation", "ProductInteraction"]);
+      "OtherUserContent", "PerformanceData", "PhotosorVideos", "PreciseLocation", "ProductInteraction"]);
     for (const [k, r] of Object.entries(s)) expect(r.linked, k).toBe(k !== "CoarseLocation" && k !== "PerformanceData");
     expect(s.DeviceID!.purposes).toEqual(["Analytics", "AppFunctionality"]);
   });

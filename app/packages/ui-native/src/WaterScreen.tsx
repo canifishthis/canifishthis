@@ -38,7 +38,7 @@ import type { FishImages } from "./regs/types";
 import { DaySheet } from "./regs/DaySheet";
 import { NearbyWaters } from "./regs/NearbyWaters";
 import { RegsScreen } from "./regs/RegsScreen";
-import { regsScrollKey } from "./regs/scrollMemory";
+import { regsScrollItem, regsScrollKey } from "./regs/scrollMemory";
 import { SalmonCard } from "./regs/SalmonCard";
 import { GearTab } from "./regs/GearTab";
 import { LicenceTab } from "./regs/LicenceTab";
@@ -295,7 +295,8 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
     return (
       <>
       {frame(page.header.name, (
-      <RegsScreen page={page} palette={palette} images={fishImages} onDate={() => setDayOpen(true)} layout={layout} sun={sun} daylight={daylight} sources={sources} troutSources={trout}
+      // another water is another page: its place is gone back to once per page made, so the scroller of the water left is never its own
+      <RegsScreen key={regsScrollItem(regsScrollKey(item, part, section))} page={page} palette={palette} images={fishImages} onDate={() => setDayOpen(true)} layout={layout} sun={sun} daylight={daylight} sources={sources} troutSources={trout}
                   start={start} onStarted={onStarted} scrollKey={regsScrollKey(item, part, section)}
                   // (T1049 cold start) the salmon card above the sections still on its way: a start link waits for it to land
                   // (T1049 review) and the page's in-season notices, drawn first on the page, still on their way
