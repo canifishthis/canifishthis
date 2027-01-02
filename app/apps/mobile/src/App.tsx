@@ -293,7 +293,7 @@ export default function App() {
     url: REPORT_URL, test: TEST_REPORTS, store: openReportOutboxStore(), refusedStore: openReportRefusedStore(), online: () => !devOffline.on && connectivity.online() }) : null), []);
   // (T2171) clarity answers: an outbox of their own, sent with the same retry
   const clarityOutbox = useMemo(() => (CLARITY_URL ? createReportOutbox<ClarityAnswer>({
-    what: "clarity answer", url: CLARITY_URL, test: TEST_REPORTS, store: openClarityOutboxStore(), refusedStore: openClarityRefusedStore(), online: () => !devOffline.on && connectivity.online() }) : null), []);
+    what: "clarity", url: CLARITY_URL, test: TEST_REPORTS, store: openClarityOutboxStore(), refusedStore: openClarityRefusedStore(), online: () => !devOffline.on && connectivity.online() }) : null), []);
   // (T231, T1330) the data's updates while the app is open, the restart that puts one in use, and the lines both say
   const { updates, updateLog, updatesLog, restartForUpdate, toast, clearToast, replacedNotice, keptRules, appUpdater: shellUpdater, appUpdateStarted } = useUpdates({
     web: WEB, boot, feed, salmonFeed, inSeason, reportOutbox, clarityOutbox, net: NET, feedGate, checkFetch: CHECK_FETCH, dataFetch: DATA_FETCH,
