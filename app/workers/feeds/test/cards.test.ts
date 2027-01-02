@@ -303,15 +303,17 @@ describe("drawCard", () => {
     expect(d.map((x) => x.s)).toEqual(["Normal, 22.2 m³/s", "Rising fast: very high Tue", "Chilliwack River", "Gauge at Vedder Crossing", "canifishthis.ca", "Measured Nov 8, 2026, 4:00 a.m. PT. Dashed line: forecast.", "Very high", "High", "Normal", "Low", "Very low", "40 m³/s",
       "Measured", "Forecast", "Now", "Mon"]);
   });
-  // MUTATION PIN: the Province's run drawn below a dam. It does not know when the gate opens, and the app shows none there
-  it("(T2196) below a dam: no forecast and no Rising fast, the warning by its day, and that flow can jump", async () => {
+  // MUTATION PIN (T2213): no forecast and no warning on the picture of a gauge below a dam, whose page says "Rising fast: very high Tue"
+  it("below a dam: what its page says. The forecast and its rise, or our own warning, and that flow can jump; nothing ahead where a dam can't be told", async () => {
     const dam = async (o: object) => (await words(cardModel("08GA031", "Capilano River at Canyon", station(), NOW, BANDS, { ...ROW, ...o }))).map((x) => x.s).filter((s) => /rise|Rising|Forecast|dam|weir|Dashed|warning|control/.test(s)).join(" ");
-    expect(await dam({ dam: { kind: "dam" }, warning: { by: "2026-11-10" } })).toBe("Big rise likely by Tue Measured Nov 8, 2026, 4:00 a.m. PT. Below a dam. Flow can jump without warning.");
-    expect(await dam({ dam: { kind: "weir" } })).toBe("Measured Nov 8, 2026, 4:00 a.m. PT. Below a lake weir. Flow is partly controlled.");
+    const at = "Measured Nov 8, 2026, 4:00 a.m. PT.";
+    expect(await dam({ dam: { kind: "dam", warns: "well" }, warning: { by: "2026-11-10" } })).toBe(`Big rise likely by Tue ${at} Below a dam. Flow can jump without warning. Forecast`);
+    expect(await dam({ dam: { kind: "weir", warns: "roughly" } })).toBe(`Rising fast: very high Tue ${at} Below a lake weir. Flow is partly controlled. Forecast`);
+    expect(await dam({ dam: { kind: "dam", warns: "no" } })).toBe(`${at} Below a dam. Flow can jump without warning.`);
   });
   it("(T2196) a big change is the app's own: its day within the week, or none", () => {
     expect(bigOf(ROW, NOW)).toEqual({ up: true, to: "much-above", day: "2026-11-10" });
-    expect([bigOf({ ...ROW, change: null }, NOW), bigOf({ ...ROW, change: { ratio: 1.1, day: "2026-11-10", percentile: 0.35 }, ahead: {} }, NOW), bigOf(null, NOW)]).toEqual([null, null, null]);
+    expect([bigOf({ ...ROW, change: null }, NOW), bigOf({ ...ROW, change: { ratio: 1.1, day: "2026-11-10", percentile: 0.35 }, ahead: {} }, NOW), bigOf(null, NOW), bigOf({ ...ROW, change: { ...ROW.change, lowWater: true } }, NOW)]).toEqual([null, null, null, null]);
   });
   it("(T2196) the river's name and the gauge's place on it; a name without one stays whole", () => {
     expect(["Cheakamus River Near Brackendale", "Similkameen River Above Goodfellow Creek", "Nicola Lake"].map(nameParts)).toEqual([

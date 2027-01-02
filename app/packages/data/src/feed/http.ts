@@ -164,7 +164,7 @@ export interface IndexFile {
     change?: StationChange;
     /** Every forecast day's discharge percentile (T171, publish `change.forecast_days`); read by spots' `flowAhead`. */
     aheadDays?: AheadDays;
-    /** (T2169) NEVER IN A PUBLISHED FILE: of the picked model's row (`withModel`) */
+    /** (T2213) What holds the water back above this gauge, told with its readings whichever forecast runs; `warning`: our own forecast expects a big rise by that day. */
     dam?: BelowDam; warning?: RiseWarning;
   }>;
 }
@@ -192,7 +192,7 @@ export function ageIndex(idx: IndexFile | null, nowMs: number, noSignal = false)
   let until = nextBcMidnight(nowMs) - 1;   // the days ahead count from another day then
   const today = dayNumber(localDate(nowMs)), published = centreDay(idx.fetchedAt);
   for (const [id, entry] of Object.entries(idx.stations)) {
-    const s = warned(changeFrom(daysFrom(entry, today, published), entry, today, published), today);
+    const s = belowDam(warned(changeFrom(daysFrom(entry, today, published), entry, today, published), today));
     if (s !== entry) (out ??= { ...idx.stations })[id] = s;
     const old = (stamp: string | null | undefined): boolean => {
       const last = readingCurrentUntil(stamp);
@@ -253,6 +253,15 @@ function warned(s: IndexFile["stations"][string], today: number): IndexFile["sta
   if (!s.warning || dayNumber(s.warning.by) >= today) return s;
   const { warning: _past, ...rest } = s;
   return rest;
+}
+/**
+ * (T2213) WHERE A DAM'S RELEASES CAN'T BE TOLD NO FORECAST HOLDS, so under every forecast alike the gauge has none: no day for the map's colours, no change for an
+ * arrow, as its page says "The dam controls the flow". `ahead` stays, empty: its absence would say "no past years to compare with".
+ */
+function belowDam(s: IndexFile["stations"][string]): IndexFile["stations"][string] {
+  if (s.dam?.warns !== "no" || !(s.aheadDays || s.change || s.warning || s.changeUnknown || s.floodLate || s.forecast || Object.keys(s.ahead ?? {}).length)) return s;
+  const { aheadDays: _d, change: _c, warning: _w, changeUnknown: _u, floodLate: _f, ...rest } = s;
+  return { ...rest, forecast: false, ...(s.ahead ? { ahead: {} } : {}) };
 }
 /** The day a station's forecasts were written for, as a day number. */
 const madeOn = (s: IndexFile["stations"][string], published: number | null): number | null =>

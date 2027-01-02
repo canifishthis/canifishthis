@@ -190,6 +190,19 @@ describe("the feed", () => {
     expect(await read("RIFFLE")).toEqual([["CLEVER", false], ["RIFFLE", true]]);
     expect(await read("RIFFLE", { ...INDEX, models: undefined })).toEqual([["CLEVER", true]]);
   });
+  // MUTATION PIN (T2213, clogic-7): the map coloured the days ahead of the Peace, whose page says "The dam controls the flow"
+  it("(T2213) the index's own word on a dam holds under every forecast: none where it can't be told, and the words stay where another is picked", () => {
+    const no = { kind: "dam", warns: "no" }, well = { kind: "dam", warns: "well" }, A0 = { ...INDEX.stations.A!, change: { discharge: 0.9, models: ["CLEVER"], dir: "rise", ratio: 4, day: "2027-01-02" } };
+    const idx = (x: object) => ({ ...INDEX, stations: { ...INDEX.stations, A: { ...A0, ...x } } }) as unknown as IndexFile;
+    const file = { models: { RIFFLE: { stations: { A: days(0.9, "RIFFLE") } } } } as unknown as ModelsFile;
+    for (const i of [idx({ dam: no, warning: { by: "2027-01-02" } }), withModel(idx({ dam: no }), file, "RIFFLE")]) {
+      const A = ageIndex(i, NOW)!.stations.A!;
+      expect([A.dam, A.forecast, A.ahead, A.percentile]).toEqual([no, false, {}, INDEX.stations.A!.percentile]);
+      for (const k of ["aheadDays", "change", "warning"]) expect(A).not.toHaveProperty(k);
+    }
+    expect(ageIndex(idx({ dam: well, warning: { by: "2027-01-02" } }), NOW)!.stations.A).toMatchObject({ dam: well, warning: { by: "2027-01-02" }, change: { ratio: 4 } });
+    expect(withModel(idx({ dam: well }), file, "RIFFLE").stations.A).toMatchObject({ dam: well, ahead: { 1: { discharge: 0.9 } } });
+  });
   it("below a dam: its words stay beside the days, no forecast where none holds, and a warning only until its day", async () => {
     const dam = { kind: "dam", warns: "roughly" }, no = { kind: "weir", warns: "no" }, row = (x: object) => ({ ...days(0.9, "RIFFLE"), ...x });
     const A = (x: object) => withModel(INDEX, { models: { RIFFLE: { stations: { A: row(x) } } } } as unknown as ModelsFile, "RIFFLE");

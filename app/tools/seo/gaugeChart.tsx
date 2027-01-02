@@ -13,7 +13,7 @@
  * feed itself, as in the app.
  */
 import "./globals";
-import { createElement as h, type ReactElement } from "react";
+import { createElement as h, useState, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
 import { View, useColorScheme } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -24,10 +24,13 @@ import type { WaterSource } from "@app/data";
 
 /** what the page asks of its source: the chart's two questions and the station's reading */
 export type PageSource = ChartSource & Pick<WaterSource, "gaugeNow">;
-/** the page's live feed as the chart reads it (its observations: the year scale, the early draft) */
-export type PageFeed = { observations?: GaugeFeed["observations"] };
+/** the page's live feed as the chart reads it (its observations and its index) */
+export type PageFeed = Partial<Pick<GaugeFeed, "observations" | "index">>;
 import { GetAppBlock } from "../../packages/ui-native/src/GetAppBlock";
-import { GaugeReading } from "../../packages/ui-native/src/GaugeReading";
+import { Fold } from "../../packages/ui-native/src/Fold";
+import { GaugeBody } from "../../packages/ui-native/src/GaugeBody";
+import { Text } from "../../packages/ui-native/src/Text";
+import { TYPE } from "../../packages/ui-native/src/type";
 import { SPACE, THEMES } from "../../packages/ui-native/src/theme";
 import { CHART_FAILED, chartFailedHtml, pageReporter, type GaugeConfig } from "./gaugeClient";
 
@@ -41,16 +44,17 @@ export function climOf(cfg: Pick<GaugeConfig, "clim">): StationClim[] {
 
 /**
  * (T1194, owner 2026-11-26: "one shared piece used by both website and app … use same for both") THE PAGE'S READING AND CHART ARE
- * THE APP'S GAUGE SCREEN'S: the very `GaugeReading` (@app/ui-native) — the figure and its standing, the Conditions tab's colour bar
- * marked where the reading stands, the chart with its switches — over the very hooks, so the words exist once. `feed`: the page's
- * live feed file (the one its source reads), so the chart reads the year the app's does for a station with no normal range and
- * draws its observations before the envelope (T256).
+ * THE APP'S GAUGE SCREEN'S: the very `GaugeBody` (@app/ui-native; T2213: the page kept the look of before T2196 and said "steady" where the
+ * app warned of a flood) — the numbers now, what is coming, the next days, the past years, the plain chart in its fold — over the very hooks, so
+ * the words exist once. `feed`: the page's live feed (the one its source reads): its index has what is coming, the dam above and the temperature.
  */
 export function GaugeChart({ source, station, feed, flags }: { source: PageSource; station: StationId; feed?: PageFeed | null; flags?: GaugeConfig["flags"] }) {
-  const dark = useColorScheme() === "dark";
-  return h(View, { testID: "gauge-page-chart" },
-    h(GaugeReading, { source, station, palette: THEMES[dark ? "dark" : "light"], theme: dark ? "dark" : "light", feed: feed ?? null,
-      ...(flags ? { tidal: flags.tidal, notes: (q: "discharge" | "level" | null) => gaugeNotes(flags, q) } : {}) }));
+  const palette = THEMES[useColorScheme() === "dark" ? "dark" : "light"], [credit, setCredit] = useState("");
+  return h(View, { testID: "gauge-page-chart", style: { gap: SPACE.s3 } },
+    h(GaugeBody, { source, station, palette, feed: feed ?? null, onCredit: setCredit,
+      ...(flags ? { tidal: flags.tidal, notes: (q: "discharge" | "level" | null) => gaugeNotes(flags, q) } : {}) }),
+    // (T2176, owner 2027-01-01 "Credit should be collapsed though") the Centre's own words while its forecast is drawn, folded as in the app
+    credit !== "" && h(Fold, { palette, testID: "gauge-sources", children: h(Text, { testID: "forecast-disclaimer", style: { ...TYPE.meta, color: palette.faint } }, credit) }));
 }
 
 /**

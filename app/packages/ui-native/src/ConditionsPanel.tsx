@@ -18,13 +18,13 @@ import { PageScroll } from "./PageScroll";
 import { useRememberedScroll } from "./rememberedScroll";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
-import { chartMarkLine, OWN_LAKE_WORDS, gaugeTempLine, CHANGE_LEGEND, CHANGE_WORDS, figureIn, CONDITIONS_WORDS, OTHER_QUANTITY_WORDS, readingRanked, standingRankedIn, waterReportWhere, dayLabel,
+import { bandShort, chartMarkLine, OWN_LAKE_WORDS, gaugeTempLine, CHANGE_LEGEND, CHANGE_WORDS, figureIn, CONDITIONS_WORDS, OTHER_QUANTITY_WORDS, readingRanked, standingRankedIn, waterReportWhere, dayLabel,
          regsDayLink, bcNow, conditionsSourcesOf, type ChartSpan, forecastDash, isForecastModel, NET_WORDS, pathPieces, soleModel, gaugeApart, donorCounted, onThisWater, localDate, now as clockNow, OUTLOOK_WORDS, standing as standingOf, standingLong } from "@app/core";
 import { openProbe, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
 import type { TileEndpoints } from "@app/map";
 import { useEscapeClosesFirst } from "./escapeCloses";
 import { changeView, currentFigure, memberMap, useReadingTrend, useTidalMean, useAskAgain, useRetried, useConditionsView, useForecastAttribution, useGaugeTemperature, useStationChart, useUnits,
-         noRecordLine, bestGauge, useCreekDays, useGaugesOnWater, useBig, useDam, useDoubt, useForecastFrom, useGaugeOutlook, useGaugeShare, usePrefetchGauges, type ChangeVM, type ShareControl, type GaugeChoiceVM, type GaugeGroupVM, type Horizon,
+         noRecordLine, bestGauge, useCreekDays, useGaugesOnWater, useBig, useDam, useDoubt, useForecastFrom, useGaugeOutlook, risesOf, useGaugeShare, usePrefetchGauges, type ChangeVM, type ShareControl, type GaugeChoiceVM, type GaugeGroupVM, type Horizon,
          type AskAgain, type PanelFeed } from "@app/ui";
 import { GaugeGroups } from "./GaugeGroups";
 import { WaterReportLink } from "./menu/ReportLink";
@@ -47,7 +47,7 @@ import { Fold } from "./Fold";
 import { MemberMap } from "./MemberMap";
 import { About, StationChart } from "./StationChart";
 import type { ClarityHere } from "./GaugeBody";
-import { DoubtLine, NextDaysCard, NowHead, OutlookPending, PastYearCard } from "./GaugeOutlookCards";
+import { DamLine, DoubtLine, LevelBars, NextDaysCard, NowHead, OutlookPending, PastYearCard } from "./GaugeOutlookCards";
 import { BestGaugeRow, CreekCards } from "./RiverCards";
 import { cardFace, SoftCard, SOFT_PAD } from "./Soft";
 import { ViewSwipe, WaterViewsContext } from "./ViewSwipe";
@@ -342,7 +342,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
             </View>
           )}
           {/* (T2144) a tidal gauge is ranked by a whole day's average, not by the figure above */}
-          {mean && rank !== null && <Text testID="reading-mean" style={{ ...TYPE.body, color: palette.ink }}>{mean}</Text>}
+          {mean && rank !== null && <Text testID="reading-mean" style={{ ...TYPE.body, color: palette.ink }}>{mean.line}</Text>}
           {/* (T1845) in ice water the rank is left out: the ice line says why */}
           {reading.ice && !readingRanked(reading) ? null : <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
             {rank !== null && theme ? (
@@ -469,10 +469,12 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   );
   // (T2196) THE PAGE, in one order: the water now, the next days, the past year, the way to the gauge's own page; what it all rests on is one fold
   const today = localDate(clockNow()), own = ownGauge && !!reading && !otherOnly && !undecided && !reading.notNow;
-  const lines = own ? [noRecord, rank === null && !noRecord && !reading!.ice ? at!.standing : null, mean && rank !== null ? mean : null, reading!.ice, apart, shown === "level" && !noRecord ? reading!.levelApart : null,
+  const lines = own ? [noRecord, rank === null && !noRecord && !reading!.ice ? at!.standing : null, mean && rank !== null ? mean.line : null, reading!.ice, apart, shown === "level" && !noRecord ? reading!.levelApart : null,
                        temperature ? gaugeTempLine(temperature.c, temperature.at, units) : null, note, vm.leadNote && !note ? vm.leadNote : null, vm.smallWater].filter((t): t is string => !!t) : [];
   // with no normal range there are no five rows to draw: the plain chart stands in, as on the gauge's own page
-  const plain = own && known && (rank === null || (turnedHere !== null && turnedHere !== ownQuantity) || (o.state === "ready" && !o.outlook.rows.length));
+  // (T2213) nor do the five rows fit a level the tide moves: they are of daily averages, and each tide crosses them all
+  const swings = shown === "level" && reading?.tidal === true;
+  const plain = own && known && (rank === null || swings || (turnedHere !== null && turnedHere !== ownQuantity) || (o.state === "ready" && !o.outlook.rows.length));
   const drawn = own && rank !== null && o.state === "ready" && !plain;
   const best = own ? null : bestGauge(vm.panel.rows, from ?? (waterBox ? { lat: (waterBox[1] + waterBox[3]) / 2, lon: (waterBox[0] + waterBox[2]) / 2 } : null), onWater);
   const based = (
@@ -488,12 +490,17 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
     vm.select(s as never);
     if (parameter === "level" && offer?.includes("discharge") !== false) onParameter?.("discharge");   // each gauge opens on flow where it has one
   }} /> : null;
+  const rises = risesOf(drawn ? o : null, big, shown);
+  // (T2213) a gauge of this water the estimate does not use stands right under the word it may gainsay, and the page does not say that there is none
+  const onIt = best && onWater.some((g) => g.station === best.station) ? best : null;
+  const bestRow = best && <BestGaugeRow palette={palette} best={best} onGauge={onGaugePage ? (s) => onGaugePage(s as StationId) : undefined} />;
+  const silentRises = ownGauge && !own ? rises : undefined;
   const first = own ? (
     <>
       {pickGauge}
       <NowHead palette={palette} standing={rank !== null ? standingOf(rank) : "no-record"} of={shown} at={rank} day={today} said={newer !== null ? standingLong(newer) : at!.standing}
-               flow={reading!.figures.discharge ?? null} level={reading!.figures.level ?? null}
-               step={clarity?.on(today) ?? null} clarity={clarity?.colours} rise={big} dam={dam}>
+               flow={reading!.figures.discharge ?? null} level={reading!.figures.level ?? null} average={rank !== null ? mean?.value ?? null : null}
+               step={clarity?.on(today) ?? null} clarity={clarity?.colours} rises={rises} dam={dam}>
         {lines.map((t) => <Text key={t} testID="now-line" style={{ ...TYPE.body, color: palette.ink }}>{t}</Text>)}
         {foot && <Text testID="now-age" style={{ ...TYPE.meta, color: palette.sub }}>{reading!.measured?.[shown] ?? foot}</Text>}
       </NowHead>
@@ -501,14 +508,14 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
       {plain && (
         <SoftCard palette={palette} testID="plain-chart">
           <View onLayout={(e) => { const w = Math.round(e.nativeEvent.layout.width); if (w > 0 && w !== chartW) setChartW(w); }} style={{ gap: SPACE.s3 }}>
-            {doubt && !dam && sc.drawsForecast && sc.run && <DoubtLine palette={palette} doubt={doubt} />}
+            {doubt && !o.byDam && sc.drawsForecast && sc.run && <DoubtLine palette={palette} doubt={doubt} />}
             <StationChart vm={sc} palette={palette} colour={tint} />
           </View>
         </SoftCard>
       )}
-      {drawn && <NextDaysCard palette={palette} o={o} quantity={shown} rise={big} dam={dam} doubt={doubt} clarity={clarity?.colours} />}
+      {drawn && <NextDaysCard palette={palette} o={o} quantity={shown} rises={rises} dam={dam} doubt={doubt} clarity={clarity?.colours} />}
     </>
-  ) : answered ? <>{pickGauge}<CreekCards palette={palette} why={vm.quiet && ownGauge ? vm.quiet.reads : OUTLOOK_WORDS.noGauge} days={creek} reading={creekReading} clarity={clarity?.colours} from={forecastFrom} doubt={creekDoubt} /></> : null;
+  ) : answered ? <>{pickGauge}<CreekCards palette={palette} why={vm.quiet && ownGauge ? vm.quiet.reads : onWater.length ? CONDITIONS_WORDS.nearbyRiversUnfit : OUTLOOK_WORDS.noGauge} rises={silentRises} dam={ownGauge ? dam : null} gauge={onIt ? bestRow : null} days={creek} reading={creekReading} clarity={clarity?.colours} from={forecastFrom} doubt={creekDoubt} /></> : null;
   // (T2207) WHICH PAGE THIS WATER HAS IS NOT KNOWN until its gauges, their place on it, the lead's reading and the days are read: on a slow line the page of before
   // T2196 stood here, or "No gauge here" on a river with a gauge, and then turned into the right one. Once a part and its gauge are decided a later read of the same
   // facts never takes the page away. Decided is two renders in a row: in the first one after a step a hook can still hold the last question's answer (`useAsync`)
@@ -520,7 +527,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
     <>
       {clarityAsk}
       {own && o.state === "ready" && <PastYearCard palette={palette} o={o} quantity={shown} />}
-      {best && <BestGaugeRow palette={palette} best={best} onGauge={onGaugePage ? (s) => onGaugePage(s as StationId) : undefined} />}
+      {!(onIt && first) && bestRow}
       {own && onGaugePage && (
         <View style={{ paddingHorizontal: SOFT_PAD, ...cardFace(palette) }}>
           <NavRow palette={palette} label={OUTLOOK_WORDS.moreFromGauge} testID="more-from-gauge" onPress={() => onGaugePage(station!)} />
@@ -535,7 +542,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
     <View testID="river-page" onLayout={(e) => { const w = Math.round(e.nativeEvent.layout.width); if (w > 0 && w !== pageW) setPageW(w); }}
           style={wide ? { flexDirection: "row", alignItems: "flex-start", gap: SPACE.s4 * 2 } : { gap: SPACE.s4 }}>
       {first ? <View style={wide ? { flex: 1, minWidth: 0, gap: SPACE.s4 } : { gap: SPACE.s4 }}>{first}</View> : null}
-      <View style={wide ? { flex: 1, minWidth: 0, gap: SPACE.s4 } : { gap: SPACE.s4 }}>{first ? null : panel}{second}</View>
+      <View style={wide ? { flex: 1, minWidth: 0, gap: SPACE.s4 } : { gap: SPACE.s4 }}>{first ? null : <>{ownGauge && dam && <DamLine palette={palette} dam={dam} />}{panel}</>}{second}</View>
     </View>
   );
   const body = (
@@ -608,17 +615,19 @@ export function GaugeTitle({ palette, title, gauges, groups, onPick, share, soft
   const now = gauges.filter((g) => !g.quiet).length;   // (T2144) those that report: the box above counts no other
   const row = (g: GaugeChoiceVM, first: boolean) => (
     <Pressable {...hitProps({ w: 120, h: 40 })} key={g.station} onPress={() => { setOpen(false); onPick(g.station); }}
-               accessibilityRole="radio" aria-checked={g.on} accessibilityLabel={g.label}
+               accessibilityRole="radio" aria-checked={g.on} accessibilityLabel={soft && g.water ? g.water.label : g.label}
                style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, minHeight: 44, paddingHorizontal: soft ? SOFT_PAD : SPACE.s2,
                         borderTopWidth: first ? 0 : 1, borderTopColor: palette.line,
                         backgroundColor: g.on ? palette.tint : palette.card }}>
-      <View style={{ width: 10, height: 10, borderRadius: round(10), backgroundColor: donorTone(palette, g.row, g.quiet) }} />
+      {!soft && <View style={{ width: 10, height: 10, borderRadius: round(10), backgroundColor: donorTone(palette, g.row, g.quiet) }} />}
       <View style={{ flex: 1 }}>
         {/* (T1687) whole, on as many lines as it takes: at a large text size one line cut the place that tells two gauges of a river apart */}
         <Text style={{ ...TYPE.body, color: palette.ink, fontWeight: g.on ? "700" : "400" }}>{g.name ?? g.station}</Text>
         {g.name && <Text style={{ ...TYPE.meta, color: palette.faint }}>{g.station}</Text>}
       </View>
-      <Text style={{ ...TYPE.metaBold, color: g.quiet ? palette.faint : palette.sub }}>{g.share}</Text>
+      {soft && g.water
+        ? <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s1 }}><LevelBars palette={palette} standing={g.water.standing} size={16} /><Text style={{ ...TYPE.metaBold, color: palette.ink }}>{bandShort(g.water.standing)}</Text></View>
+        : <Text style={{ ...TYPE.metaBold, color: g.quiet ? palette.faint : palette.sub }}>{g.share}</Text>}
     </Pressable>
   );
   const list = (

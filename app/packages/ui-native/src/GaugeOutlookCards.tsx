@@ -6,8 +6,8 @@
  */
 import { useState, type ReactNode } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
-import { bandShort, bcWeekdayAbbr, bcMidnight, byWeekdays, CHANGE_LOW_WATER, forecastRunLine, now as clockNow, OWN_MODEL, figureIn, NET_WORDS, OUTLOOK_WORDS as W, CONDITIONS_WORDS, type ClarityStep, type Standing } from "@app/core";
-import { type DamAbove, buildNextDays, buildPastYear, indexOfDay, type GaugeOutlook, type Rise } from "@app/ui";
+import { bandShort, bcWeekdayAbbr, bcMidnight, byWeekdays, CHANGE_LOW_WATER, forecastRunLine, localDate, now as clockNow, OWN_MODEL, figureIn, NET_WORDS, OUTLOOK_WORDS as W, CONDITIONS_WORDS, type ClarityStep, type Standing } from "@app/core";
+import { type DamAbove, buildNextDays, buildPastYear, indexOfDay, riseWords, type GaugeOutlook, type Rise } from "@app/ui";
 import { Badge } from "./Badge";
 import { ForecastFromLine, ForecastFromName, OwnForecastNote } from "./ForecastFrom";
 import { Icon } from "./icons";
@@ -38,7 +38,9 @@ function Head({ palette, title, children }: { palette: Palette; title: string; c
 }
 
 /** The strip that says what is coming: an arrow, how fast, how high and when. */
-export function RisingStrip({ palette, words, up = true }: { palette: Palette; words: string; up?: boolean }) {
+export function RisingStrip({ palette, rises }: { palette: Palette; rises: readonly Rise[] }) {
+  if (!rises.length) return null;
+  const up = rises[0]!.up;
   const ink = up ? palette.rise : palette.ink;   // a river that drops is news, not a warning
   return (
     <View testID="rising-strip" style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, paddingHorizontal: SOFT_PAD, paddingVertical: SPACE.s3, marginHorizontal: -SOFT_PAD,
@@ -46,9 +48,14 @@ export function RisingStrip({ palette, words, up = true }: { palette: Palette; w
       <View style={{ width: 24, height: 24, borderRadius: round(24), alignItems: "center", justifyContent: "center", backgroundColor: ink }}>
         <Icon name={up ? "moveUp" : "moveDown"} colour={palette.card} size={16} />
       </View>
-      <Text style={{ ...TYPE.bodyStrong, color: ink, flexShrink: 1 }}>{words}</Text>
+      <View style={{ flexShrink: 1 }}>{rises.map((r) => <Text key={r.day + String(r.dam)} style={{ ...TYPE.bodyStrong, color: ink }}>{riseWords(r)}</Text>)}</View>
     </View>
   );
+}
+
+/** what holds the water back above the gauge, in the approved line */
+export function DamLine({ palette, dam }: { palette: Palette; dam: DamAbove }) {
+  return <Text testID="now-dam" style={{ ...TYPE.body, color: palette.ink }}>{dam.kind === "dam" ? W.belowDam : W.belowWeir}</Text>;
 }
 
 /** the bar's five pieces, as wide as their share of past days but the outer two, which would be slivers */
@@ -109,7 +116,7 @@ function Said({ palette, label, word, beta, drop, children }: { palette: Palette
  * the word, its numbers under it, the clarity beside it, the bar from low to high, and what is coming. An estimate has a stretch on the bar where a
  * gauge has an arrow, and no numbers.
  */
-export function NowHead({ palette, standing, of = "discharge", at, day, said, flow = null, level = null, could = null, step, clarity, rise, dam = null, children }: {
+export function NowHead({ palette, standing, of = "discharge", at, day, said, flow = null, level = null, average = null, could = null, step, clarity, rises = [], dam = null, children }: {
   palette: Palette; standing: Standing;
   /** what the word is about: it names the head, and its number is first */
   of?: Quantity;
@@ -119,35 +126,39 @@ export function NowHead({ palette, standing, of = "discharge", at, day, said, fl
   /** the bar, aloud */
   said: string;
   flow?: number | null; level?: number | null;
+  /** (T2213) a gauge the tide moves, on its level: the average of 25 hours, which the word is about and which stands beside it; the level now has a line under it */
+  average?: number | null;
   /** an estimate: what else it could be */
   could?: string | null;
   step: ClarityStep | null; clarity?: ClarityColours;
-  rise: Rise | null;
-  /** what holds the water back above this gauge; the strip then says only the dam's own warning */
+  /** what is coming (`risesOf`) */
+  rises?: readonly Rise[];
+  /** what holds the water back above this gauge */
   dam?: DamAbove | null;
   /** what qualifies the word: when it was read, the tide, the ice. Never folded */
   children?: ReactNode;
 }) {
   const unit = CONDITIONS_WORDS.unit;
-  const numbers = [flow !== null ? `${figureIn(flow, "discharge")}\u00a0${unit.discharge}` : null, level !== null ? `${figureIn(level, "level")}\u00a0${unit.level}` : null].filter((t): t is string => !!t);
+  const numbers = [flow !== null ? `${figureIn(flow, "discharge")}\u00a0${unit.discharge}` : null, level !== null ? `${figureIn(average ?? level, "level")}\u00a0${unit.level}` : null].filter((t): t is string => !!t);
   if (of === "level") numbers.reverse();
-  const word = bandShort(standing), warning = dam ? (dam.by ? W.bigRise(dayName(dam.by)) : null) : rise ? W.rising(rise.up, rise.to, dayName(rise.day)) : null;
+  const word = bandShort(standing);
   return (
     <SoftCard palette={palette} testID="water-now">
       <View style={{ gap: SPACE.s3 }}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: SPACE.s4, rowGap: SPACE.s3 }}>
-          <Said palette={palette} label={of === "level" ? W.levelNow : W.flowNow} word={word ?? numbers[0] ?? W.noStep}>
+          <Said palette={palette} label={average !== null ? W.level : of === "level" ? W.levelNow : W.flowNow} word={word ?? numbers[0] ?? W.noStep}>
             {word && numbers.length > 0 && <Text testID="now-numbers" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{numbers.join(" · ")}</Text>}
             {!word && numbers[1] && <Text testID="now-numbers" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{numbers[1]}</Text>}
             {could && <Text testID="now-could" style={{ ...TYPE.body, color: palette.sub }}>{could}</Text>}
           </Said>
           {clarity && step !== null && <Said palette={palette} label={W.clarityNow} beta word={W.steps[step]} drop={<ClarityDrop palette={palette} clarity={clarity} step={step} size={28} />} />}
         </View>
+        {average !== null && level !== null && <Text testID="now-level" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{W.levelNowIs(figureIn(level, "level"), unit.level)}</Text>}
         {at !== null && <StandingBar palette={palette} at={at} day={day} said={said} />}
-        {dam && <Text testID="now-dam" style={{ ...TYPE.body, color: palette.ink }}>{dam.kind === "dam" ? W.belowDam : W.belowWeir}</Text>}
+        {dam && <DamLine palette={palette} dam={dam} />}
         {children}
       </View>
-      {warning && <RisingStrip palette={palette} words={warning} up={!rise || !!dam || rise.up} />}
+      <RisingStrip palette={palette} rises={rises} />
     </SoftCard>
   );
 }
@@ -171,7 +182,7 @@ function DaysTable({ palette, o, quantity, clarity }: { palette: Palette; o: Gau
   return (
     <View testID="next-days-table">
       {o.outlook.rows.map((r, k) => {
-        const word = W.span(r.leastStanding, r.standing), value = `${W.range(figureIn(r.least, quantity), figureIn(r.value, quantity))} ${unit}`, name = k ? dayName(r.day) : W.now;
+        const word = W.span(r.leastStanding, r.standing), value = `${W.range(figureIn(r.least, quantity), figureIn(r.value, quantity))} ${unit}`, name = !k ? W.now : r.day === localDate(clockNow()) ? W.todayRow : dayName(r.day);
         const clear = clarity && (
           <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s1, width: 92 }}>
             <ClarityDrop palette={palette} clarity={clarity} step={r.step} size={20} />
@@ -179,7 +190,7 @@ function DaysTable({ palette, o, quantity, clarity }: { palette: Palette; o: Gau
           </View>
         );
         return (
-          <View key={r.day} accessible accessibilityLabel={W.dayAloud(name, word, value, clarity && r.step !== null ? W.steps[r.step] : null)}
+          <View key={`${k ? 1 : 0}${r.day}`} accessible accessibilityLabel={W.dayAloud(name, word, value, clarity && r.step !== null ? W.steps[r.step] : null)}
                 style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s3, minHeight: 56, paddingVertical: under ? SPACE.s2 : 0, borderTopWidth: k ? 1 : 0, borderTopColor: palette.line }}>
             <Text {...LABEL_PROPS} style={{ ...TYPE.bodyStrong, color: palette.ink, width: 48 }}>{name}</Text>
             {r.standing !== "no-record" && <LevelBars palette={palette} standing={r.standing} />}
@@ -202,7 +213,7 @@ export function DoubtLine({ palette, doubt }: { palette: Palette; doubt: string 
 }
 
 /** THE NEXT DAYS, as a chart or as a table. Null where there is no normal range or no reading to place. */
-export function NextDaysCard({ palette, o, quantity, clarity: offered, rise, dam = null, doubt = null }: { palette: Palette; o: GaugeOutlook; quantity: Quantity; rise: Rise | null; clarity?: ClarityColours; dam?: DamAbove | null; /** `useDoubt`: said while a forecast of flow is drawn; below a dam the range says it */ doubt?: string | null }) {
+export function NextDaysCard({ palette, o, quantity, clarity: offered, rises = [], dam = null, doubt = null }: { palette: Palette; o: GaugeOutlook; quantity: Quantity; rises?: readonly Rise[]; clarity?: ClarityColours; dam?: DamAbove | null; /** `useDoubt`: said while a forecast of flow is drawn; below a dam the range says it */ doubt?: string | null }) {
   const [width, measure] = useWidth();
   const [look, setLook] = useState<"chart" | "table">("chart");
   const scale = useScaleUpTo(LABEL_SCALE);
@@ -212,7 +223,7 @@ export function NextDaysCard({ palette, o, quantity, clarity: offered, rise, dam
   const vm = width ? buildNextDays({ ...o.days, clarityOn: clarity ? o.days.clarityOn : undefined, width, height: CHART_H + 54 * (scale - 1), head: 30 * scale, foot: 24 * scale, nowLabel: W.now }) : null;
   const normal = o.band[indexOfDay(first.day)] ?? null, made = Date.parse(o.run?.issuedAt ?? ""), stale = Number.isFinite(made) && byWeekdays(made, clockNow()) === "stale";
   const said = W.nextDaysAloud(`${figureIn(first.value, quantity)} ${CONDITIONS_WORDS.unit[quantity]}, ${(bandShort(first.standing) ?? "").toLowerCase()}`,
-                               !dam && rise ? W.rising(rise.up, rise.to, dayName(rise.day)) : null);
+                               rises.length ? rises.map((r) => riseWords(r)).join(". ") : null);
   return (
     <SoftCard palette={palette} testID="next-days">
       <Head palette={palette} title={o.run ? W.nextDays : W.lastDays}>
@@ -228,7 +239,7 @@ export function NextDaysCard({ palette, o, quantity, clarity: offered, rise, dam
           {stale && <Text testID="forecast-old" style={{ ...TYPE.meta, color: palette.sub, marginTop: SPACE.s2 }}>{forecastRunLine({ model: o.run!.model, issuedAt: o.run!.issuedAt!, horizonDays: o.run!.horizonDays })}</Text>}
         </View>
       )}
-      {doubt && o.run && !dam && <View style={{ marginBottom: SPACE.s3 }}><DoubtLine palette={palette} doubt={doubt} /></View>}
+      {doubt && o.run && !o.byDam && <View style={{ marginBottom: SPACE.s3 }}><DoubtLine palette={palette} doubt={doubt} /></View>}
       <View onLayout={measure} style={look === "chart" ? { marginHorizontal: -SOFT_PAD, marginBottom: -SPACE.s2 } : null}>
         {look === "table" ? <DaysTable palette={palette} o={o} quantity={quantity} clarity={clarity} /> : vm && (
           <>

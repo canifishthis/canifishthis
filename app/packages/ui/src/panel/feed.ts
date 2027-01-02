@@ -88,12 +88,12 @@ export function useGaugesElsewhere(source: WaterSource, feed: PanelFeed | undefi
 }
 
 /** (T1855) A gauge's own water temperature with its time, or null: it measures none, or its last one is too old (the feed's reader drops it). */
-export function useGaugeTemperature(feed: PanelFeed | undefined, station: StationId | null): { c: number; at: number } | null {
+export function useGaugeTemperature(feed: Partial<PanelFeed> | null | undefined, station: StationId | null): { c: number; at: number } | null {
   const v = useFeedVersion("gauges");
   const got = useAsync(async () => {
-    const row = (await feed!.index())?.stations[station!], at = Date.parse(row?.temperatureAt ?? "");
+    const row = (await feed!.index!())?.stations[station!], at = Date.parse(row?.temperatureAt ?? "");
     return row && typeof row.temperatureC === "number" && Number.isFinite(at) ? { c: row.temperatureC, at } : null;
-  }, `gauge-temperature:${station ?? ""}#${v}`, !!feed && station !== null, `gauge-temperature:${station ?? ""}`);
+  }, `gauge-temperature:${station ?? ""}#${v}`, !!feed?.index && station !== null, `gauge-temperature:${station ?? ""}`);
   return station !== null && got.state === "ready" ? got.value : null;
 }
 

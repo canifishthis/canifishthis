@@ -140,7 +140,7 @@ export function ConditionsFoot({ col, palette, theme }: { col: MapColouring; pal
   return (
     <MapCard testID="conditions-card" palette={palette}
              popup={key.open ? { title: W.key, onShut: toggleKey, body: <WholeKey col={col} palette={palette} theme={theme} /> }
-               : from.open && col.forecastFrom ? { title: FORECAST_FROM_WORDS.from, onShut: toggleFrom, list: true, above: low, body: <ForecastFromList from={col.forecastFrom} palette={palette} onPicked={from.toggle} /> } : null}
+               : from.open && col.forecastFrom ? { title: FORECAST_FROM_WORDS.from, onShut: toggleFrom, list: true, above: low, body: <ForecastFromList from={col.forecastFrom} palette={palette} onPicked={from.toggle} where={col.viewBasin ? BASIN_DAYS_WORDS.title(col.viewBasin.name) : undefined} /> } : null}
              bar={<KeyBar palette={palette} parts={BAND_SHORT_ORDER.map((b) => ({ colour: palette.band[b], flex: SHARE[b] }))} ends={[W.low, W.normal, W.high]}
                           last={small || clarity === "shown" ? undefined : { colour: ungaugedColour(theme), word: col.dayAhead > 0 ? W.noForecast : W.noEstimate }}
                           open={key.open} toggle={toggleKey} said={ends === null ? W.keySaid : `${W.keySaid}. ${W.clarityEnds(ends)}`} />}>

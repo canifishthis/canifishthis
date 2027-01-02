@@ -71,13 +71,13 @@ export function donorMapLabel(r: MapFacts, o: DonorAsk = {}): string {
  * A choice in the chart's gauge switcher, for a screen reader: "Chart 08MH016, Chilliwack River at outlet of
  * Chilliwack Lake, 35% of the estimate" — "Showing …" for the one on the chart. A member that does not count says its
  * state in the words its dot and its row say (T157: "flow forecast only" on a flow-only day under Level, never "not
- * counted today").
+ * counted today"). (T2213) `word`: how high its water is, where the list shows that and not the shares.
  */
 export function gaugeChoiceLabel(r: MapFacts & Pick<DonorFacts, "station" | "route">, on: boolean,
-                                 o: DonorAsk = {}): string {
+                                 o: DonorAsk = {}, word: string | null = null): string {
   const name = r.route?.name ? `, ${r.route.name}` : "";
   const said = donorMapLabel(r, o);
-  const what = donorState(r, o).kind === "reads" && !o.alone ? `${said} of the estimate` : said;
+  const what = word ?? (donorState(r, o).kind === "reads" && !o.alone ? `${said} of the estimate` : said);
   return `${on ? "Showing" : "Chart"} ${r.station}${name}, ${what}`;
 }
 

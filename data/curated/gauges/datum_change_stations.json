@@ -57,6 +57,16 @@
    "evidence": "Live daily means: 1.306 m at 1.57 m3/s on 2026-07-06, 1.758 m (the step inside the day) on 07-07, 2.299 m at 1.37 m3/s on 07-08. With +1.011 m every one of the 112 days after the step is on the record's rating (3 of 112 as is); the median over every like-flow day before the step is +0.891 m (16 days). Picture: handoff/PLAN/app-integration/T1047-shots/datum-08KH019.png. saved station file data/generated/gauges/feeds/<station>.json, fetched 2026-10-28; record = clim.json HYDAT 20261019"
   },
   {
+   "station": "08LF027",
+   "effective": "2026-10-08",
+   "offset_m": 3.99,
+   "offset_from": "live feed (measured across the step)",
+   "source": "owner",
+   "status": "proposed",
+   "note": "No HYDAT remark. The live level of the Deadman River gauge steps up about 4 m within 2026-10-08, the day it sent its last flow, and has stood between 4.23 and 4.27 m since, while the flow of that day is the day before's: a new gauge zero, not a change in the river. The app read it as \"Very high\" for three months. The offset is MEASURED and rough: the daily mean of 2026-10-07 against that of 2026-10-09, with no flow after the step to compare at. Proposed, so the level is shown without a word and nothing of the record is moved.",
+   "evidence": "Live daily means: 0.2696 m at 0.560 m3/s on 2026-10-07, 2.2455 m (the step inside the day) at 0.548 m3/s on 10-08, 4.2593 m and no flow on 10-09; 4.233 m on 2027-01-02. The record's rating holds 0.28 to 2.43 m at every flow. Staging's station file feeds/live/08LF027.json, read 2027-01-02; record = clim.json HYDAT. Findings page card hunt3-screens-deadman, \"Put it on the list of moved gauges\": yes, 2027-01-02"
+  },
+  {
    "station": "08MH153",
    "effective": null,
    "offset_m": null,

@@ -40,7 +40,7 @@ import { Canvas, fillBand, fillUnder, hex, measure, png, stroke, text, wrap, typ
 
 export const CARD_W = 1200, CARD_H = 630;
 /** bumped when the drawing changes without its inputs changing (every card is redrawn once) */
-export const CARD_REV = 8;
+export const CARD_REV = 9;
 export const CARDS_PREFIX = "feeds/cards/";
 export const MISSING_PREFIX = "private/cards-missing/";
 export const CARD_STATE = "private/feeds/cards/state.json";
@@ -143,7 +143,7 @@ const dayOf = localDate;
 /** (T2196) the index row's big change, read as the app reads it (`rowAhead`): the days ahead by their B.C. date, the forecast's largest move over today's flow */
 export function bigOf(row: IndexEntry | null | undefined, now: number): CardModel["big"] {
   const c = row?.change;
-  if (!row || !c || typeof c.ratio !== "number") return null;
+  if (!row || !c || typeof c.ratio !== "number" || c.lowWater) return null;   // (T2213) the low-water forecast alone can't tell a rise, here as in `rowAhead`
   const noon = Date.parse(`${localDate(now)}T12:00:00Z`), isos = Array.from({ length: 7 }, (_, k) => new Date(noon + (k + 1) * DAY).toISOString().slice(0, 10));
   const i = isos.indexOf(c.day), day = i >= 0 ? i + 1 : c.day > isos[6]! ? isos.length + 1 : 0;
   const big = changeAhead({ now: row.percentile ?? null, ahead: isos.map((_, k) => row.ahead?.[String(k + 1)]?.discharge ?? null), moves: isos.map((_, k) => row.ahead?.[String(k + 1)]?.move ?? null),
@@ -196,8 +196,8 @@ export function cardModel(station: string, name: string, f: CardStation | null, 
       forecasts.push({ ...run1, points,
                        horizonDays: run.horizonDays ?? Math.max(1, Math.round((points[points.length - 1]![0] - now) / DAY)) });
       // THE SHARE CARD'S PICTURE (unchanged): its first current flow run, cut at 10 days; an old one is said, not drawn
-      // (T2196) nor below a dam: the Province's runs do not know when it opens
-      if (parameter !== "discharge" || forecast || dam) continue;
+      // (T2213) nor where a dam's releases can't be told, by the page's own rule (`useGaugeOutlook`): below any other dam the run is drawn, and the foot names the dam
+      if (parameter !== "discharge" || forecast || row?.dam?.warns === "no") continue;
       const drawn = points.filter((p) => p[0] <= now + PICTURE_DAYS * DAY);
       if (!drawn.length) continue;
       if (byWeekdays(issued, now) === "stale") { forecastOld ??= { model: m, issued: pacific(issued) }; continue; }
@@ -301,10 +301,10 @@ export async function drawCard(m: CardModel): Promise<{ png: Uint8Array; missing
   const L = 54, R = CARD_W - 54;
   // the top right: the word and the number now, then what is coming
   const word = m.percentile === null ? null : standing(m.percentile), now0 = m.value ? `${word ? `${bandShort(word)}, ` : ""}${m.value}` : "No current reading";
-  const coming = m.dam ? (m.dam.by ? W.bigRise(bcWeekdayAbbr(Date.parse(`${m.dam.by}T12:00:00-08:00`))) : null)
+  const coming = m.dam?.by ? W.bigRise(bcWeekdayAbbr(Date.parse(`${m.dam.by}T12:00:00-08:00`)))
     : m.big ? W.rising(m.big.up, m.big.to, bcWeekdayAbbr(Date.parse(`${m.big.day}T12:00:00-08:00`))) : null;
   const chips: [string, Rgb, Rgb][] = [[now0, word && word !== "no-record" ? C[FLOW[word]] : C["color.ui.tint"], word ? card : ink]];
-  if (coming) chips.push([coming, mix(card, m.big && !m.big.up && !m.dam ? ink : rise, 0.1), m.big && !m.big.up && !m.dam ? ink : rise]);
+  if (coming) chips.push([coming, mix(card, m.big && !m.big.up && !m.dam?.by ? ink : rise, 0.1), m.big && !m.big.up && !m.dam?.by ? ink : rise]);
   const chipW = Math.max(...chips.map(([w]) => measure("bold", w))) + 48;
   for (const [i, [words, ground, on]] of chips.entries()) {
     const y = 34 + i * 62;
@@ -430,8 +430,8 @@ export interface CardBucket {
 }
 export interface IndexEntry {
   observedAt?: string | null; percentile?: number | null; parameter?: string | null;
-  ahead?: Record<string, { discharge?: number | null; move?: number | null }> | null; change?: { ratio: number; day: string; percentile?: number | null } | null;
-  dam?: { kind: "dam" | "weir" } | null; warning?: { by: string } | null;
+  ahead?: Record<string, { discharge?: number | null; move?: number | null }> | null; change?: { ratio: number; day: string; percentile?: number | null; lowWater?: boolean } | null;
+  dam?: { kind: "dam" | "weir"; warns?: string } | null; warning?: { by: string } | null;
 }
 interface StationsFile { format: string; release: string; stations: { station: string; name: string; path: string }[] }
 type State = Record<string, { s: string; t: string }>;

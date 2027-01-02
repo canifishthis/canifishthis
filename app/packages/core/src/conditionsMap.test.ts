@@ -36,9 +36,13 @@ describe("what a gauge's arrow tells", () => {
     expect(changeAhead(gauge({ now: 0.6, ahead: [0.85, 0.7, 0.6, 0.6, 0.6, 0.6, 0.6], change: { ratio: 3, day: 0, percentile: 0.9 } }))).toBeNull();
   });
   it("a warning below a dam is a rise, by its day, over a fall too, with no height the forecast does not rise to", () => {
-    expect([changeAhead(gauge({ warnedBy: 4 })), changeAhead(gauge({ warnedBy: 4, ahead: FLAT.map(() => 0.08) }))]).toEqual([{ dir: "up", day: 4, percentile: null }, { dir: "up", day: 4, percentile: null }]);
-    expect(changeAhead(gauge({ warnedBy: 4, ahead: rise }))).toEqual({ dir: "up", day: 4, percentile: 0.97 });
-    expect(changeAhead(gauge({ now: null, ahead: FLAT.map(() => null), change: { ratio: 0.3, day: 2, percentile: 0.1 }, warnedBy: 3 }))).toEqual({ dir: "up", day: 3, percentile: null });
+    expect([changeAhead(gauge({ warnedBy: 4 })), changeAhead(gauge({ warnedBy: 4, ahead: FLAT.map(() => 0.08) }))]).toEqual([{ dir: "up", day: 4, percentile: null, dam: true }, { dir: "up", day: 4, percentile: null, dam: true }]);
+    expect(changeAhead(gauge({ warnedBy: 4, ahead: rise }))).toEqual({ dir: "up", day: 4, percentile: 0.97, dam: true });
+    expect(changeAhead(gauge({ now: null, ahead: FLAT.map(() => null), change: { ratio: 0.3, day: 2, percentile: 0.1 }, warnedBy: 3 }))).toEqual({ dir: "up", day: 3, percentile: null, dam: true });
+  });
+  it("a forecast's rise and a dam's warning: the sooner one, and the warning on the same day", () => {
+    const g = (warnedBy: number) => changeAhead(gauge({ ahead: rise, change: { ratio: 3, day: 3, percentile: 0.97 }, warnedBy }));
+    expect([g(2), g(3), g(4)]).toEqual([{ dir: "up", day: 2, percentile: 0.97, dam: true }, { dir: "up", day: 3, percentile: 0.97, dam: true }, { dir: "up", day: 3, percentile: 0.97 }]);
   });
 });
 

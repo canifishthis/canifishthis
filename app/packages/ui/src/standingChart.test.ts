@@ -78,14 +78,51 @@ describe("the days as a table", () => {
   });
 });
 
+describe("(T2213) what is left of today", () => {
+  const rows = (v: (h: number) => number, now = 50) => outlookOf(input({ values: Array.from({ length: 73 }, () => now), forecast: { at: [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 44].map(iso), mid: [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 44].map(v) } }));
+  // MUTATION PIN: the rest of today left out. North Alouette, January 2: now Normal, tomorrow Normal, and three times the water at 2 pm
+  it("has a row of its own where it reaches another word, and a climb is told as a rise today", () => {
+    const o = rows((h) => (h === 5 ? 150 : 48));
+    expect(o.rows.map((r) => [r.day, r.standing, r.forecast])).toEqual([["2027-01-01", "normal", false], ["2027-01-01", "much-above", true], ["2027-01-02", "normal", true], ["2027-01-03", "normal", true]]);
+    expect(o.today).toEqual({ up: true, to: "much-above", day: "2027-01-01" });
+  });
+  // MUTATION PIN (review): the reading's day taken for today. At 1 in the morning "Rising fast: very high" stood there for an hour already past
+  it("goes by the clock: what is past is not coming, and after midnight the new day is today", () => {
+    const at = [0, 2, 9, 10, 20, 44].map(iso), t = (h: number) => Date.parse(iso(h));
+    const on = (mid: number[], clock: number) => outlookOf(input({ forecast: { at, mid } }), undefined, clock);
+    expect([on([48, 150, 48, 48, 48, 48], t(1)).today?.day, on([48, 150, 48, 48, 48, 48], t(3)).today]).toEqual(["2027-01-01", undefined]);
+    const next = on([48, 150, 48, 48, 150, 48], t(12.5));
+    expect(next.rows.map((r) => [r.day, r.standing])).toEqual([["2027-01-01", "normal"], ["2027-01-02", "much-above"], ["2027-01-03", "normal"]]);
+    expect(next.today).toMatchObject({ day: "2027-01-02", to: "much-above" });
+  });
+  it("no row where the word stays the same", () => {
+    const o = rows((h) => (h === 5 ? 60 : 48));
+    expect([o.rows.filter((r) => r.day === "2027-01-01").length, o.today]).toEqual([1, undefined]);
+  });
+  // MUTATION PIN: a forecast that only starts too high told as a rise
+  it("a forecast that stands above the reading from the start is a row, and no rise", () => {
+    const o = rows(() => 150);
+    expect([o.rows[1]!.standing, o.today]).toEqual(["much-above", undefined]);
+  });
+  it("nor is a climb that ends at normal, or one from a forecast far under the reading", () => {
+    expect([rows((h) => (h === 5 ? 50 : 15), 15).today, rows((h) => (h === 5 ? 110 : 20), 95).today]).toEqual([undefined, undefined]);
+  });
+  it("below a dam the range says nothing of today", () => {
+    const at = [1, 2, 24, 48].map(iso);
+    expect(outlookOf(input({ range: { at, low: [20, 20, 20, 20], high: [150, 150, 150, 150] } })).rows.map((r) => r.day)).toEqual(["2027-01-01", "2027-01-02", "2027-01-03"]);
+  });
+});
+
 describe("the past year", () => {
   const summer = (k: number) => 1 + Math.max(0, Math.sin((k - 60) / 365 * 2 * Math.PI));
   const band = Array.from({ length: 366 }, (_, k) => B.map((v) => v * summer(k)) as unknown as Band);
   const values = Array.from({ length: 365 }, (_, k) => 45 * summer(k));
-  it("reads the day furthest from normal until a day is picked", () => {
+  it("reads its newest day until a day is picked, never an old flood or drought", () => {
     const low = values.map((v, k) => (k === 195 ? 2 : v));
     const c = buildPastYear({ year: 2026, values: low, band, width: 340, height: 280 })!;
-    expect([c.read.day, c.read.standing]).toEqual(["2026-07-15", "much-below"]);
+    expect([c.read.day, c.read.standing]).toEqual(["2026-12-31", "normal"]);
+    const short = low.map((v, k) => (k > 200 ? null : v));
+    expect(buildPastYear({ year: 2026, values: short, band, width: 340, height: 280 })!.read.day).toBe("2026-07-20");
     expect(buildPastYear({ year: 2026, values: low, band, width: 340, height: 280, at: 10 })!.read.day).toBe("2026-01-11");
   });
   it("the same flow is normal in winter and low in summer", () => {

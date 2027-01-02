@@ -1,7 +1,7 @@
 /**
  * (T1317, owner 2026-11-30: "A but make sure the flow band is the same as everywhere else. it will be the same component
  * everywhere") A VISIT'S SUMMARY: the flow with its trend pill over THE APP'S OWN FLOW BAND (`LegendRamp`, drawn exactly as the
- * gauge page draws it, `GaugeReading`: the flow ramp, the mark where the visit sat, "Normal" the middle half), then four small
+ * gauge page drew it: the flow ramp, the mark where the visit sat, "Normal" the middle half), then four small
  * weather tiles of one height. Draws `VisitSummary` (core, from the frozen record); a flow the record does not hold draws no band
  * and says so.
  */

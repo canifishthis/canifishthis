@@ -611,6 +611,11 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     wide "Done" can be seen and is pale, and "1 to 1000 cm" stands beside the number; change it to 80, press Done: the tile says "80 cm". (b) On a very slow line (not airplane mode) press Send: after about
     three seconds "Thank you. Sent when you are online."; give the line back: it becomes "Thank you." without a press. (c) Spots, a visit of this week on a river: its clarity is five drops, empty for
     clear; "Tell us", Send; then Edit, another drop, Save: "Tell us" is back. With the largest text the drops stand in rows and no word is cut.
+91. T2213, nine faults of Conditions and the gauge pages. BEFORE MERGE, a build of its branch's last commit on an Android phone or emulator and the iPhone simulator, on staging's data. (a) Search "Steveston", open the gauge: the big
+    number is the average, "Level now" stands under it, and there is no chart with five steps. (b) Search "Kingcome", open the river, Conditions: "No gauge here fits this part of the river. The app uses nearby rivers.", and right under
+    the word the row "Best gauge to check". (c) Vedder River, Conditions, press "3 gauges": each row has bars and a word, no per cent. (d) A gauge with a red line: with the largest text no word of it is cut, and in the table "Today" fits its
+    column where that row is there. (e) Any gauge's page: the button "Open on the website" is still there and opens the browser. (f) Conditions map, press "Forecast": the list begins with the name of one area. The lines below dams
+    (Capilano at Canyon) need staging's feeds worker of this branch.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

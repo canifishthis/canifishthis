@@ -18,11 +18,11 @@ import { gaugeFeedRefusal, type GaugeFeedFile } from "../packages/core/src/gauge
 export const INDEX_KEYS = ["format", "minAppVersion", "fetchedAt", "forecastIssuedAt", "forecastOldestAt", "hydat", "maintenance", "forecastAttribution",
                            "stations", "listed", "rivers", "models", "clarity", "clarity_places"] as const;
 /** One station's entry in the index (`IndexFile.stations`): what colours a dot and when it was read. `temperature` is the
- *  temperature's place in its own envelope, written by the publisher and not read by the app yet. */
+ *  temperature's place in its own envelope, written by the publisher and not read by the app yet. `dam` and `warning` (T2213): what holds the water back above it, and the day by which our own forecast expects a big rise there. */
 export const INDEX_STATION_KEYS = ["percentile", "parameter", "reports", "discharge", "level", "observedAt", "dischargeAt", "levelAt",
                                    "stale", "staleSince", "ice", "iceAt", "tidal",
                                    "forecast", "ahead", "aheadDays", "change", "temperatureC", "temperatureAt",
-                                   "temperatureBand", "temperature"] as const;
+                                   "temperatureBand", "temperature", "dam", "warning"] as const;
 /** What the bundle owns (the `gauge` table): never re-shipped by a feed. */
 export const BUNDLE_OWNED = ["name", "at", "areaKm2", "area_km2", "river", "section", "lon", "lat", "mag", "active"] as const;
 /** (T2169) models.json: each forecast by itself (`ModelsFile` in packages/data feed/models.ts), and the parts of an index entry that a row may hold. */

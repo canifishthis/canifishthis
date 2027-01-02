@@ -3,7 +3,7 @@
  * A WATER WITH NO GAUGE OF ITS OWN: the likely word for now and each of the next days, what else it could be, and the gauge that says most about
  * it. The words come from the panel's own answers (`usePanelAsk`, the map's colours), so the page and the map agree. No number is made up here.
  */
-import { aboutKm, BAND_SHORT_ORDER, donorCounted, donorState, forecastDoubt, interval, localDate, metresApart, now as clockNow, standing, type ClarityStep, type Standing } from "@app/core";
+import { aboutKm, BAND_SHORT_ORDER, donorCounted, donorState, forecastDoubt, interval, localDate, metresApart, now as clockNow, readingCurrentNow, standing, type ClarityStep, type Standing } from "@app/core";
 import type { DonorRow, PanelAnswer, SectionId, WaterSource } from "@app/data";
 import { alongKm, doubtsOf } from "./panel/donor";
 import type { PanelFeed } from "./panel/feed";
@@ -76,7 +76,7 @@ export function useCreekDays(source: WaterSource, feed: PanelFeed | undefined, s
            doubt: daysDoubt(asks.slice(1).map((d) => d.value)) };
 }
 
-export interface BestGauge { readonly station: string; readonly name: string; readonly percentile: number; readonly far: { readonly about: string; readonly way: "up" | "down" | null } | null }
+export interface BestGauge { readonly station: string; readonly name: string; /** null: a gauge of this water that reports and can't say high or low */ readonly percentile: number | null; readonly far: { readonly about: string; readonly way: "up" | "down" | null } | null }
 
 /**
  * THE GAUGE THAT SAYS MOST about this water: on the same river system first, up or down, by its share of the answer; only where none reports
@@ -89,8 +89,9 @@ export function bestGauge(rows: readonly DonorRow[], here: { lat: number; lon: n
   return own && (!best || own.km <= best.km) ? { station: own.station, name: own.name, percentile: own.percentile, far: null } : best && best.gauge;
 }
 
-/** (T2196) A gauge standing on this water though the estimate for this stretch does not use it (the Squamish's near Brackendale). */
-export interface GaugeOnWater { readonly station: string; readonly name: string; readonly percentile: number; readonly lat: number; readonly lon: number }
+/** (T2196) A gauge standing on this water though the estimate for this stretch does not use it (the Squamish's near Brackendale). (T2213) One whose level can't be
+ *  held to its record (the Deadman's, its zero moved) stands there too, with no high or low. */
+export interface GaugeOnWater { readonly station: string; readonly name: string; readonly percentile: number | null; readonly lat: number; readonly lon: number }
 export function useGaugesOnWater(source: WaterSource, feed: PanelFeed | undefined, section: SectionId | null): readonly GaugeOnWater[] {
   const v = useFeedVersion("gauges");
   const got = useAsync(async () => {
@@ -98,8 +99,8 @@ export function useGaugesOnWater(source: WaterSource, feed: PanelFeed | undefine
     if (!on.length || !feed) return [];
     const [index, points] = await Promise.all([feed.index(), source.gaugePoints()]);
     return on.flatMap((g) => {
-      const p = points.find((x) => x.station === g.station), percentile = index?.stations[g.station]?.percentile;
-      return p && typeof percentile === "number" ? [{ station: g.station, name: g.name, percentile, lat: p.lat, lon: p.lon }] : [];
+      const p = points.find((x) => x.station === g.station), e = index?.stations[g.station], percentile = e?.percentile ?? null;
+      return p && e && (percentile !== null || (e.observedAt && readingCurrentNow(e.observedAt, clockNow()))) ? [{ station: g.station, name: g.name, percentile, lat: p.lat, lon: p.lon }] : [];
     });
   }, `gauges-on-water:${section ?? ""}#${v}`, section !== null, `gauges-on-water:${section ?? ""}`);
   return got.state === "ready" ? got.value : NONE;

@@ -8,7 +8,8 @@ import { describe, expect, it } from "vitest";
 import { READING_MAX_AGE_MS } from "../../../packages/core/src/freshness";
 import { GAUGE_FEED_FORMAT, gaugeFeedRefusal } from "../../../packages/core/src/gaugeFeed";
 import { cardModel } from "../src/gauges/card/card";
-import { ageGate, levelOnRating, offRecordStations, runGauges } from "../src/gauges/publish";
+import { ageGate, levelAloneOnRating, levelOnRating, offRecordStations, runGauges, withDamAbove } from "../src/gauges/publish";
+import { DAM_GAUGES } from "../src/gauges/policy.generated";
 import { STATION_LIST } from "../src/gauges/liveness";
 import { iceToldHeld, temperatureHeld } from "../src/index";
 import { dirStore, fixtureFetch, loadRecording, readStation } from "../parity/gauges/node";
@@ -119,6 +120,39 @@ describe("levelOnRating", () => {
     expect(levelOnRating(rating, null, 2.338, 0.5)).toBe(true);
     expect(levelOnRating(undefined, 118, 2.338, undefined)).toBe(true);
     expect(() => levelOnRating(rating, 118, 2.338, undefined)).toThrow(/ratingPadM/);
+  });
+});
+
+// T2213: a gauge that sends its level and no flow passed the check above for want of a pair
+describe("levelAloneOnRating", () => {
+  const rating = [[0.3, 5.9, 6.1], [1, 6.1, 6.4], [10, 6.5, 6.9], [60, 7.0, 7.6]];
+  const moved = [["2026-10-06", 6.0, 0.55], ["2026-10-08", 2.2455, 0.5483], ["2026-10-09", 2.25, null]];
+  it("08LF027 (Deadman): the last day it sent both was off the rating and the level now still is", () => {
+    expect(levelAloneOnRating(rating, 2.3, 0.5, moved, false)).toBe(false);
+  });
+  // MUTATION PIN: the last pair alone. A gauge whose zero was put right since would lose its level for good
+  it("back inside what the rating holds: nothing against it", () => {
+    expect(levelAloneOnRating(rating, 6.2, 0.5, moved, false)).toBe(true);
+  });
+  it("a last pair on the rating, no pair at all, no rating or no level: nothing against it", () => {
+    expect([levelAloneOnRating(rating, 2.3, 0.5, [["2026-10-06", 6.0, 0.55]], false), levelAloneOnRating(rating, 2.3, 0.5, [["2026-10-09", 2.25, null]], false), levelAloneOnRating(rating, 2.3, 0.5, [], false),
+      levelAloneOnRating(undefined, 2.3, undefined, moved, false), levelAloneOnRating(rating, null, 0.5, moved, false)]).toEqual([true, true, true, true, true]);
+  });
+});
+
+// T2213: a dam is a fact of the gauge, told whether or not our own forecast is shown
+describe("withDamAbove", () => {
+  const row = { percentile: 0.5 }, by = { warning: { by: "2027-01-06" } };
+  it("names what stands above it, with our forecast's warning only where it is shown and can tell", () => {
+    expect(withDamAbove("08GA031", row, undefined)).toEqual({ percentile: 0.5, dam: DAM_GAUGES["08GA031"] });
+    expect(withDamAbove("08GA031", row, by)).toMatchObject({ dam: { kind: "dam" }, warning: by.warning });
+    const no = Object.keys(DAM_GAUGES).find((s) => DAM_GAUGES[s]!.warns === "no")!;
+    expect(withDamAbove(no, row, by)).toEqual({ percentile: 0.5, dam: DAM_GAUGES[no] });
+  });
+  // MUTATION PIN: yesterday's warning carried along with a row that is kept from the run before
+  it("an earlier run's words do not stay, and a gauge below no dam has none", () => {
+    expect(withDamAbove("08GA031", { ...row, dam: { kind: "weir", warns: "no" }, warning: { by: "2026-12-30" } }, undefined)).toEqual({ percentile: 0.5, dam: DAM_GAUGES["08GA031"] });
+    expect(withDamAbove("08MH001", { ...row, dam: { kind: "dam", warns: "well" }, warning: by.warning }, by)).toEqual(row);
   });
 });
 

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { Panel, Parameter, SectionId, WaterSource } from "@app/data";
+import { localDate } from "@app/core";
 import { clearPanelCache, feedMoved } from "@app/ui";
 import { ConditionsPanel } from "./ConditionsPanel";
 import { outlookGauge, runOf } from "./outlookGauge.fixture";
@@ -84,6 +85,65 @@ describe("a river's own gauge", () => {
     fireEvent.click(row!);
     await waitFor(() => expect(screen.queryByTestId("creek-days")).toBeTruthy());
     expect(pick()).toBeTruthy();
+  });
+  // MUTATION PIN (T2213): the map's arrow stands at a gauge that stopped sending in the storm, and its river's page said nothing of it
+  it("its own gauge is silent and a flood is coming: the estimate, with the red line", async () => {
+    const at = new Date(Date.now() - 30 * 3_600_000).toISOString(), day = new Date(Date.parse(`${localDate(Date.now())}T12:00:00Z`) + 4 * 86_400_000).toISOString().slice(0, 10);
+    const row = { percentile: null, parameter: "discharge", dam: { kind: "dam", warns: "well" }, observedAt: at, forecast: true, change: { discharge: 0.9, models: ["CLEVER"], dir: "rise", ratio: 4.1, day, percentile: 0.95 } };
+    const two: Panel = { areaKm2: 50, members: [PANEL.members[0]!, { ...PANEL.members[0]!, station: "N" as never, sameRiver: false }] };
+    const base = source({ reading: { percentile: null, standing: "no-record", at, observedAt: at } as never }), route = (await base.panelRoutes(SEC))[0]!;
+    const src = { ...base, panelsFor: async () => new Map([[SEC, two]]), panelRoutes: async () => [route, { ...route, station: "N", name: "Next river" }] } as never;
+    const silent = { index: async () => ({ listed: ["G", "N"], stations: { G: row, N: { percentile: 0.45, parameter: "discharge", discharge: 0.45 } } }) };
+    render(<ConditionsPanel source={src} section={SEC} palette={LIGHT} feed={silent as never} scroll={false} gauge={"G" as never} />);
+    await waitFor(() => expect(screen.queryByTestId("creek-days")).toBeTruthy());
+    await waitFor(() => expect(screen.queryByTestId("rising-strip")?.textContent).toMatch(/^Rising fast: very high \w{3}$/));
+    expect(screen.getByTestId("now-dam").textContent).toBe("Below a dam. Flow can jump without warning.");
+  });
+  it("with no signal the page still says that it is below a dam", async () => {
+    const at = new Date(Date.now() - 30 * 3_600_000).toISOString(), row = { percentile: null, parameter: "discharge", dam: { kind: "dam", warns: "no" }, observedAt: at, noSignal: at };
+    render(<ConditionsPanel source={source({ reading: { percentile: null, standing: "no-record", at, observedAt: at } as never })} section={SEC} palette={LIGHT} scroll={false}
+                            feed={{ index: async () => ({ listed: ["G"], stations: { G: row } }) } as never} />);
+    await waitFor(() => expect(screen.queryByTestId("now-dam")?.textContent).toBe("Below a dam. Flow can jump without warning."));
+    expect(screen.queryByTestId("water-now")).toBeNull();
+  });
+  // MUTATION PIN (T2213, river-3): "No gauge here" on the Kingcome, over "Normal", with its own gauge at very high at the foot of the page
+  it("a gauge of this river that the estimate does not use: the page does not say that there is none, and the gauge stands right under the word", async () => {
+    const base = source({}), src = { ...base, gaugeWaters: async () => ({ waters: ["gnis:1"], gauges: new Map([["G", { item: "gnis:2", section: 9 }]]) }),
+      gaugesOnWater: async () => [{ station: "K", name: "Kingcome near the mouth" }], gaugePoints: async () => [{ station: "K", name: "Kingcome near the mouth", lat: 49, lon: -122, waters: [] }] } as never;
+    const both = { index: async () => ({ listed: ["G", "K"], stations: { G: { percentile: 0.45, parameter: "discharge", discharge: 0.45 }, K: { percentile: 0.95, parameter: "level", level: 0.95 } } }) };
+    render(<ConditionsPanel source={src} section={SEC} palette={LIGHT} feed={both as never} scroll={false} waterBox={[-122.1, 48.9, -121.9, 49.1]} />);
+    await waitFor(() => expect(screen.queryByTestId("best-gauge")).toBeTruthy());
+    expect(screen.getByTestId("no-gauge").textContent).toMatch(/^No gauge here fits this part of the river\. The app uses nearby rivers\./);
+    const order = [...document.querySelectorAll("[data-testid=water-now],[data-testid=best-gauge],[data-testid=creek-days]")].map((e) => e.getAttribute("data-testid"));
+    expect([order, screen.getByTestId("best-gauge").textContent]).toEqual([["water-now", "best-gauge", "creek-days"], "Best gauge to checkKingcome near the mouthVery high"]);
+  });
+  it("the same where that gauge can't say high or low (the Deadman's zero moved): named, with no word", async () => {
+    const base = source({}), at = new Date().toISOString(), src = { ...base, gaugeWaters: async () => ({ waters: ["gnis:1"], gauges: new Map([["G", { item: "gnis:2", section: 9 }]]) }),
+      gaugesOnWater: async () => [{ station: "K", name: "Deadman above Criss Creek" }], gaugePoints: async () => [{ station: "K", name: "Deadman above Criss Creek", lat: 49, lon: -122, waters: [] }] } as never;
+    const both = { index: async () => ({ listed: ["G", "K"], stations: { G: { percentile: 0.45, parameter: "discharge", discharge: 0.45 }, K: { percentile: null, parameter: "level", observedAt: at } } }) };
+    render(<ConditionsPanel source={src} section={SEC} palette={LIGHT} feed={both as never} scroll={false} waterBox={[-122.1, 48.9, -121.9, 49.1]} />);
+    await waitFor(() => expect(screen.queryByTestId("best-gauge")?.textContent).toBe("Best gauge to checkDeadman above Criss Creek"));
+    expect(screen.getByTestId("no-gauge").textContent).toMatch(/^No gauge here fits/);
+  });
+  it("a level that the tide moves: the average beside the word, and the plain chart", async () => {
+    const tide = source({ reading: { discharge: null, level: 31, percentile: 0.45, parameter: "level", tidal: true } as never });
+    const src = { ...tide, gaugeParameters: async () => ["level"], gaugeSeries: async (...a: Parameters<typeof tide.gaugeSeries>) => { const s = (await tide.gaugeSeries(...a))!; return { ...s, value: { ...s.value, parameter: "level" } }; } } as never;
+    render(<ConditionsPanel source={src} section={SEC} palette={LIGHT} feed={feed as never} scroll={false} />);
+    await waitFor(() => expect(screen.queryByTestId("plain-chart")).toBeTruthy());
+    await waitFor(() => expect(head()).toMatch(/^LevelNormal30.00 mLevel now: 31.0/));
+    expect([screen.queryByTestId("next-days"), screen.queryByTestId("outlook-pending")]).toEqual([null, null]);
+  });
+  // MUTATION PIN (T2213, river-5): "70 %" beside a gauge's name, read as how full the river is
+  it("the list of this water's gauges says how high each one is, and no share", async () => {
+    const two: Panel = { areaKm2: 50, members: [PANEL.members[0]!, { ...PANEL.members[0]!, station: "H" as never }] }, base = source({}), route = (await base.panelRoutes(SEC))[0]!;
+    const src = { ...base, panelsFor: async () => new Map([[SEC, two]]), panelRoutes: async () => [route, { ...route, station: "H", name: "Lower gauge" }],
+      gaugeWaters: async () => ({ waters: ["gnis:1"], gauges: new Map(["G", "H"].map((g) => [g, { item: "gnis:1", section: 7 }])) }) } as never;
+    const both = { index: async () => ({ listed: ["G", "H"], stations: { G: { percentile: 0.45, parameter: "discharge", discharge: 0.45 }, H: { percentile: 0.8, parameter: "discharge", discharge: 0.8 } } }) };
+    render(<ConditionsPanel source={src} section={SEC} palette={LIGHT} feed={both as never} scroll={false} />);
+    const at = await screen.findByTestId("gauge-pick");
+    fireEvent.click(at.matches("[role=button]") ? at : at.querySelector("[role=button]")!);
+    const rows = [...screen.getByTestId("gauge-list").querySelectorAll("[role=radio]")];
+    expect(rows.map((r) => [r.textContent, r.getAttribute("aria-label")])).toEqual([["Lead Creek near TownGNormal", "Showing G, Lead Creek near Town, Normal"], ["Lower gaugeHHigh", "Chart H, Lower gauge, High"]]);
   });
   /** two gauges of this river: "G" reads flow and level and is compared by flow, "H" reads only level; the page around the panel holds its Flow or Level, as `WaterViews` does */
   const pair = (opens: Parameter, late: (st: string) => Promise<void> = async () => {}) => {

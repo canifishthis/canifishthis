@@ -135,9 +135,9 @@ describe("T487 gauge pages", () => {
     expect(panel).toMatch(/useStationChart\(source, station,/);
     expect(panel).not.toMatch(/<Hydrograph\b/);
     // (T1194) the page mounts the shared reading + chart piece, which draws the chart through the same component and hook
-    const shared = readFileSync(new URL("../../packages/ui-native/src/GaugeReading.tsx", import.meta.url), "utf8");
-    expect(page).toMatch(/h\(GaugeReading, \{ source, station,/);
-    expect(shared).toMatch(/<StationChart vm=\{vm\}/);
+    const shared = readFileSync(new URL("../../packages/ui-native/src/GaugeBody.tsx", import.meta.url), "utf8");
+    expect(page).toMatch(/h\(GaugeBody, \{ source, station,/);
+    expect(shared).toMatch(/<StationChart vm=\{plain\}/);
     expect(shared).toMatch(/useStationChart\(source, station,/);
   });
 
