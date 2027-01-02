@@ -19,7 +19,7 @@ Affects: both apps
 - **Next days**: five equal rows, very low to very high, each day against its own normal. Measured is solid, the forecast striped and dashed, our own with its range; the
   water is filled with its clarity. Chart or table.
 - **Past year**: the river over its normal band, with low and high at the edges, moving with the seasons.
-- **A creek with no gauge**: a word and seven day rows with no numbers, the best gauge to check, and what the estimate is based on.
+- **A creek with no gauge**: a word and the next three days as rows with no numbers, the best gauge to check, and what the estimate is based on.
 - **Below a dam**: a warning, and a range in place of a line; a dam that can't be told ahead gets no forecast.
 - **Gauges in search**, and each gauge's page from the map, the search and the river page.
 - **The forecast's choice** (T2169) on the river and gauge pages, and a line where the picked one has none here.
@@ -36,4 +36,4 @@ Affects: both apps
 - The line about the regulations' day and the day chips are off the Conditions page: the days are all shown.
 
 ## Test
-`ui/standingChart.test.ts`, `ui/gaugeSearch.test.ts`, `core/outlookWords.test.ts`, `ui-native/StandingCharts.test.tsx`, `ui-native/GaugeOutlookCards.test.tsx`.
+`ui/standingChart.test.ts`, `ui/gaugeSearch.test.ts`, `core/outlookWords.test.ts`, `ui/outlook.test.ts`, `ui-native/GaugeOutlookCards.test.tsx`, `ui-native/GaugeBody.test.tsx`, `ui-native/RiverPage.test.tsx`.

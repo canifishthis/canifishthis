@@ -576,14 +576,15 @@ export function gaugeChoiceGroups(rows: readonly DonorRow[], lead: StationId | n
  * one run, as before — never a guess at "on this water".
  */
 export function useGaugeSides(source: WaterSource, section: SectionId | null,
-                              stations: readonly StationId[]): GaugeSides {
+                              stations: readonly StationId[]): { readonly sides: GaugeSides; /** not known is never "none of its own" */ readonly state: "loading" | "ready" | "failed" } {
   const key = stations.join(",");
   const got = useAsync(async () => {
     if (section === null || !stations.length) return null;
     const w = await source.gaugeWaters(section, stations);
     return gaugeSides(stations, { waters: w.waters, section }, w.gauges, w.own);
   }, `gaugesides:${section ?? ""}:${key}`, section !== null && stations.length > 0);
-  return got.state === "ready" ? got.value : null;
+  const asked = section !== null && stations.length > 0, sides = got.state === "ready" ? got.value : null, state = asked ? got.state : "ready";
+  return useMemo(() => ({ sides, state }), [sides, state]);
 }
 
 /** `donorView`, memoised for a component. */

@@ -45,7 +45,7 @@ describe("the water now", () => {
 
 describe("the next days", () => {
   const at = ["2027-01-02T06:00:00Z", "2027-01-02T18:00:00Z"], band = [20, 30, 45, 70, 100] as never;
-  const o = (run: GaugeOutlook["run"]): GaugeOutlook => ({ state: "ready", run, from: null, missing: null, band: Array(366).fill(band), years: [], opens: 0,
+  const o = (run: GaugeOutlook["run"]): GaugeOutlook => ({ state: "ready", again: () => {}, run, from: null, missing: null, band: Array(366).fill(band), years: [], opens: 0,
     days: { at, values: [34, 34.3], bandOn: () => band, forecast: null } as never, outlook: { rows: [{ day: "2027-01-02", value: 34.3, least: 34.3, standing: "normal", leastStanding: "normal", step: null, forecast: false }] } as never });
   const card = (x: GaugeOutlook, d: DamAbove | null = null) => { render(<NextDaysCard palette={LIGHT} o={x} quantity="discharge" rise={null} dam={d} />); return [said("next-days-none"), document.body.textContent!.includes("Last 3 days")]; };
   it("with no forecast: the days that were, and why there is none", () => {

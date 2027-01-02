@@ -47,7 +47,7 @@ export const smallLooks = {
         await d.sleep(4000);
         // (T2196) the Flow | Level switch is on the gauge's own page, in its detailed chart
         ctx.flow('scroll-to-id', { ID: 'more-from-gauge' }); ctx.flow('tap-id', { ID: 'more-from-gauge' }); await d.sleep(3000);
-        ctx.flow('scroll-to-id', { ID: 'gauge-detailed' }); ctx.flow('tap-id', { ID: 'gauge-detailed' }); await d.sleep(3000);
+        ctx.flow('scroll-to-id', { ID: 'gauge-detailed-toggle' }); ctx.flow('tap-id', { ID: 'gauge-detailed-toggle' }); await d.sleep(3000);
         ctx.flow('scroll-to-id', { ID: 'chart-quantity' }); await d.sleep(1000);
         const strip = find(await look(d), 'resource-id="chart-quantity"');
         if (!strip) throw new Error('no Flow / Level control (chart-quantity) on the card');

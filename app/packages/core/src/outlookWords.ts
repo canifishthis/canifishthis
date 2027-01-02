@@ -63,6 +63,7 @@ export const OUTLOOK_WORDS = {
   away: (about: string, way: "up" | "down" | null): string => `${about.charAt(0).toUpperCase()}${about.slice(1)} ${way === "up" ? "upstream" : way === "down" ? "downstream" : "away"}`,
   /** a chart, aloud */
   nextDaysAloud: (now: string, coming: string | null): string => `Now ${now}.${coming ? ` ${coming}.` : ""}`,
-  dayAloud: (day: string, word: string, value: string, clarity: string | null): string => `${day}: ${word}, ${value}${clarity ? `, water ${clarity}` : ""}`,
+  dayAloud: (day: string, word: string, value: string | null, clarity: string | null, rises = false): string =>
+    `${day}: ${[word, rises ? "rising" : null, value, clarity ? `water ${clarity}` : null].filter(Boolean).join(", ")}`,
   yearAloud: (date: string, word: string | null, value: string): string => `${date}: ${word ? `${word}, ` : ""}${value}`,
 } as const;

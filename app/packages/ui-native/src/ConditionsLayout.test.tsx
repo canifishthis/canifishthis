@@ -63,6 +63,7 @@ const sourceWith = (panel: Panel | null, now: Record<string, unknown> | null) =>
   panelsFor: async () => new Map(panel ? [[SEC, panel]] : []),
   panelRoutes: async () => (panel ? ROUTES : []),
   lakeStationsFor: async () => new Map(),
+  gaugeWaters: async () => ({ waters: [], gauges: new Map() }),
   gaugesOnWater: async () => [], waterFor: async () => null,
   gaugeForSection: async () => null,
   traceToGauge: async () => [],
@@ -145,7 +146,8 @@ const precedes = (a: Element, b: Element) =>
 /** (T2110) a gauge with a name is said by it, never by its code */
 const CODES = ["LEAD", "DAM"];
 const SILENT_ROW = ["Quiet River", "not counted today"];
-const SILENT_LINE = "Not reporting: Quiet River (last report date unknown)";
+/** with each gauge's own water read, as in the app, a silent one is counted under its group's fold (its line alone: `DonorPanel.silent.test.tsx`) */
+const SILENT_FOLD = "donor-groups-donor-fold";
 const SAYS: Readonly<Record<"estimate" | "none", readonly string[]>> = {
   estimate: [
     "ESTIMATE FOR THIS SPOT",
@@ -172,7 +174,6 @@ const SAYS: Readonly<Record<"estimate" | "none", readonly string[]>> = {
     "SOURCES",
     "Hydrometric data: Environment and Climate Change Canada",
     "Forecast data provided by the BC River Forecast Centre",
-    SILENT_LINE,
   ],
   none: [
     "NO ESTIMATE",
@@ -191,6 +192,7 @@ describe("P16: the same content", () => {
       openFold();
       const drawn = new Set(lines());
       expect(SAYS[s].filter((l) => !drawn.has(l))).toEqual([]);
+      if (s === "estimate") expect(screen.getByTestId(SILENT_FOLD).getAttribute("aria-label")).toBe("1 gauge from other waters not reporting. Show them");
       // the silent donor's row is not drawn
       expect([...SILENT_ROW, ...CODES].filter((l) => drawn.has(l))).toEqual([]);
     });

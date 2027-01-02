@@ -52,11 +52,12 @@ export function creekDaysOf(answers: readonly PanelAnswer["answer"][], today: nu
 }
 
 export function useCreekDays(source: WaterSource, feed: PanelFeed | undefined, section: SectionId | null, retry = 0,
-                             clarityOn?: (day: string) => ClarityStep | null): CreekDay[] {
+                             clarityOn?: (day: string) => ClarityStep | null): { readonly days: CreekDay[]; readonly reading: boolean } {
   // one ask a day, always the same four
   const d0 = usePanelAsk(source, feed, section, "discharge", 0, null, retry), d1 = usePanelAsk(source, feed, section, "discharge", 1, null, retry);
   const d2 = usePanelAsk(source, feed, section, "discharge", 2, null, retry), d3 = usePanelAsk(source, feed, section, "discharge", 3, null, retry);
-  return creekDaysOf([d0, d1, d2, d3].slice(0, DAYS).map((d) => d.value.answer), clockNow(), clarityOn);
+  const asks = [d0, d1, d2, d3].slice(0, DAYS);
+  return { days: creekDaysOf(asks.map((d) => d.value.answer), clockNow(), clarityOn), reading: section !== null && asks.some((d) => d.loading) };
 }
 
 export interface BestGauge { readonly station: string; readonly name: string; readonly percentile: number; readonly far: { readonly about: string; readonly way: "up" | "down" | null } | null }

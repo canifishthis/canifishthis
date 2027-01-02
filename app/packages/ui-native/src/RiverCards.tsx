@@ -7,7 +7,7 @@
  * Words are core's `OUTLOOK_WORDS`; the facts come finished from `@app/ui`.
  */
 import { View } from "react-native";
-import { bandShort, bcMidnight, bcWeekdayAbbr, OUTLOOK_WORDS as W, standing as standingOf, type Standing } from "@app/core";
+import { bandShort, BASIN_DAYS_WORDS, bcMidnight, bcWeekdayAbbr, OUTLOOK_WORDS as W, standing as standingOf, type Standing } from "@app/core";
 import type { BestGauge, CreekDay, ForecastFrom } from "@app/ui";
 import { Badge } from "./Badge";
 import { ForecastFromLine, OwnForecastNote } from "./ForecastFrom";
@@ -15,6 +15,7 @@ import { LevelBars, NowHead } from "./GaugeOutlookCards";
 import { Icon } from "./icons";
 import { Pressable } from "./Pressable";
 import { hitProps } from "./regs/hit";
+import { PartPending } from "./regs/NetWaiting";
 import { cardFace, SoftCard, SOFT_PAD } from "./Soft";
 import { ClarityDrop, type ClarityColours } from "./StandingCharts";
 import { Text } from "./Text";
@@ -32,10 +33,10 @@ const stretchOf = (words: readonly Standing[]): [number, number] => {
   return [Math.min(...on.map((r) => r[0])), Math.max(...on.map((r) => r[1]))];
 };
 
-export function CreekCards({ palette, why, days, clarity, from = null }: {
+export function CreekCards({ palette, why, days, reading = false, clarity, from = null }: {
   palette: Palette;
   /** the line that says why this is an estimate: no gauge here, or this water's own is silent */
-  why: string; days: readonly CreekDay[]; clarity?: ClarityColours;
+  why: string; days: readonly CreekDay[]; /** the days ahead are still being read: nothing is said to be missing */ reading?: boolean; clarity?: ClarityColours;
   /** the forecast the days are from, where there is one to pick */
   from?: ForecastFrom | null;
 }) {
@@ -55,7 +56,7 @@ export function CreekCards({ palette, why, days, clarity, from = null }: {
           <Text accessibilityRole="header" style={{ ...TYPE.name, color: palette.ink }}>{W.nextDays}</Text>
           <Badge palette={palette} label={W.beta} />
         </View>
-        {from && <View style={{ marginBottom: SPACE.s2 }}><ForecastFromLine from={from} palette={palette} soft /><OwnForecastNote from={from} palette={palette} /></View>}
+        {from && <View style={{ marginBottom: SPACE.s2 }}><ForecastFromLine from={from} palette={palette} soft /><OwnForecastNote model={from.use} palette={palette} /></View>}
         {ahead ? (
           <>
             <View style={{ flexDirection: "row", gap: SPACE.s3, paddingBottom: SPACE.s1 }}>
@@ -72,7 +73,7 @@ export function CreekCards({ palette, why, days, clarity, from = null }: {
                 </View>
               );
               return (
-                <View key={d.day} testID={`creek-day-${k + 1}`} accessible accessibilityLabel={W.dayAloud(name, said, other ?? "", clarity && d.step !== null ? W.steps[d.step] : null)}
+                <View key={d.day} testID={`creek-day-${k + 1}`} accessible accessibilityLabel={W.dayAloud(name, said, other, clarity && d.step !== null ? W.steps[d.step] : null, d.rises)}
                       style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s3, minHeight: d.standing ? 64 : 48, marginHorizontal: -SOFT_PAD, paddingHorizontal: SOFT_PAD, paddingVertical: SPACE.s2,
                                borderTopWidth: 1, borderTopColor: palette.line, backgroundColor: d.rises ? laid(palette.band[d.standing === "much-above" ? "much-above" : "above"], palette.card, 0.12) : palette.card }}>
                   <Text {...LABEL_PROPS} style={{ ...TYPE.bodyStrong, color: palette.ink, width: 44 }}>{name}</Text>
@@ -90,7 +91,7 @@ export function CreekCards({ palette, why, days, clarity, from = null }: {
               );
             })}
           </>
-        ) : <Text testID="creek-none-ahead" style={{ ...TYPE.body, color: palette.sub }}>{W.noneAhead}</Text>}
+        ) : reading ? <PartPending palette={palette} what={BASIN_DAYS_WORDS.part} state="loading" testID="creek-days-pending" /> : <Text testID="creek-none-ahead" style={{ ...TYPE.body, color: palette.sub }}>{W.noneAhead}</Text>}
       </SoftCard>
     </>
   );

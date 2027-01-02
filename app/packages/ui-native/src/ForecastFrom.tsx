@@ -83,7 +83,12 @@ export function ForecastFromLine({ from, palette, soft = false }: { from: Choice
   );
 }
 
-/** under an answer read from the app's own forecast: what it is, and to check the river */
-export function OwnForecastNote({ from, palette }: { from: Choice | null | undefined; palette: Palette }) {
-  return from?.use === OWN_MODEL ? <Text testID="own-forecast-note" style={{ ...TYPE.meta, color: palette.ink, marginTop: SPACE.s2 }}>{W.ownNote}</Text> : null;
+/** (T2196) one gauge's forecast with nothing to pick beside it: its name alone, in the line's place */
+export function ForecastFromName({ model, palette }: { model: string; palette: Palette }) {
+  return <Text testID="forecast-name" style={{ ...TYPE.meta, color: palette.sub }}>{`${W.from} ${forecastFromName(model)}`}</Text>;
+}
+
+/** under an answer read from the app's own forecast: what it is, and to check the river. `model`: the forecast drawn */
+export function OwnForecastNote({ model, palette }: { model: string | null | undefined; palette: Palette }) {
+  return model === OWN_MODEL ? <Text testID="own-forecast-note" style={{ ...TYPE.meta, color: palette.ink, marginTop: SPACE.s2 }}>{W.ownNote}</Text> : null;
 }

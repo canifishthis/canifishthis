@@ -28,6 +28,8 @@ export type ChartSource = Pick<WaterSource, "gaugeSeries" | "gaugeParameters">;
 export type ChartDay = { at: number; label: string; kind: "conditions" | "regs" };
 
 export interface StationChartInput {
+  /** (T2196) below a dam that can't be told ahead: no run is drawn or offered */
+  noForecast?: boolean;
   /**
    * The quantity, when the CALLER owns it (a water's Conditions view: the card's own pick, opening on the map's Flow or
    * Level; T728) with its setter. Left undefined, the chart owns the choice itself.
@@ -150,7 +152,7 @@ export function useStationChart(source: ChartSource, station: StationId | null, 
   const draft = useMemo<ChartDraft | null>(() => (feed?.observations ? { feed: { observations: feed.observations.bind(feed) },
                                                                         parameter: picked ?? undefined } : null), [feed, picked]);
   const allRuns = anyRun.state === "ready" ? anyRun.value?.forecasts ?? [] : null;
-  const drawsForecast = forecastDrawn(pickState.on, allRuns, from);
+  const drawsForecast = !i.noForecast && forecastDrawn(pickState.on, allRuns, from);
   const ahead = drawsForecast && span !== "year";
   const chart = useChartView(source, station, span, param, drawn, i.width, charts, draft, ahead, pickState.also,
                              i.days ?? NO_DAYS, !!i.offRecord?.includes(shown));
@@ -162,5 +164,5 @@ export function useStationChart(source: ChartSource, station: StationId | null, 
   const disclaimers = [...new Set(ahead && chart.state === "ready" && chart.value?.shape.forecast ? [run, ...runs.filter((r) => pickState.also.includes(r.model))].flatMap((r) => r?.disclaimer ?? []) : [])];
   const coarseNote = coarseNoteOf(series.state === "ready" ? series.value : null);
   return { recordLost, recordAgain: ask.again, banded, available, picked, pick, shown, silent, options, known, charts, span, setSpan, pickState, setPick,
-           chart, series, runs, switches: span === "year" ? [] : runs, run, disclaimers, drawsForecast, coarseNote };
+           chart, series, runs, switches: span === "year" || i.noForecast ? [] : runs, run, disclaimers, drawsForecast, coarseNote };
 }

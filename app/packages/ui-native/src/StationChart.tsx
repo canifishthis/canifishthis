@@ -114,11 +114,11 @@ export function StationChart({ vm, palette, colour, hideChart = false }: {
 }
 
 /** (T300) A shut-by-default line of detail: one toggle, its text when opened. */
-export function About({ palette, label, children, testID = "about-forecast" }: { palette: Palette; label: string; children: React.ReactNode; testID?: string }) {
+export function About({ palette, label, children, testID = "about-forecast", toggleID }: { palette: Palette; label: string; children: React.ReactNode; testID?: string; /** its button, for a phone test that presses it */ toggleID?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <View style={{ gap: SPACE.s2 }}>
-      <Pressable {...hitProps({ w: 200, h: 36 })} onPress={() => setOpen(!open)} accessibilityRole="button" aria-expanded={open}
+      <Pressable testID={toggleID} {...hitProps({ w: 200, h: 36 })} onPress={() => setOpen(!open)} accessibilityRole="button" aria-expanded={open}
                  style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, alignSelf: "flex-start" }}>
         <Text style={{ ...TYPE.metaBold, color: palette.sub }}>{label}</Text>
         <Icon name={open ? "collapse" : "expand"} colour={palette.sub} size={16} />

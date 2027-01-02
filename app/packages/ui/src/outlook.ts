@@ -3,8 +3,9 @@
  * one quantity. Asks the source for two series it already serves, the 72 hours and the year, whose normal range by day places the forecast.
  */
 import { useMemo } from "react";
-import { bcToday, changeAhead, FORECAST_ROW_DAYS, localDate, now as clockNow, OWN_MODEL, reported, standing, type Band, type ClarityStep, type ForecastFromDay } from "@app/core";
+import { bcClockWords, bcDayWords, bcToday, OUTLOOK_WORDS, changeAhead, FORECAST_ROW_DAYS, FORECAST_ROW_WORDS, forecastDrawn, localDate, now as clockNow, OWN_MODEL, reported, standing, type Band, type ClarityStep, type ForecastFromDay } from "@app/core";
 import { type Forecast, type Parameter, Series, StationId, WaterSource } from "@app/data";
+import { useAskAgain, useRetried } from "./askAgain";
 import { useAsync, type Async } from "./async";
 import { rowAhead } from "./conditionsMap";
 import { useFeedVersion } from "./feedVersion";
@@ -18,6 +19,8 @@ const YEAR_OPENS = 60;
 
 export interface OutlookYear { readonly year: number; readonly values: readonly (number | null)[] }
 export interface GaugeOutlook {
+  /** asks again after a failure */
+  readonly again: () => void;
   readonly state: "loading" | "failed" | "ready";
   /** what the days chart is built from, less its size; null: no reading or no normal range */
   readonly days: Omit<NextDaysInput, "width" | "height" | "nowLabel"> | null;
@@ -36,7 +39,7 @@ export interface GaugeOutlook {
 
 /** What stands above a gauge that holds its water back, and how well a big release can be told: the feed's `dam` and `warning` (PR 1591). */
 export interface DamAbove { readonly kind: "dam" | "weir"; readonly warns: "well" | "roughly" | "no"; /** a big rise is likely by this day ("YYYY-MM-DD"); null says nothing, never "no rise" */ readonly by: string | null }
-export function useDam(feed: Partial<Pick<PanelFeed, "index" | "choices">> | null | undefined, station: StationId | null): DamAbove | null {
+export function useDam(feed: Partial<Pick<PanelFeed, "index" | "choices">> | null | undefined, station: StationId | null): DamAbove | null | undefined {
   const v = useFeedVersion("gauges");
   const got = useAsync(async () => {
     const idx = await feed?.index?.(), here = idx?.stations[station!];
@@ -44,7 +47,14 @@ export function useDam(feed: Partial<Pick<PanelFeed, "index" | "choices">> | nul
     const row = here?.dam || !idx?.models?.includes(OWN_MODEL) ? here : (await feed?.choices?.().catch(reported(null)))?.by(OWN_MODEL)?.stations[station!];
     return row?.dam ? { ...row.dam, by: row.warning?.by ?? null } : null;
   }, `dam:${station ?? ""}#${v}`, !!feed?.index && station !== null, `dam:${station ?? ""}`);
-  return got.state === "ready" ? got.value ?? null : null;
+  if (!feed?.index || station === null) return null;
+  return got.state === "ready" ? got.value ?? null : got.state === "failed" ? null : undefined;
+}
+
+/** When a reading was taken, in the head of the river and the gauge page: "Measured today, 1:45 pm". Null for a copy kept on the phone, whose own line says that too. */
+export function measuredLine(at: string | null | undefined, kept: boolean): string | null {
+  const t = Date.parse(at ?? "");
+  return kept || !Number.isFinite(t) ? null : OUTLOOK_WORDS.measuredAt(`${localDate(t) === localDate(clockNow()) ? OUTLOOK_WORDS.today : bcDayWords(t)}, ${bcClockWords(t)}`);
 }
 
 /** A BIG CHANGE COMING at this gauge, from the feed's own row and the one shared rule (`changeAhead`), so the page says what the map's arrow says. Nothing where how high
@@ -91,13 +101,18 @@ export function runDays(n: Pick<Series, "at" | "values" | "band"> | null, run: F
   });
 }
 export function useGaugeOutlook(source: Pick<WaterSource, "gaugeSeries">, station: StationId | null, quantity: Parameter | undefined,
-                                clarityOn?: (day: string) => ClarityStep | null, enabled = true, dam: DamAbove | null = null, feed?: Partial<PanelFeed> | null): GaugeOutlook {
+                                clarityOn?: (day: string) => ClarityStep | null, enabled = true, dam: DamAbove | null | undefined = null, feed?: Partial<PanelFeed> | null): GaugeOutlook {
   const use = useModelInUse(feed?.index) ?? undefined;
-  const near: Async<Series | null> = useSeries(source, station, "72h", quantity, use, enabled);
-  const year: Async<Series | null> = useSeries(source, station, "year", quantity, undefined, enabled);
+  const ask = useAskAgain();
+  const near: Async<Series | null> = useSeries(source, station, "72h", quantity, use, enabled, ask.n);
+  const year: Async<Series | null> = useSeries(source, station, "year", quantity, undefined, enabled, ask.n);
+  // `dam` undefined: not read yet, and until it is a forecast may be one that must not be shown
+  const now = near.state === "failed" || year.state === "failed" ? "failed" : near.state === "ready" && year.state === "ready" && dam !== undefined ? "ready" : "loading";
+  const state = useRetried(ask, now, String(station)) ? "failed" : now;
   const runs = near.state === "ready" ? near.value?.forecasts ?? NO_RUNS : NO_RUNS;
   // the year is always asked with no pick, so its run is the one a gauge draws before anybody picks
-  const first = year.state === "ready" ? year.value?.forecast?.model ?? null : null;
+  // a gauge with only the forecasts a reader has to ask for (`forecastDrawn`) draws none, and its list says so in its first row
+  const untouched = forecastDrawn(null, runs), first = year.state !== "ready" || !year.value?.forecast ? null : untouched ? year.value.forecast.model : FORECAST_ROW_WORDS.noForecast;
   const daysOf = useMemo(() => {
     const n = near.state === "ready" ? near.value : null, band = year.state === "ready" ? year.value?.yearBand ?? [] : [];
     return (model: string) => runDays(n, runs.find((r) => r.model === model) ?? null, band);
@@ -106,13 +121,13 @@ export function useGaugeOutlook(source: Pick<WaterSource, "gaugeSeries">, statio
   return useMemo(() => {
     const n = near.state === "ready" ? near.value : null, y = year.state === "ready" ? year.value : null;
     const band = y?.yearBand ?? [];
-    // a dam nobody can read ahead gets no forecast at all; one that can be read gets its range and no line
-    const run = n?.forecast?.series && dam?.warns !== "no" ? n.forecast : null, s = run?.series ?? null;
+    // a dam nobody can read ahead gets no forecast at all; one that can be read gets our own forecast's range and no line
+    const pick = dam ? (dam.warns === "no" ? null : runs.find((r) => r.model === OWN_MODEL)) : forecastDrawn(null, runs, use ?? null) ? n?.forecast : null;
+    const run = pick?.series ? pick : null, s = run?.series ?? null;
     const held = (s?.at ?? []).flatMap((at, k) => { const low = s!.lo[k], high = s!.hi[k]; return typeof low === "number" && typeof high === "number" && high > low ? [{ at, low, high }] : []; });
     const range = held.length > 1 && run?.model === OWN_MODEL ? { at: held.map((h) => h.at), low: held.map((h) => h.low), high: held.map((h) => h.high) } : null;
-    const days = n ? { at: n.at, values: n.values, band: n.band, readingsFrom: n.fineFrom, forecast: dam && range ? null : s, range,
+    const days = n ? { at: n.at, values: n.values, band: n.band, readingsFrom: n.fineFrom, forecast: dam ? null : s, range,
                        bandOn: (day: string) => band[indexOfDay(day)] ?? null, clarityOn } : null;
-    const state = near.state === "failed" || year.state === "failed" ? "failed" : near.state === "ready" && year.state === "ready" ? "ready" : "loading";
-    return { state, days, outlook: days ? outlookOf(days) : { rows: [] }, run, from: quantity === "level" || dam?.warns === "no" ? null : from, missing: run ? missing : null, band, ...yearsOf(y) };
-  }, [near, year, clarityOn, dam, from, missing, quantity]);
+    return { again: ask.again, state, days, outlook: days ? outlookOf(days) : { rows: [] }, run, from: quantity === "level" || dam ? null : from, missing: run && !dam ? missing : null, band, ...yearsOf(y) };
+  }, [near, year, runs, use, state, ask.again, clarityOn, dam, from, missing, quantity]);
 }

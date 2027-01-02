@@ -14,7 +14,7 @@ import "../render-setup";
 import "./globals";
 import { createElement as h } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { cleanup, render, waitFor } from "@testing-library/react";
 import { GAUGE_PAGE_WORDS, figure, noChartSentence, standing, standingLong, STORE_CONTACT } from "@app/core";
 import { httpFeed, stationChartSource, type SectionId, type StationId, type WaterSource } from "@app/data";
 import { NO_RECORD_LINE } from "@app/core";
@@ -213,12 +213,7 @@ describe("the gauge page shows what the app shows for one station", () => {
     const noRecord = (root: Element) => root.querySelector('[data-testid="reading-no-record"]')?.textContent ?? null;
     const page = render(h(GaugeChartRoot, { source: stationChartSource(ST, feed, clim), station: ST }));
     const pageRoot = () => page.container.querySelector('[data-testid="gauge-page-chart"]');
-    // (T2196) where the next days are drawn, the detailed chart is under its own fold: open it as a reader would
-    const pageHtml = await settled(() => {
-      const fold = pageRoot()?.querySelector('[data-testid="gauge-detailed"] [aria-expanded="false"]');
-      if (fold) fireEvent.click(fold);
-      return chartPart(pageRoot());
-    }, drawn);
+    const pageHtml = await settled(() => chartPart(pageRoot()), drawn);
     const pageNoRecord = noRecord(page.container);
     cleanup();
     const card = render(h(GestureHandlerRootView, null, h(ConditionsPanel, { source: panelSource, section: SEC, palette: THEMES.light,

@@ -5,11 +5,12 @@
  */
 import { useState } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
-import { bcClockWords, bcDayWords, GAUGE_PAGE_WORDS, localDate, now as clockNow, OUTLOOK_WORDS as W, standing as standingOf, type ClarityStep } from "@app/core";
+import { GAUGE_PAGE_WORDS, localDate, now as clockNow, OUTLOOK_WORDS as W, standing as standingOf, type ClarityStep } from "@app/core";
 import type { StationId } from "@app/data";
-import { gaugeReadingVM, noRecordLine, readingAt, readingQuantityOf, useBig, useDam, useGaugeOutlook, useNoSignal, useSeries, useStationChart, useStationReading, type PanelFeed } from "@app/ui";
+import { gaugeReadingVM, measuredLine, noRecordLine, readingAt, readingQuantityOf, useBig, useDam, useGaugeOutlook, useNoSignal, useSeries, useStationChart, useStationReading, type PanelFeed } from "@app/ui";
 import { ErrorState } from "./ErrorState";
-import { NextDaysCard, NowHead, PastYearCard } from "./GaugeOutlookCards";
+import { Fold } from "./Fold";
+import { NextDaysCard, NowHead, OutlookPending, PastYearCard } from "./GaugeOutlookCards";
 import type { GaugeReadingSource } from "./GaugeReading";
 import { LoadingState } from "./LoadingState";
 import { SoftCard } from "./Soft";
@@ -33,10 +34,11 @@ export function GaugeBody({ source, station, palette, feed, notes, tidal = false
   const measure = (e: LayoutChangeEvent) => { const w = Math.round(e.nativeEvent.layout.width); if (w > 0 && w !== width) setWidth(w); };
   const got = useStationReading(source, station);
   const c = got.state === "ready" ? got.value : null, rq = c ? readingQuantityOf(c) : null;
-  const plain = useStationChart(source, station, { width, feed: feed ?? null, offRecord: c?.offRecord ?? null,
+  const dam = useDam(feed, station);
+  const plain = useStationChart(source, station, { width, feed: feed ?? null, noForecast: dam?.warns === "no", offRecord: c?.offRecord ?? null,
                                                   ...(rq ? { reports: c!.reports ?? null, readingQuantity: rq.quantity } : {}) });
   const quantity = rq?.quantity ?? plain.shown;
-  const dam = useDam(feed, station), o = useGaugeOutlook(source, station, quantity, clarity?.on, plain.known, dam, feed), big = useBig(feed, station, quantity);
+  const o = useGaugeOutlook(source, station, quantity, clarity?.on, plain.known, dam, feed), big = useBig(feed, station, quantity);
   const day = useSeries(source, station, "72h", rq?.quantity, undefined, rq !== null);
   const lost = useNoSignal(feed, station), noSignal = lost.state === "ready" ? lost.value : null;
   const r = got.state === "ready" ? gaugeReadingVM(c, day.state === "ready" ? day.value ?? null : null, undefined, tidal, noSignal) : null;
@@ -45,10 +47,10 @@ export function GaugeBody({ source, station, palette, feed, notes, tidal = false
   const ranked = !!r?.ranked && !noRecord && !off;
   const today = localDate(clockNow());
   const drawn = ranked && o.state === "ready" && o.outlook.rows.length > 0;
-  const failed = got.state === "failed" || plain.chart.state === "failed" || o.state === "failed";
+  const failed = got.state === "failed" || plain.chart.state === "failed";
   const current = !!r?.figure;
-  const read = c && rq ? Date.parse(readingAt(c, rq.quantity) ?? "") : NaN;
-  const when = Number.isFinite(read) ? `${localDate(read) === today ? W.today : bcDayWords(read)}, ${bcClockWords(read)}` : null;
+  // the Centre's own words while a forecast of its is drawn, here or in the detailed chart
+  const said = [...new Set([drawn ? o.run?.disclaimer : null, ...plain.disclaimers].filter((t): t is string => !!t))];
   const noted = notes?.(c ? quantity : null) ?? [];
   const chart = <View onLayout={measure} style={{ gap: SPACE.s3 }}><StationChart vm={plain} palette={palette} colour={palette.live} /></View>;
   return (
@@ -61,13 +63,19 @@ export function GaugeBody({ source, station, palette, feed, notes, tidal = false
                  flow={c!.discharge ?? null} level={c!.level ?? null} step={clarity?.on(today) ?? null} clarity={clarity?.colours} rise={big} dam={dam}>
           {(noRecord || (!ranked && r!.standing)) && <Text testID="gauge-standing" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{noRecord ?? r!.standing}</Text>}
           {r!.mean && !noRecord && <Text testID="gauge-mean" style={{ ...TYPE.body, color: palette.ink }}>{r!.mean}</Text>}
-          {r!.age && <Text testID="gauge-age" style={{ ...TYPE.meta, color: palette.sub }}>{when ? W.measuredAt(when) : r!.age}</Text>}
+          {r!.age && <Text testID="gauge-age" style={{ ...TYPE.meta, color: palette.sub }}>{(c && rq && measuredLine(readingAt(c, rq.quantity), !!c.kept)) ?? r!.age}</Text>}
         </NowHead>
       )}
+      {ranked && <OutlookPending palette={palette} o={o} />}
       {drawn && <NextDaysCard palette={palette} o={o} quantity={quantity} rise={big} dam={dam} clarity={clarity?.colours} />}
       {o.state === "ready" && !off && <PastYearCard palette={palette} o={o} quantity={quantity} />}
       {noted.map((n) => <Text key={n} testID="gauge-note" style={{ ...TYPE.meta, color: palette.sub }}>{n}</Text>)}
-      <SoftCard palette={palette}>{drawn || r?.noReading ? <About palette={palette} label={W.detailed} testID="gauge-detailed">{chart}</About> : chart}</SoftCard>
+      <SoftCard palette={palette}>{drawn || r?.noReading ? <About palette={palette} label={W.detailed} testID="gauge-detailed" toggleID="gauge-detailed-toggle">{chart}</About> : chart}</SoftCard>
+      {said.length > 0 && (
+        <Fold palette={palette} testID="gauge-sources">
+          {said.map((d) => <Text key={d} testID="forecast-disclaimer" style={{ ...TYPE.meta, color: palette.faint }}>{d}</Text>)}
+        </Fold>
+      )}
     </View>
   );
 }

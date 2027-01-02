@@ -46,9 +46,9 @@ import { Fold } from "./Fold";
 import { MemberMap } from "./MemberMap";
 import { About, StationChart } from "./StationChart";
 import type { ClarityHere } from "./GaugeBody";
-import { NextDaysCard, NowHead, PastYearCard } from "./GaugeOutlookCards";
+import { NextDaysCard, NowHead, OutlookPending, PastYearCard } from "./GaugeOutlookCards";
 import { BestGaugeRow, CreekCards } from "./RiverCards";
-import { cardFace, SOFT_PAD } from "./Soft";
+import { cardFace, SoftCard, SOFT_PAD } from "./Soft";
 import { ViewSwipe, WaterViewsContext } from "./ViewSwipe";
 import { LABEL_SCALE, TYPE } from "./type";
 import { useCappedScale } from "./textScale";
@@ -180,7 +180,8 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   const link = regsDay === undefined ? null : regsDayLink(regsDay, bcNow());
   // (T1039) THE GAUGE'S CHART, as the public gauge page charts it too (`useStationChart` + `StationChart`): its quantities,
   // span, model pick, series and drawn chart
-  const sc = useStationChart(source, station, {
+  const dam = useDam(feed, station);
+  const sc = useStationChart(source, station, { noForecast: dam?.warns === "no",
     parameter, onParameter, followOnly: parameter !== undefined, reports: vm.reading?.reports, readingQuantity: vm.reading?.quantity, offer, horizon, width: chartW, feed,
     // (T1047) a quantity it carries live on another zero than its record: drawn as its line alone
     offRecord: vm.reading?.offRecord,
@@ -209,8 +210,8 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
 
   // (T2196) THE RIVER PAGE: this water's own gauge, its next days and past years; with none that speaks now, the estimate by day
   const ownGauge = station !== null && (onThisWater(vm.sides?.get(station)) || vm.own?.station === station);
-  const dam = useDam(feed, station), o = useGaugeOutlook(source, station, shown, clarity?.on, known && ownGauge, dam, feed), big = useBig(feed, station, shown);
-  const creek = useCreekDays(source, feed, ownGauge && vm.reading ? null : section, ask.n, clarity?.on);
+  const o = useGaugeOutlook(source, station, shown, clarity?.on, known && ownGauge, dam, feed), big = useBig(feed, station, shown);
+  const { days: creek, reading: creekReading } = useCreekDays(source, feed, ownGauge && vm.reading ? null : section, ask.n, clarity?.on);
   const onWater = useGaugesOnWater(source, feed, ownGauge && vm.reading ? null : section);
   const [pageW, setPageW] = useState(0);
 
@@ -405,11 +406,13 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
                        water: alertWater ?? null }} />
   ) : null;
 
+  const answered = !vm.sidesLost && creek.some((d) => d.standing !== null);
+  const ownPage = answered || (ownGauge && !!reading && !otherOnly && !undecided && !reading.notNow);
   /* (T300) THE FOLD'S FOOT, under "Sources and notes" at the bottom of the page (owner 2026-10-30, who rules that the
      Centre's disclaimer and the credits may be folded): the Centre's disclaimer verbatim while its forecast is drawn, the
      Province's attribution, ELF's low-water statement under Change, then the data credits. */
   const notes: React.ReactNode[] = [];
-  for (const disclaimer of disclaimers) notes.push(<Text key={`disclaimer:${disclaimer}`} testID="forecast-disclaimer" style={{ ...TYPE.meta, color: palette.faint }}>{disclaimer}</Text>);
+  for (const disclaimer of new Set([...disclaimers, ...(ownPage && !answered && o.run?.disclaimer ? [o.run.disclaimer] : [])])) notes.push(<Text key={`disclaimer:${disclaimer}`} testID="forecast-disclaimer" style={{ ...TYPE.meta, color: palette.faint }}>{disclaimer}</Text>);
   if (change?.attribution) notes.push(<Text key="attribution" style={{ ...TYPE.meta, color: palette.faint }}>{change.attribution}</Text>);
   // (T2165) a computer model that counts in the estimate is credited in its own words, which the feed's list brings
   for (const c of vm.panel.basis?.credits ?? []) notes.push(<Text key={c} style={{ ...TYPE.meta, color: palette.faint }}>{c}</Text>);
@@ -427,8 +430,6 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   const ownAnswer = vm.own && station === vm.own.station && horizon === 0 && shown === "level" && reading && !reading.notNow && !undecided && !otherOnly
     && rank !== null && (others !== null || reading.quantity === shown)
     ? { percentile: rank, rows: [{ label: OWN_LAKE_WORDS.level, value: `${figureIn(figure, shown)} ${UNIT[shown]}` }, { label: OWN_LAKE_WORDS.from, value: OWN_LAKE_WORDS.gauge }], note } : null;
-  const answered = creek.some((d) => d.standing !== null);
-  const ownPage = answered || (ownGauge && !!reading && !otherOnly && !undecided && !reading.notNow);
   const panel = (
     <DonorPanel palette={palette} value={vm.panel} day={vm.day} askedAt={vm.ref} at={tiles} theme={theme}
                   // (T920, owner 2026-11-19: "Turn this into just a legend not a selector for the chart") the gauge list is a
@@ -443,9 +444,11 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   );
   // (T2196) THE PAGE, in one order: the water now, the next days, the past year, the way to the gauge's own page; what it all rests on is one fold
   const today = localDate(clockNow()), own = ownGauge && !!reading && !otherOnly && !undecided && !reading.notNow;
-  const lines = own ? [noRecord, mean && rank !== null ? mean : null, reading!.ice, apart, shown === "level" && !noRecord ? reading!.levelApart : null,
+  const lines = own ? [noRecord, rank === null && !noRecord && !reading!.ice ? at!.standing : null, mean && rank !== null ? mean : null, reading!.ice, apart, shown === "level" && !noRecord ? reading!.levelApart : null,
                        temperature ? gaugeTempLine(temperature.c, temperature.at, units) : null, note, vm.leadNote && !note ? vm.leadNote : null, vm.smallWater].filter((t): t is string => !!t) : [];
-  const drawn = own && rank !== null && o.state === "ready";
+  // with no normal range there are no five rows to draw: the plain chart stands in, as on the gauge's own page
+  const plain = own && known && (rank === null || (o.state === "ready" && !o.outlook.rows.length));
+  const drawn = own && rank !== null && o.state === "ready" && !plain;
   const best = own ? null : bestGauge(vm.panel.rows, from ?? (waterBox ? { lat: (waterBox[1] + waterBox[3]) / 2, lon: (waterBox[0] + waterBox[2]) / 2 } : null), onWater);
   const based = (
     <View style={{ paddingHorizontal: SOFT_PAD, ...cardFace(palette) }}>
@@ -456,17 +459,27 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   );
   // only the gauges on this water: one of another river would leave the page with no gauge, and no way back to this one
   const here = vm.gauges.filter((g) => onThisWater(vm.sides?.get(g.station)) || vm.own?.station === g.station);
+  const pickGauge = here.length > 1 ? <GaugeTitle soft palette={palette} title={title} gauges={here} groups={vm.gaugeGroups?.filter((g) => onThisWater(g.side)) ?? null} onPick={(s) => vm.select(s as never)} /> : null;
   const first = own ? (
     <>
-      {here.length > 1 && <GaugeTitle soft palette={palette} title={title} gauges={here} groups={vm.gaugeGroups?.filter((g) => onThisWater(g.side)) ?? null} onPick={(s) => vm.select(s as never)} />}
+      {pickGauge}
       <NowHead palette={palette} standing={rank !== null ? standingOf(rank) : "no-record"} at={rank} day={today} said={at!.standing}
                flow={reading!.figures.discharge ?? null} level={reading!.figures.level ?? null}
                step={clarity?.on(today) ?? null} clarity={clarity?.colours} rise={big} dam={dam}>
         {lines.map((t) => <Text key={t} testID="now-line" style={{ ...TYPE.body, color: palette.ink }}>{t}</Text>)}
+        {foot && <Text testID="now-age" style={{ ...TYPE.meta, color: palette.sub }}>{reading!.measured?.[shown] ?? foot}</Text>}
       </NowHead>
+      {!plain && <OutlookPending palette={palette} o={o} />}
+      {plain && (
+        <SoftCard palette={palette} testID="plain-chart">
+          <View onLayout={(e) => { const w = Math.round(e.nativeEvent.layout.width); if (w > 0 && w !== chartW) setChartW(w); }} style={{ gap: SPACE.s3 }}>
+            <StationChart vm={sc} palette={palette} colour={tint} />
+          </View>
+        </SoftCard>
+      )}
       {drawn && <NextDaysCard palette={palette} o={o} quantity={shown} rise={big} dam={dam} clarity={clarity?.colours} />}
     </>
-  ) : answered ? <CreekCards palette={palette} why={vm.quiet && ownGauge ? vm.quiet.reads : OUTLOOK_WORDS.noGauge} days={creek} clarity={clarity?.colours} from={forecastFrom} /> : null;
+  ) : answered ? <>{pickGauge}<CreekCards palette={palette} why={vm.quiet && ownGauge ? vm.quiet.reads : OUTLOOK_WORDS.noGauge} days={creek} reading={creekReading} clarity={clarity?.colours} from={forecastFrom} /></> : null;
   const second = (
     <>
       {own && o.state === "ready" && <PastYearCard palette={palette} o={o} quantity={shown} />}

@@ -6,11 +6,12 @@
  */
 import { useState, type ReactNode } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
-import { bandShort, bcWeekdayAbbr, bcMidnight, figureIn, OUTLOOK_WORDS as W, CONDITIONS_WORDS, type ClarityStep, type Standing } from "@app/core";
+import { bandShort, bcWeekdayAbbr, bcMidnight, byWeekdays, CHANGE_LOW_WATER, forecastRunLine, now as clockNow, OWN_MODEL, figureIn, NET_WORDS, OUTLOOK_WORDS as W, CONDITIONS_WORDS, type ClarityStep, type Standing } from "@app/core";
 import { type DamAbove, buildNextDays, buildPastYear, indexOfDay, type GaugeOutlook, type Rise } from "@app/ui";
 import { Badge } from "./Badge";
-import { ForecastFromLine, OwnForecastNote } from "./ForecastFrom";
+import { ForecastFromLine, ForecastFromName, OwnForecastNote } from "./ForecastFrom";
 import { Icon } from "./icons";
+import { PartPending } from "./regs/NetWaiting";
 import { SoftCard, SoftSwitch, SOFT_PAD } from "./Soft";
 import { Text } from "./Text";
 import { ClarityDays, ClarityDrop, NextDaysChart, PastYearChart, type ClarityColours } from "./StandingCharts";
@@ -201,19 +202,22 @@ export function NextDaysCard({ palette, o, quantity, clarity: offered, rise, dam
   const first = o.outlook.rows[0];
   if (!o.days || !first) return null;
   const vm = width ? buildNextDays({ ...o.days, clarityOn: clarity ? o.days.clarityOn : undefined, width, height: CHART_H + 54 * (scale - 1), head: 30 * scale, foot: 24 * scale, nowLabel: W.now }) : null;
-  const normal = o.band[indexOfDay(first.day)] ?? null;
+  const normal = o.band[indexOfDay(first.day)] ?? null, made = Date.parse(o.run?.issuedAt ?? ""), stale = Number.isFinite(made) && byWeekdays(made, clockNow()) === "stale";
   const said = W.nextDaysAloud(`${figureIn(first.value, quantity)} ${CONDITIONS_WORDS.unit[quantity]}, ${(bandShort(first.standing) ?? "").toLowerCase()}`,
-                               rise ? W.rising(rise.up, rise.to, dayName(rise.day)) : null);
+                               !dam && rise ? W.rising(rise.up, rise.to, dayName(rise.day)) : null);
   return (
     <SoftCard palette={palette} testID="next-days">
       <Head palette={palette} title={o.run ? W.nextDays : W.lastDays}>
         {o.run && <SoftSwitch palette={palette} testID="next-days-look" label={W.show} options={(["chart", "table"] as const).map((k) => ({ key: k, label: W[k], on: look === k, onPress: () => setLook(k) }))} />}
       </Head>
-      {(o.from || o.missing) && (
+      {(o.from || o.missing || o.run?.model === OWN_MODEL || o.run?.model === "ELF" || stale) && (
         <View style={{ marginBottom: SPACE.s3 }}>
           {o.from && <ForecastFromLine from={o.from} palette={palette} soft />}
           {o.missing && <Text testID="forecast-missing" style={{ ...TYPE.meta, color: palette.sub, marginTop: o.from ? SPACE.s2 : 0 }}>{W.notHere(o.missing)}</Text>}
-          <OwnForecastNote from={o.from} palette={palette} />
+          {!o.from && !o.missing && o.run?.model === OWN_MODEL && <ForecastFromName model={o.run.model} palette={palette} />}
+          <OwnForecastNote model={o.run?.model} palette={palette} />
+          {o.run?.model === "ELF" && <Text testID="elf-low-water" style={{ ...TYPE.meta, color: palette.sub, marginTop: SPACE.s2 }}>{CHANGE_LOW_WATER}</Text>}
+          {stale && <Text testID="forecast-old" style={{ ...TYPE.meta, color: palette.sub, marginTop: SPACE.s2 }}>{forecastRunLine({ model: o.run!.model, issuedAt: o.run!.issuedAt!, horizonDays: o.run!.horizonDays })}</Text>}
         </View>
       )}
       <View onLayout={measure} style={look === "chart" ? { marginHorizontal: -SOFT_PAD, marginBottom: -SPACE.s2 } : null}>
@@ -270,4 +274,9 @@ export function PastYearCard({ palette, o, quantity }: { palette: Palette; o: Ga
       <View onLayout={measure}>{width > 0 && <PastYearChart vm={vm} palette={palette} quantity={quantity} unit={unit} onRead={setAt} />}</View>
     </SoftCard>
   );
+}
+
+/** The next days and the past year while they are read, or could not be: said, with Try again, never a page that is only shorter. */
+export function OutlookPending({ palette, o }: { palette: Palette; o: GaugeOutlook }) {
+  return o.state === "ready" ? null : <PartPending palette={palette} what={NET_WORDS.part.pastYears} state={o.state} onRetry={o.again} testID="outlook-pending" />;
 }

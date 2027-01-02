@@ -115,7 +115,7 @@ const PANEL: Panel = { areaKm2: 50, members: [
 const GAUGE_SOURCE = {
   panelsFor: async () => new Map([[SEC, PANEL]]),
   panelRoutes: async () => [{ station: "LEAD", name: "Lead Creek near Town", lat: 49, lon: -122, role: "up", path: [SEC] }],
-  lakeStationsFor: async () => new Map(), gaugeForSection: async () => null, traceToGauge: async () => [],
+  lakeStationsFor: async () => new Map(), gaugeWaters: async () => ({ waters: [], gauges: new Map() }), gaugeForSection: async () => null, traceToGauge: async () => [],
   gaugeSeries: async () => null, gaugeParameters: async () => ["discharge", "level"],
   gaugeNow: async () => ({ fetchedAt: Date.now() - 5 * 60_000, value: { discharge: 12.5, level: 1.2, percentile: 0.15, standing: "below", at: "2026-09-04T06:00:00Z" } }),
 } as unknown as WaterSource;

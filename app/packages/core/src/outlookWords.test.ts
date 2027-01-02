@@ -14,4 +14,9 @@ describe("the words of the river and gauge pages", () => {
             W.away("about 9.5 km", "up"), W.away("about 9.5 km", null)]).toEqual([
       "Normal to high", "Normal", "8", "8–12", "Normal for early January", "Normal for mid January", "Normal for late January", "could be low or high", "About 9.5 km upstream", "About 9.5 km away"]);
   });
+  // MUTATION PIN: "not known" said aloud as "water null", or an empty place between two commas
+  it("a day aloud: only what is known, and a rise by its word", () => {
+    expect([W.dayAloud("Wed", "High", "150 m³/s", "dirty"), W.dayAloud("Wed", "High", null, null, true), W.dayAloud("Wed", "High", "could be normal", "clear", true)]).toEqual([
+      "Wed: High, 150 m³/s, water dirty", "Wed: High, rising", "Wed: High, rising, could be normal, water clear"]);
+  });
 });

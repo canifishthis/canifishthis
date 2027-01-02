@@ -313,7 +313,7 @@ const SCREENS: Screen[] = [
   { id: "popup-join-test", must: /./, min: 3, node: () => h(JoinTestCard, { store: "android", ask: joinTestAsk("android", "contact@example.invalid"), palette: LIGHT, onClose() {}, copy: async () => true }) },
   { id: "card-developer", must: /./, node: () => h(DeveloperModal, { open: true, theme: "light", palette: LIGHT, info: { appBuild: null, contact: null } as never, release: "r-t1203", onClose() {} }) },
   { id: "water-regs", start: WATER("regs"), must: "regs-scroll", go: () => waitReg() },
-  { id: "water-conditions", start: WATER("conditions"), must: "reading-figure", go: () => waitFor(() => { if (!screen.queryByTestId("reading-figure")) throw new Error("no reading yet"); }, { timeout: 15_000 }) },
+  { id: "water-conditions", start: WATER("conditions"), must: "water-now", go: () => waitFor(() => { if (!screen.queryByTestId("water-now")) throw new Error("no reading yet"); }, { timeout: 15_000 }) },
   // (T1189) the card's Info view: the runs, drawn for the walk's run-timing feed
   { id: "water-info", start: WATER("info"), props: { runTiming: FEED }, must: "water-info", go: async () => { await settle(1200); } },
   { id: "water-map", start: WATER("map"), must: /./ },

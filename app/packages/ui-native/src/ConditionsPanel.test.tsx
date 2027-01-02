@@ -45,6 +45,7 @@ const sourceWith = (now: Record<string, unknown> | null, panel: Panel | null) =>
   panelRoutes: async () => [{ station: "LEAD", name: "Lead Creek near Town", lat: 49,
                               lon: -122, role: "up", path: [SEC] }],
   lakeStationsFor: async () => new Map(),
+  gaugeWaters: async () => ({ waters: [], gauges: new Map() }),
   gaugesOnWater: async () => [], waterFor: async () => null,
   gaugeForSection: async () => null,
   traceToGauge: async () => [],
@@ -358,6 +359,7 @@ describe("the conditions panel", () => {
 
   it("(T1851) refuses with the gauge the river has elsewhere, and a tap on its row opens it; one the feed lacks is not offered", async () => {
     const refused = (stations: string[]) => ({ ...sourceWith(null, null),
+      gaugeWaters: async () => ({ waters: [], gauges: new Map() }),
       gaugesOnWater: async () => stations.map((station) => ({ station, name: `Gauge ${station}` })),
       waterFor: async () => ({ name: "Lead River", kind: "stream" }) }) as unknown as WaterSource;
     const onGauge = vi.fn();
