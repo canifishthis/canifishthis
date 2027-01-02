@@ -139,3 +139,15 @@ it("(T717) a page open over the map: nothing is measured and the credits stay; c
   act(() => t.result.current.onNotices(0));
   expect(t.now().creditsBottom).toBe(120);
 });
+
+it("(T2197) a start on a water's page: the map's size and its buttons' end, told once behind the page, count; not once the map has been in front", () => {
+  const t = setup({ pageOpen: true });
+  const tell = (h: number, rail: number) => act(() => { t.result.current.onArea({ width: 390, height: h }); t.result.current.onTop("rail", rail); });
+  const now = () => [t.result.current.areaH, t.result.current.railFoot];
+  tell(700, 170); expect(now()).toEqual([700, 170]);   // MUTATION: dropped, and nothing tells them again: the location message had no place after Back
+  tell(640, 0); expect(now()).toEqual([640, 170]);   // the window made smaller there
+  t.rerender({ pageOpen: false });
+  tell(650, 180); expect(now()).toEqual([650, 180]);
+  t.rerender({ pageOpen: true });
+  tell(600, 190); expect(now()).toEqual([650, 180]);
+});
