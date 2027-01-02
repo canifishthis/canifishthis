@@ -39,12 +39,13 @@ describe("a clarity answer (T2171)", () => {
   it("says (rule 33: the owner judges the words)", () => {
     expect(CLARITY_ASK_WORDS).toEqual({
       back: "Back", tell: "Tell us",
-      title: "How clear is the water?", where: "Tap where you saw it", off: "Remove the place",
+      title: "At the river? Tell us how clear\u00a0it\u00a0is", ask: "How clear is the water?", where: "Tap where you saw it", off: "Remove the place",
       today: "Today", day: "Day",
       photo: "Photo", photoNote: "We remove its location. No faces, please.", added: "Added",
       depth: "See down to", add: "Add", by: "How did you measure?", card: "White card", meter: "Meter",
       cardHow: "How deep can you see a white card?", meterHow: "What does the meter say?",
       cm: "cm", ntu: "NTU", bad: { card: "1 to 1000 cm", meter: "0 to 4000 NTU" },
+      done: "Done",
       send: "Send", sending: "Sending…",
       sent: "Thank you.", queued: "Thank you. Sent when you are online.",
       memory: "Keep the app open until you are online.", refused: "Could not be sent.",

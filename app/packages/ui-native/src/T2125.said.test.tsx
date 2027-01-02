@@ -27,8 +27,8 @@ it("the year bars say their closed dates, and the month letters are not read", (
 
 it("three stars and three drops chosen: one of five is the answer each time", () => {
   render(<><Stars palette={LIGHT} value={3} onChange={() => {}} /><Drops palette={LIGHT} value={3} onChange={() => {}} /></>);
-  const on = (name: string) => [1, 2, 3, 4, 5].filter((n) => screen.getByTestId(`add-${name}-${n}`).getAttribute("aria-pressed") === "true");
-  expect([on("star"), on("drop")]).toEqual([[3], [3]]);
+  const on = (name: string, how: string) => [1, 2, 3, 4, 5].filter((n) => screen.getByTestId(`add-${name}-${n}`).getAttribute(how) === "true");
+  expect([on("star", "aria-pressed"), on("drop", "aria-checked")]).toEqual([[3], [3]]);
 });
 
 it("the shared button: \"selected\" on a phone, \"pressed\" alone on the web", () => {

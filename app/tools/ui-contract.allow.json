@@ -449,7 +449,7 @@
     },
     "packages/ui-native/src/add/Marks.tsx": {
       "U3": {
-        "count": 4,
+        "count": 2,
         "reason": "before T1401: off-grid spacing; moves in the UI sweep"
       },
       "U4": {
@@ -959,7 +959,7 @@
     },
     "packages/ui-native/src/spot/Rating.tsx": {
       "U3": {
-        "count": 2,
+        "count": 1,
         "reason": "before T1401: off-grid spacing; moves in the UI sweep"
       }
     },
@@ -993,7 +993,7 @@
     },
     "packages/ui-native/src/spot/VisitPage.tsx": {
       "U3": {
-        "count": 5,
+        "count": 4,
         "reason": "before T1401: off-grid spacing; moves in the UI sweep"
       }
     },

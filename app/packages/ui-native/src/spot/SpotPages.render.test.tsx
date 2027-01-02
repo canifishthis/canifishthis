@@ -125,7 +125,8 @@ describe.each(THEMES)("<SpotPage> %s", (_n, palette) => {
     render(spotPage(spot([rich]), palette));
     expect(screen.getByTestId("visit-card-notes-v1").textContent).toBe("Two fish.");
     expect(screen.getByTestId("visit-card-stars-v1").getAttribute("aria-label")).toBe("Day 4 of 5: Good");
-    expect(screen.getByTestId("visit-card-drops-v1").getAttribute("aria-label")).toBe("Water clarity 3 of 5: Stained");
+    const drop = screen.getByTestId("visit-card-drops-v1");
+    expect([drop.getAttribute("aria-label"), drop.textContent]).toEqual(["Water clarity 3 of 5: Stained", "Stained"]);
   });
 
   it("the ⋯ menu offers Move to folder, Share this spot, Report a problem (the id only) and Delete spot (with its visits)", () => {
@@ -170,6 +171,17 @@ describe.each(THEMES)("<VisitPage> %s", (_n, palette) => {
   const page = (over: Partial<React.ComponentProps<typeof VisitPage>> = {}, sp: Spot = s, id = "v3") => (
     <VisitPage palette={palette} theme="light" vm={visitPageView(sp, id, NOW)} record={visitSpot(sp, id)} back="Crossing tailout" onBack={() => {}}
                error={null} edit={null} dirty={false} onDiscard={() => {}} askToDiscard={false} onKeepEditing={() => {}} {...over} />);
+
+  it("draws a visit's clarity with the question's five drops, clear (empty) to dirty (full); one that says none gets no drop (T2210)", () => {
+    const fills = (e: HTMLElement) => [...e.querySelectorAll('[data-testid^="clarity-drop-"]:not([data-testid$="fill"])')].map((d) => Number(d.querySelector('[data-testid$="fill"]')?.getAttribute("y") ?? 22));
+    const { unmount } = render(page());
+    const five = fills(screen.getByTestId("visit-drops"));
+    expect([five, screen.getByTestId("visit-drops").textContent]).toEqual([[22, 22 - 19.5 * 0.25, 22 - 19.5 * 0.5, 22 - 19.5 * 0.67, 2.5], "Gin clearFairStainedDirtyBlown out"]);
+    expect(screen.getByTestId("visit-drops").querySelectorAll('[tabindex="0"]')).toHaveLength(0);   // only shown: no stop for the keyboard
+    unmount();
+    render(spotPage(spot([visit(1, { clarity: 4 }), visit(2, { clarity: null })]), palette));
+    expect([fills(screen.getByTestId("visit-card-drops-v1")), screen.queryByTestId("visit-card-drops-v2")]).toEqual([[22 - 19.5 * 0.25], null]);
+  });
 
   it("is titled by its day, counts the visit, and shows the two ratings and the notes", () => {
     render(page());
