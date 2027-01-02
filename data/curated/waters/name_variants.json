@@ -43056,7 +43056,8 @@
   "names": [
    {
     "name": "Spooney Lakes",
-    "source": "alias",
+    "source": "override",
+    "display": true,
     "note": "T2205: the official name since 1961 (BC Geographical Names 31602); the Freshwater Atlas lacks it.",
     "reviewed_by": "owner",
     "reviewed_at": "2027-01-02"
