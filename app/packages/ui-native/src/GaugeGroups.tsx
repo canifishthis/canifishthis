@@ -30,8 +30,9 @@ export function GaugeGroups<T>({ palette, groups, render, keyOf, wrap, headings 
 }) {
   return (
     <View style={{ gap: headings ? SPACE.s3 : 0 }} testID={testID}>
-      {groups.map((g) => (
-        <Group key={g.side} palette={palette} group={g} render={render} keyOf={keyOf} wrap={!!wrap} headings={headings} pad={pad}
+      {/* (T2187) with no headings a gauge drawn after another group's fold reads as one of the folded: every one in sight first, then the folds */}
+      {(headings ? groups : [...groups.filter((g) => g.shown.length).map((g) => ({ ...g, folded: [], fold: null })), ...groups.filter((g) => g.fold).map((g) => ({ ...g, shown: [] }))]).map((g, k) => (
+        <Group key={`${g.side}${k}`} palette={palette} group={g} render={render} keyOf={keyOf} wrap={!!wrap} headings={headings} pad={pad}
                testID={testID ? `${testID}-${g.side}` : undefined} />
       ))}
     </View>
@@ -49,7 +50,7 @@ function Group<T>({ palette, group, render, keyOf, wrap, headings, pad, testID }
     </View>
   );
   return (
-    <View style={{ gap: SPACE.s2 }} testID={testID}>
+    <View style={{ gap: SPACE.s2 }} testID={headings || group.shown.length ? testID : undefined}>
       {headings && <Text style={{ ...TYPE.kicker, color: palette.faint }}>{group.heading}</Text>}
       {group.shown.length > 0 && items(group.shown)}
       {group.fold && (

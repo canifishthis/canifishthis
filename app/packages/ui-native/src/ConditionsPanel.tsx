@@ -23,7 +23,7 @@ import { openProbe, type Parameter, type WaterSource, type SectionId, type Stati
 import type { TileEndpoints } from "@app/map";
 import { useEscapeClosesFirst } from "./escapeCloses";
 import { changeView, currentFigure, memberMap, useReadingTrend, useTidalMean, useAskAgain, useRetried, useConditionsView, useForecastAttribution, useGaugeTemperature, useStationChart, useUnits,
-         noRecordLine, bestGauge, useCreekDays, useBig, useDam, useGaugeOutlook, useGaugeShare, usePrefetchGauges, type ChangeVM, type ShareControl, type GaugeChoiceVM, type GaugeGroupVM, type Horizon,
+         noRecordLine, bestGauge, useCreekDays, useGaugesOnWater, useBig, useDam, useGaugeOutlook, useGaugeShare, usePrefetchGauges, type ChangeVM, type ShareControl, type GaugeChoiceVM, type GaugeGroupVM, type Horizon,
          type AskAgain, type PanelFeed } from "@app/ui";
 import { GaugeGroups } from "./GaugeGroups";
 import { WaterReportLink } from "./menu/ReportLink";
@@ -211,6 +211,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   const ownGauge = station !== null && (vm.sides?.get(station) === "own" || vm.own?.station === station);
   const dam = useDam(feed, station), o = useGaugeOutlook(source, station, shown, clarity?.on, known && ownGauge, dam), big = useBig(feed, station, shown);
   const creek = useCreekDays(source, feed, ownGauge && vm.reading ? null : section, ask.n, clarity?.on);
+  const onWater = useGaugesOnWater(source, feed, ownGauge && vm.reading ? null : section);
   const [pageW, setPageW] = useState(0);
 
   // (T456) the walkthrough: its Flow / Level and 72 h / Year steps see (and Show me sets) the chart's two toggles, and the
@@ -445,7 +446,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   const lines = own ? [noRecord, mean && rank !== null ? mean : null, reading!.ice, apart, shown === "level" && !noRecord ? reading!.levelApart : null,
                        note, vm.leadNote && !note ? vm.leadNote : null, vm.smallWater].filter((t): t is string => !!t) : [];
   const drawn = own && rank !== null && o.state === "ready";
-  const best = own ? null : bestGauge(vm.panel.rows, from ?? (waterBox ? { lat: (waterBox[1] + waterBox[3]) / 2, lon: (waterBox[0] + waterBox[2]) / 2 } : null));
+  const best = own ? null : bestGauge(vm.panel.rows, from ?? (waterBox ? { lat: (waterBox[1] + waterBox[3]) / 2, lon: (waterBox[0] + waterBox[2]) / 2 } : null), onWater);
   const based = (
     <View style={{ paddingHorizontal: SOFT_PAD, ...cardFace(palette) }}>
       <Fold plain palette={palette} label={OUTLOOK_WORDS.basedOn} testID="based-on">

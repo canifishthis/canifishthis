@@ -9,9 +9,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createNotifySettings, NOTIFY_DEFAULT, type Panel, type WaterSource, type SectionId } from "@app/data";
-import { clearPanelCache, NotifyRoot, type NotifyControls } from "@app/ui";
+import { clearPanelCache, NotifyRoot, type GaugeGroupVM, type NotifyControls } from "@app/ui";
 import { AlertMe } from "./AlertMe";
 import { ConditionsPanel } from "./ConditionsPanel";
+import { GaugeGroups } from "./GaugeGroups";
 import { LIGHT } from "./theme";
 
 afterEach(cleanup);
@@ -75,6 +76,19 @@ describe("(T168) the conditions panel, grouped", () => {
     // (T920) no estimate here: the count line stands in the refusal's block, open (there is no gauge legend to fold)
     await waitFor(() => expect(screen.getByTestId("gauge-count")).toBeTruthy());
     expect(screen.getByTestId("gauge-count").textContent).toBe("1 gauge on this water");
+  });
+});
+
+describe("(T2187) the switch without headings", () => {
+  it("every gauge that reports stands before every fold, so none reads as one of the folded", () => {
+    const row = (station: string) => ({ station }) as never;
+    render(<GaugeGroups groups={[
+      { side: "own", heading: "ON THIS WATER", shown: [row("OWN")], folded: [row("QUIET")], fold: { label: "1 not reporting", closed: "show", open: "hide" } },
+      { side: "donor", heading: "OTHER", shown: [row("SLESSE")], folded: [], fold: null }] as never as GaugeGroupVM<{ station: string }>[]}
+      render={(r) => <span>{r.station}</span>} keyOf={(r) => r.station} palette={LIGHT} headings={false} testID="sw" />);
+    const words = document.body.textContent!;
+    expect(words.indexOf("SLESSE")).toBeGreaterThan(-1);
+    expect(words.indexOf("SLESSE")).toBeLessThan(words.indexOf("1 not reporting"));   // MUTATION PIN: drawn group by group
   });
 });
 

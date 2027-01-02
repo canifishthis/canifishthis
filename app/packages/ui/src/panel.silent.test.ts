@@ -135,13 +135,13 @@ describe("a silent panel member", () => {
     // SECOND reported at 21:00 last night: today it would be a reading; three days ahead it has no forecast, and the
     // line names it under "No forecast this far ahead" — the head over its chart must not say "Not reporting today".
     const second = answer(3).rows.find((r) => r.station === "SECOND")!;
-    expect(quietHead("Second Creek", second, DAY.getTime(), 3, VAN)).toEqual({
+    expect(quietHead("Second Creek", second, DAY.getTime(), 3)).toEqual({
       heading: "AT SECOND CREEK", title: "Second Creek", reads: "There is no forecast for this gauge for this day.",
-      lastReport: "Last reported 2026-10-20 at 21:00 PDT." });
+      lastReport: "Last reported Oct 20, 9:00 p.m. PT." });
     const stale = answer().rows.find((r) => r.station === "STALE")!;
-    expect(quietHead("Liard River at Upper Crossing", stale, DAY.getTime(), 0, VAN)).toEqual({
+    expect(quietHead("Liard River at Upper Crossing", stale, DAY.getTime(), 0)).toEqual({
       heading: "AT LIARD RIVER AT UPPER CROSSING", title: "Liard River at Upper Crossing", reads: "Not reporting today.",
-      lastReport: "Last reported 2026-10-14 at 09:00 PDT." });
+      lastReport: "Last reported Oct 14, 9:00 a.m. PT." });
   });
 
   it("a refusal with no members says no line at all", () => {

@@ -53,7 +53,7 @@ describe("(T1810) a water of several parts picked in search", () => {
     expect(await searchPartOf(reads(SQUAMISH.slice(2, 3), true, 1, 2))(RIVER, null)).toEqual({ part: null, parts: true });
     expect(await searchPartOf(reads(SQUAMISH.slice(2), true, 1, 2))(RIVER, null)).toMatchObject({ parts: true });
   });
-  it("(T2100, owner 2026-12-28: \"any with one part should go straight to regs\") one part opens on the tab it was searched from, several on the Map", async () => {
+  it("(T2100, owner 2026-12-28: \"any with one part should go straight to regs\") one part opens on the tab it was searched from, several on the Map; (T2187) from Conditions always its Conditions", async () => {
     const open = async (parts: P[], at: { blk: number; m: number } | null, ...view: ("conditions" | "info")[]) => {
       const sent: RouteAction[] = [];
       await waterOpener({ itemForSection: async () => null }, (a) => sent.push(a),
@@ -69,9 +69,11 @@ describe("(T1810) a water of several parts picked in search", () => {
       [openWater({ item: RIVER, view: "regs", fromSearch: true })],
       [openWater({ item: RIVER, view: "conditions", fromSearch: true })],
       [openWater({ item: RIVER, view: "info", fromSearch: true })],
-      [openWater({ item: RIVER, view: "map", fromSearch: true, part: 2, parts: true })],
+      [openWater({ item: RIVER, view: "conditions", fromSearch: true, part: 2, parts: true })],
       [openWater({ item: RIVER, view: "conditions", fromSearch: true })],
-      [openWater({ item: RIVER, view: "map", fromSearch: true, part: 1 })]]);
+      [openWater({ item: RIVER, view: "conditions", fromSearch: true, part: 1 })]]);
+    // the Rules search still asks which part: the rules differ by part
+    expect(await open(SQUAMISH, null)).toEqual([openWater({ item: RIVER, view: "map", fromSearch: true, part: 2, parts: true })]);
   });
   it("no main river among the parts (a lake's), or a release cut before the place facts: the water's own first part", async () => {
     const lake = SQUAMISH.slice(2).map((p) => ({ ...p, shape: "piece" }));

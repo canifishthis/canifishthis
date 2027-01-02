@@ -422,7 +422,7 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
   function rowVM(r: DonorRow): DonorRowVM {
     const on = o.selected != null && r.station === o.selected;
     const reads = donorReads(r, { ref, ...nowOf, horizon: o.horizon });
-    const lastReport = !donorCounted(r) ? donorLastReport(r.observedAt, o.zone) : null;
+    const lastReport = !donorCounted(r) ? donorLastReport(r.observedAt) : null;
     const facts = donorFacts(r, o.units);
     return {
       station: r.station, row: toneOf(r), name: r.route?.name ?? null, quiet: !donorCounted(r), on,

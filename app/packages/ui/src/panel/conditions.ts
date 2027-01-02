@@ -86,11 +86,11 @@ export interface QuietVM { heading: string; title: string; reads: string; lastRe
 /**
  * THE QUIET HEAD, at the horizon the sheet is on: a day ahead with no forecast is a missing forecast, as the silent
  * line under the table says it — never "Not reporting today" over a gauge that reported last night (review
- * 2026-10-22). `zone` is for tests.
+ * 2026-10-22).
  */
-export function quietHead(name: string, row: DonorRow, ref: number, horizon: Horizon, zone?: string): QuietVM {
+export function quietHead(name: string, row: DonorRow, ref: number, horizon: Horizon): QuietVM {
   return { heading: readingHeading(name), title: name, reads: donorReads(row, { ref, now: now(), horizon }),
-           lastReport: donorLastReport(row.observedAt, zone) };
+           lastReport: donorLastReport(row.observedAt) };
 }
 
 /** A gauged lake's own station with no reading: whose it is, that it is quiet, when it last reported (core words). */
@@ -98,7 +98,7 @@ export function lakeQuietHead(name: string, observedAt: string | null, ref: numb
                               zone?: string, noSignal: string | null = null, percentile: number | null = null): QuietVM {
   return { heading: readingHeading(name), title: name,
            reads: noSignal && !horizon ? noSignalSentence(noSignal, now(), "level", zone) : donorReads({ percentile, observedAt }, { ref, now: now(), horizon }),
-           lastReport: donorLastReport(observedAt, zone) };
+           lastReport: donorLastReport(observedAt) };
 }
 
 export interface ConditionsVM {

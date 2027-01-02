@@ -8,6 +8,8 @@ import type { DonorRow, PanelAnswer, SectionId, WaterSource } from "@app/data";
 import { alongKm } from "./panel/donor";
 import type { PanelFeed } from "./panel/feed";
 import { usePanelAsk } from "./panel/standings";
+import { useAsync } from "./async";
+import { useFeedVersion } from "./feedVersion";
 
 const DAY = 24 * 3_600_000;
 /** the days an estimate is offered for: now and three more. Further on it is right little more often than chance (nearby gauges' forecasts, tested) */
@@ -63,7 +65,31 @@ export interface BestGauge { readonly station: string; readonly name: string; re
  * THE GAUGE THAT SAYS MOST about this water: on the same river system first, up or down, by its share of the answer; only where none reports
  * there, one of the rivers nearby.
  */
-export function bestGauge(rows: readonly DonorRow[], here: { lat: number; lon: number } | null): BestGauge | null {
+export function bestGauge(rows: readonly DonorRow[], here: { lat: number; lon: number } | null, onWater: readonly GaugeOnWater[] = []): BestGauge | null {
+  const own = here && onWater.map((g) => ({ ...g, km: metresApart(here, g) / 1000 })).reduce<(GaugeOnWater & { km: number }) | null>((m, g) => (!m || g.km < m.km ? g : m), null);
+  const best = bestDonor(rows, here);
+  // a gauge on this very river, no further off than the one the estimate rests on most; how far is not said, since `here` may be the river's middle
+  return own && (!best || own.km <= best.km) ? { station: own.station, name: own.name, percentile: own.percentile, far: null } : best && best.gauge;
+}
+
+/** (T2187) A gauge standing on this water though the estimate for this stretch does not use it (the Squamish's near Brackendale). */
+export interface GaugeOnWater { readonly station: string; readonly name: string; readonly percentile: number; readonly lat: number; readonly lon: number }
+export function useGaugesOnWater(source: WaterSource, feed: PanelFeed | undefined, section: SectionId | null): readonly GaugeOnWater[] {
+  const v = useFeedVersion("gauges");
+  const got = useAsync(async () => {
+    const on = await source.gaugesOnWater(section!);
+    if (!on.length || !feed) return [];
+    const [index, points] = await Promise.all([feed.index(), source.gaugePoints()]);
+    return on.flatMap((g) => {
+      const p = points.find((x) => x.station === g.station), percentile = index?.stations[g.station]?.percentile;
+      return p && typeof percentile === "number" ? [{ station: g.station, name: g.name, percentile, lat: p.lat, lon: p.lon }] : [];
+    });
+  }, `gauges-on-water:${section ?? ""}#${v}`, section !== null, `gauges-on-water:${section ?? ""}`);
+  return got.state === "ready" ? got.value : NONE;
+}
+const NONE: readonly GaugeOnWater[] = [];
+
+function bestDonor(rows: readonly DonorRow[], here: { lat: number; lon: number } | null): { gauge: BestGauge; km: number } | null {
   const on = rows.filter((r) => donorCounted(r) && r.percentile !== null);
   const system = on.filter((r) => r.near === undefined), from = system.length ? system : on;
   const r = from.reduce<DonorRow | null>((m, x) => (!m || x.weight > m.weight ? x : m), null);
@@ -71,5 +97,5 @@ export function bestGauge(rows: readonly DonorRow[], here: { lat: number; lon: n
   const along = r.near === undefined ? alongKm(r) : null;
   const line = here && r.route?.lat != null && r.route.lon != null ? metresApart(here, { lat: r.route.lat, lon: r.route.lon }) / 1000 : null;
   const far = along !== null ? { about: aboutKm(along), way: r.role } : line !== null ? { about: aboutKm(line), way: null } : null;
-  return { station: r.station, name: r.route?.name ?? r.station, percentile: r.percentile!, far };
+  return { gauge: { station: r.station, name: r.route?.name ?? r.station, percentile: r.percentile!, far }, km: along ?? line ?? Infinity };
 }

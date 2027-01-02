@@ -28,6 +28,9 @@ export interface GaugeOutlook {
   readonly opens: number;
 }
 
+/** (owner 2027-01-02 "Yes, line with a range") the one forecast whose range was measured: 78 of 100 days inside. CLEVER's own limits held 54 to 65, so the others are a line alone */
+const OWN_MODEL = "RIFFLE";
+
 /** What stands above a gauge that holds its water back, and how well a big release can be told: the feed's `dam` and `warning` (PR 1591). */
 export interface DamAbove { readonly kind: "dam" | "weir"; readonly warns: "well" | "roughly" | "no"; /** a big rise is likely by this day ("YYYY-MM-DD"); null says nothing, never "no rise" */ readonly by: string | null }
 export function useDam(feed: Partial<Pick<PanelFeed, "index">> | null | undefined, station: StationId | null): DamAbove | null {
@@ -80,7 +83,7 @@ export function useGaugeOutlook(source: Pick<WaterSource, "gaugeSeries">, statio
     // a dam nobody can read ahead gets no forecast at all; one that can be read gets its range and no line
     const run = n?.forecast?.series && dam?.warns !== "no" ? n.forecast : null, s = run?.series ?? null;
     const held = (s?.at ?? []).flatMap((at, k) => { const low = s!.lo[k], high = s!.hi[k]; return typeof low === "number" && typeof high === "number" && high > low ? [{ at, low, high }] : []; });
-    const range = held.length > 1 ? { at: held.map((h) => h.at), low: held.map((h) => h.low), high: held.map((h) => h.high) } : null;
+    const range = held.length > 1 && (dam || run?.model === OWN_MODEL) ? { at: held.map((h) => h.at), low: held.map((h) => h.low), high: held.map((h) => h.high) } : null;
     const days = n ? { at: n.at, values: n.values, band: n.band, readingsFrom: n.fineFrom, forecast: dam && range ? null : s, range,
                        bandOn: (day: string) => band[indexOfDay(day)] ?? null, clarityOn } : null;
     const state = near.state === "failed" || year.state === "failed" ? "failed" : near.state === "ready" && year.state === "ready" ? "ready" : "loading";
