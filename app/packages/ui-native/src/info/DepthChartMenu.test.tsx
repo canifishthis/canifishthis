@@ -129,7 +129,7 @@ describe("the depth charts' menu", () => {
   });
 
   // MUTATION PIN (T2211): on a weak line the button turned black and nothing was said
-  it("(T2211) one chart that is slow to come: the list opens and says so, and goes once the chart is laid", async () => {
+  it("(T2211) one chart that is slow to come: the list opens and says so, and stays once the chart is laid: the map never jumps open and shut", async () => {
     const come: (() => void)[] = [];
     had.mockImplementation((name: string) => new Promise((r) => { come.push(() => r(`here/${name}`)); }));
     mount([LIST[0]!]);
@@ -138,7 +138,7 @@ describe("the depth charts' menu", () => {
     await act(async () => { await new Promise((r) => setTimeout(r, SLOW_MS + 50)); });
     expect(screen.getByTestId("depth-charts-00000002").textContent).toContain("opening");
     await act(async () => { come.forEach((c) => c()); });
-    expect([map().scan.key, screen.queryByTestId("depth-charts-menu")]).toEqual(["00000002", null]);
+    expect([map().scan.key, !!screen.queryByTestId("depth-charts-menu"), map().height]).toEqual(["00000002", true, 600]);
   });
 
   it("what comes late is dropped when the reader has moved on", async () => {
