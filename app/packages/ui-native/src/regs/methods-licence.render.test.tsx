@@ -134,7 +134,7 @@ describe("<MethodsTab>", () => {
 });
 
 describe("<LicenceTab>", () => {
-  it("adult|resident: the question with one ⓘ (under_16), two radiogroups named by the VM, the checked options, the label", () => {
+  it("adult|resident: the question with one ⓘ (under_16), two radiogroups named by the VM, the checked options", () => {
     const { sheets } = mountLicence(LIC["adult|resident"]!);
     const who = within(screen.getByTestId("licence-who"));
     expect(domLines(screen.getByTestId("licence-who"))[0]).toBe("Who is fishing? ⓘ");
@@ -143,14 +143,20 @@ describe("<LicenceTab>", () => {
     expect(who.getAllByRole("radiogroup").map((g) => g.getAttribute("aria-label"))).toEqual(["Who is fishing?", "Who is fishing?"]);
     expect(who.getAllByRole("radio").map((r) => `${r.textContent}=${r.getAttribute("aria-checked")}`)).toEqual([
       "16 or older=true", "Under 16=false", "B.C. resident=true", "Canadian, other province=false", "From outside Canada=false"]);
-    expect(screen.getByText("B.C. resident, 16 or older")).toBeTruthy();
   });
 
-  it("adult|resident: 'Also, only if…' before the steelhead stamp; the basic licence's price; no pages", () => {
+  /** a card's rows, each row's parts as drawn */
+  const rowsOf = (card: string) => within(screen.getByTestId(card)).getAllByTestId("need-item").map((r) =>
+    ["need-name", "need-when", "need-price", "need-main-price"].map((id) => within(r).queryByTestId(id)?.textContent ?? null));
+
+  it("(T2205) adult|resident: two cards, each row with its name, when, other prices and yearly price; no pages", () => {
     mountLicence(LIC["adult|resident"]!);
-    const needs = domLines(screen.getByTestId("licence-needs"));
-    expect(needs.indexOf("Also, only if…")).toBeLessThan(needs.findIndex((l) => l.startsWith("Steelhead Conservation Surcharge Stamp")));
-    expect(needs[1]).toBe("Basic angling licence Needed to fish at all $41.15 a year · $11.43 a day · $22.86 for 8 days");
+    expect(domLines(screen.getByTestId("licence-needs"))[0]).toBe("You need");
+    expect(rowsOf("licence-needs")).toEqual([["Basic angling licence", null, "$11.43 a day · $22.86 for 8 days", "$41.15\na year"]]);
+    expect(domLines(screen.getByTestId("licence-only-if"))[0]).toBe("Also, only if…");
+    const only = rowsOf("licence-only-if");
+    expect(only.find((r) => r[0]!.startsWith("Steelhead"))).toEqual(["Steelhead Conservation Surcharge Stamp\u00a0ⓘ", "You fish for steelhead, even to release them", null, "$28.57\na year"]);
+    expect(only.find((r) => r[0]!.includes("salmon"))!.slice(1)).toEqual(["You keep salmon (not kokanee)", null, "$17.14\na year"]);
     expect(within(screen.getByTestId("licence-tab")).getAllByRole("link").map((e) => e.textContent)).toEqual(["Get a licence or see today’s prices ↗"]);   // (T2144) the one link: where to buy it
   });
 
@@ -177,13 +183,28 @@ describe("<LicenceTab>", () => {
     expect(whos).toEqual([{ age: "u16", residency: "resident" }, { age: "adult", residency: "non_resident_alien" }]);
   });
 
-  it("u16|non_resident: the youth box first, then nothing-if-with-an-adult and the basic licence; no 'Also, only if…'", () => {
+  it("(T2205) u16|non_resident: the two ways are two rows, said once; no box before them, no 'Also, only if…'", () => {
     mountLicence(LIC["u16|non_resident"]!, { age: "u16", residency: "non_resident" });
-    expect(screen.getByText("Canadian, other province, under 16")).toBeTruthy();
-    expect(domLines(screen.getByTestId("licence-classbox"))[0]!.startsWith("Under 16: no licence needed if you fish with a licensed adult")).toBe(true);
-    const needs = domLines(screen.getByTestId("licence-needs"));
-    expect([needs[1]!.startsWith("Nothing, if you fish with a licensed adult (16 or older)"), needs[2]!.startsWith("Basic angling licence"),
-      needs.includes("Also, only if…")]).toEqual([true, true, false]);
+    expect(screen.queryByTestId("licence-classbox")).toBeNull();
+    const rows = rowsOf("licence-needs");
+    expect(rows.map((r) => r[0])).toEqual(["Nothing, if you fish with a licensed adult (16 or older)", "Basic angling licence"]);
+    expect(rows[0]![1]).toBe("Fish with someone 16 or older who holds what this fishing needs (Basic angling licence). What you keep counts toward their limit.");
+    expect(rows[1]![1]).toBe("Or, for your own limit: what a 16+ angler buys");
+    expect(screen.queryByText("Also, only if…")).toBeNull();
+  });
+
+  it("(T2205) u16|non_resident on a Classified Water: what they buy for their own limit is a line a document, each with its price", () => {
+    mountLicence(LIC_X5P1["u16|non_resident"]!, { age: "u16", residency: "non_resident" });
+    const row = screen.getAllByTestId("need-item")[1]!;
+    expect(within(row).getByTestId("need-name").textContent).toBe("Or, for your own limit: what a 16+ angler buys");
+    expect(within(row).getAllByTestId("need-each").map((e) => e.textContent)).toEqual([
+      "Basic angling licence\n$62.87 a year · $22.86 a day · $41.15 for 8 days", "Classified Waters Licence\n$22.86 a day"]);
+  });
+
+  it("(T2205) a row with a fish of its own draws its picture, where the app has one; a row without draws none", () => {
+    const images = { ST: [{ thumb: { uri: "st.webp" }, full: { uri: "st.webp" } }] };
+    render(<LicenceTab vm={LIC["adult|resident"]!} who={ADULT} palette={LIGHT} actions={acts().actions} onWho={() => {}} images={images} />);
+    expect(screen.getAllByTestId("need-item").filter((r) => within(r).queryByTestId("need-fish")).map((r) => within(r).getByTestId("need-name").textContent)).toEqual(["Steelhead Conservation Surcharge Stamp\u00a0ⓘ"]);
   });
 
   it("(owner 2026-11-04) guiding is folded, closed: its summary shows, its cards only once opened", () => {
@@ -196,24 +217,28 @@ describe("<LicenceTab>", () => {
     expect(lines().some((l) => /angling guide licence/.test(l))).toBe(true);
   });
 
-  it("(D17) x5p1_1010: the class box draws its head, ⓘ and unit — no \"Source\" (owner 2026-11-04)", () => {
-    const { lines } = mountLicence(LIC_X5P1["adult|resident"]!);
-    expect(lines()).toContain("Classified (Class II) whenever this water is open ⓘ Licence unit: Elk River.");
+  it("(D17, T2205) x5p1_1010: the class, its period and unit are said once, on the row of the licence (owner 2026-11-04)", () => {
+    mountLicence(LIC_X5P1["adult|resident"]!);
+    expect(rowsOf("licence-needs")[1]).toEqual(["Classified Waters Licence\u00a0ⓘ", "Classified (Class II) whenever this water is open. Licence unit: Elk River.", null, "$17.15\na year"]);
+    expect(screen.queryByTestId("licence-classbox")).toBeNull();
     expect(within(screen.getByTestId("licence-answer")).queryByRole("button", { name: "Source" })).toBeNull();
   });
 
   it("(T670 G7, RULINGS Li13) x5p1_1010 (the Elk, Class II): the licence item draws its p.7 term in the book's words, per angler", () => {
     const termsOf = (k: string) => {
       mountLicence(LIC_X5P1[k]!, whoOf(k));
+      const folds = within(screen.getByTestId("licence-needs")).queryAllByTestId("need-book-fold").map((f) => within(f).getByRole("button"));
+      for (const f of folds) fireEvent.click(f);
       const got = within(screen.getByTestId("licence-needs")).queryAllByTestId("need-book").map((b) => domLines(b));
       cleanup();
       return got;
     };
-    // Li13b: the basic licence item carries the p.5 reduced-fee sentences (T1674: also 65 and over; T2140: who needs none) for a B.C. resident adult; the classified item its p.7 term
-    expect(termsOf("adult|resident")).toEqual([["From the B.C. Synopsis:",
+    // Li13b: the basic licence item carries the p.5 reduced-fee sentences (T1674: also 65 and over; T2140: who needs none) for a B.C. resident adult; the classified item its p.7 term.
+    // (T2205) a resident's stand behind closed lines, which name them; a visitor's, which limits the licence, is open under its heading
+    expect(termsOf("adult|resident")).toEqual([[
       "If you are a resident of B.C. and disabled: You may qualify for a basic freshwater angling licence at the reduced fee of $1.14.",
       "If you are a resident of B.C. and 65 or over: You may buy the annual licence for $5.71.",
-      "A person registered under the Indian Act who lives in B.C. needs no licence or stamp to fish here."], ["From the B.C. Synopsis:",
+      "A person registered under the Indian Act who lives in B.C. needs no licence or stamp to fish here."], [
       "If you are a B.C. resident: Your Classified Waters Licence permits you to angle in all classifed waters throughout the licence year. This means you can fish on any Class I or Class II water in the province during the year."]]);
     expect(termsOf("adult|non_resident")).toEqual([["From the B.C. Synopsis:",
       "If you are a NON-GUIDED “Non-Resident” or NON-GUIDED “Non-Resident Alien”: Your Classified Waters Licence for Class I or Class II waters is sold on a per day basis and is date and water-specific. Although anglers may purchase as many Classified Waters Licences as they wish, each licence may not exceed 8 consecutive days."]]);
@@ -240,13 +265,13 @@ describe("<LicenceTab>", () => {
     const extra: Block[] = [{ cls: "flag", text: LICW.CONTESTED }, { cls: "scopenote", text: LICW.EXEMPT_FROM("Basic angling licence") },
       { cls: "muted", text: LICW.NOTHING }];
     mountLicence({ ...vm, blocks: [...extra, ...vm.blocks.slice(1)] });
-    expect(domLines(screen.getByTestId("licence-answer")).slice(0, 3)).toEqual([
+    expect(domLines(screen.getByTestId("licence-notes"))).toEqual([
       "? Part of this water is also marked “not a Classified Water”. Check where you fish.", "You do not need: Basic angling licence.",
       "This angler needs nothing here."]);
     expect(within(screen.getByTestId("licence-answer")).queryByRole("button", { name: "Source" })).toBeNull();
   });
 
-  it("(T789 G8) From outside Canada: each closure to the non-resident alien is its own plain note, in the stored words, after the class box", () => {
+  it("(T789 G8) From outside Canada: each closure to the non-resident alien is its own plain note, in the stored words, before the list", () => {
     const SEDAN = "Angling closed to non-guided non-resident aliens, Jul 1-Dec 31, on Saturdays and Sundays — between the Shegunia River confluence and the Sedan Creek confluence";
     const GLACIER = "Angling closed to non-resident aliens, Aug 15-Oct 31 — from the lake to Glacier Creek";
     const alien: Who = { age: "adult", residency: "non_resident_alien" };
@@ -256,7 +281,7 @@ describe("<LicenceTab>", () => {
     mountLicence({ ...vm, blocks: [vm.blocks[0]!, ...notes, ...vm.blocks.slice(1)] }, alien);
     const lines = domLines(screen.getByTestId("licence-answer"));
     const at = lines.indexOf(SEDAN);
-    expect(at).toBeGreaterThan(0);
+    expect(at).toBe(0);
     expect(lines.slice(at, at + 3)).toEqual([SEDAN, GLACIER, LICW.YOU_NEED]);
     expect(within(screen.getByTestId("licence-answer")).queryByTestId("st:contested")).toBeNull();
   });

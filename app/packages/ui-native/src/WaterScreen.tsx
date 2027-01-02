@@ -338,7 +338,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
                   // none and the Keep tab's foot line is the page)
                   gear={tabs.gear ? (a) => <GearTab vm={tabs.gear!} palette={palette} actions={a} salmonGear={tabs.salmonGear} /> : undefined}
                   methods={tabs.methods ? (a) => <MethodsTab vm={tabs.methods!} palette={palette} actions={a} boats={page.boats} /> : undefined}
-                  licence={licence ? (a) => <LicenceTab vm={licence} who={page.who} palette={palette} actions={a} onWho={setWho} />
+                  licence={licence ? (a) => <LicenceTab vm={licence} who={page.who} palette={palette} actions={a} onWho={setWho} images={fishImages} />
                     : undefined} />
       ), true)}
       {daySheet}

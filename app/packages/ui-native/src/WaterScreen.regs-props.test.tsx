@@ -141,7 +141,7 @@ describe("<WaterScreen> regulations", () => {
     expect(checked()).toEqual(["16 or older", "B.C. resident"]);
     fireEvent.click(screen.getByRole("radio", { name: "Under 16" }));
     await waitFor(() => expect(checked()).toEqual(["Under 16", "B.C. resident"]), LOADED);
-    expect(screen.getByText("B.C. resident, under 16")).toBeTruthy();
+    expect(screen.getAllByTestId("need-name").map((e) => e.textContent)).toEqual(["No licence needed to fish here"]);   // (T2205) the answer itself: the line that named the angler is gone
     fireEvent.click(screen.getByRole("radio", { name: "16 or older" }));   // the profile is the Shell's, in memory: put it back
     await waitFor(() => expect(checked()).toEqual(["16 or older", "B.C. resident"]), LOADED);
   }, 30_000);

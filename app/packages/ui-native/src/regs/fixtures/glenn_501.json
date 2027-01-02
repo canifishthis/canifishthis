@@ -1416,12 +1416,28 @@
        "If you are a resident of B.C. and 65 or over: You may buy the annual licence for $5.71.",
        "A person registered under the Indian Act who lives in B.C. needs no licence or stamp to fish here."
       ],
+      "bookFold": "Lower price, or no licence needed",
       "buy": {
        "label": "Get a licence or see today’s prices ↗",
        "url": "https://www.gov.bc.ca/fish-licence"
       },
       "name": "Basic angling licence",
       "price": "$41.15 a year · $11.43 a day · $22.86 for 8 days",
+      "prices": [
+       {
+        "amount": "$41.15",
+        "per": "a year"
+       },
+       {
+        "amount": "$11.43",
+        "per": "a day"
+       },
+       {
+        "amount": "$22.86",
+        "per": "for 8 days"
+       }
+      ],
+      "short": null,
       "terms": [],
       "when": "Needed to fish at all"
      }
@@ -1431,8 +1447,16 @@
      "items": [
       {
        "book": [],
+       "fish": "SALMON",
        "name": "Conservation Surcharge Stamp for salmon",
        "price": "$17.14 a year",
+       "prices": [
+        {
+         "amount": "$17.14",
+         "per": "a year"
+        }
+       ],
+       "short": "You keep salmon (not kokanee)",
        "terms": [
         "stamp_salmon_stamp"
        ],

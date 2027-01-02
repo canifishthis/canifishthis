@@ -21,8 +21,8 @@
 import { classBadgeOf } from "./classBadge";
 import type { DocumentNeed, Path_, Prices, PrintedRequirement, When } from "../answers.generated";
 import type { Holds, LicenceValue, MayNeed, ProfileAnswer, RegsInputs } from "./inputs";
-import type { LicenceBlockVM, LicenceVM, NeedItemVM, Who } from "./model";
-import { cap, expand, join, lc, lcNames, type SpeciesBook } from "./names";
+import type { LicenceBlockVM, LicenceVM, NeedItemVM, PriceVM, Who } from "./model";
+import { cap, expand, join, lc, lcNames, SALMON_GROUP, type SpeciesBook } from "./names";
 import { AGE_DIM, profileIndex } from "./tap";
 import { rangeTxt, whenDates, type RuleWhen } from "./time";
 import { LIC, WORDS } from "./words";
@@ -91,8 +91,13 @@ export function actTxt(w: When, sp: SpeciesBook): string {
 
 /** page v36 priceTxt: "$41.15 a year · $11.43 a day · $22.86 for 8 days". */
 export function priceTxt(p: Prices): string {
-  return [p.year != null ? LIC.PER_YEAR(p.year.toFixed(2)) : "", ...(p.day ?? []).map((x) => LIC.PER_DAY(x.toFixed(2))),
-    ...(p.eight_days ?? []).map((x) => LIC.PER_8_DAYS(x.toFixed(2)))].filter(Boolean).join(LIC.DOT);
+  return pricesOf(p).map((x) => `${x.amount} ${x.per}`).join(LIC.DOT);
+}
+
+/** (T2205) the same prices in pieces, in the same order: the year's, a day's, 8 days' */
+function pricesOf(p: Prices): readonly PriceVM[] {
+  const of = (x: number, per: string): PriceVM => ({ amount: LIC.AMOUNT(x.toFixed(2)), per });
+  return [...(p.year != null ? [of(p.year, LIC.A_YEAR)] : []), ...(p.day ?? []).map((x) => of(x, LIC.A_DAY)), ...(p.eight_days ?? []).map((x) => of(x, LIC.FOR_8_DAYS))];
 }
 
 /** page v36 pathHtml, in plain words: one way to meet a requirement. */
@@ -207,9 +212,16 @@ function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: 
   const stampDates = des.filter((d) => d.fields.steelhead_stamp_during).map((d) => datesOf(d.fields.steelhead_stamp_during.when))[0] || "";
   // (T973) the why goes on the Classified Waters Licence row where this angler needs one, else on the unit's box
   const whyOnRow = !!carried && P.documents.some((b) => b.doc === CLASSIFIED_DOC);
+  // (T2205) in the cards the Classified Waters Licence's row says its class boxes, and the steelhead stamp's row its dates; where no row
+  // says them, or two units have stamp dates of their own, the box keeps its words
+  const classRow = P.documents.some((b) => b.doc === CLASSIFIED_DOC && b.when.on === "classified_period" && !(b.or ?? []).length);
+  const stampRow = P.documents.some((b) => b.when.on === "steelhead_period")
+    && new Set(des.map((d) => d.fields.steelhead_stamp_during).filter(Boolean).map((s) => datesOf(s.when))).size === 1;
+  const onClassRow: string[] = [];
   for (const [i, d] of des.entries()) {
     const f = d.fields;
     const box: Extract<LicenceBlockVM, { cls: "classbox" }> = { cls: "classbox" as const, head: d.period?.says ?? LIC.CLASS_HEAD(String(f.classified)), terms: gi(LIC.CLASS_TERM),
+      ...(classRow ? { onRow: true as const } : {}),
       body: LIC.UNIT(String(f.unit_name || f.unit))
         // (T1672) the stamp's dates are not said to an angler who needs no stamp
         + (f.steelhead_stamp_during && !noStamps ? LIC.STAMP_DURING(datesOf(f.steelhead_stamp_during.when)) + (H.stamp_period ? LIC.IN_FORCE : "") + LIC.STAMP_OTHER_TIME : "")
@@ -218,7 +230,10 @@ function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: 
       ...(carried && !whyOnRow && carried.on(H.designations![i]!) ? carried.say : {}) };
     // (T672, T462 audit G11) two designation records that say the same box, word for word (one licence unit printed on two
     // rows: the Elk's tributaries, the Stellako), are said once; a box that differs in any word is still drawn
-    if (!out.some((o) => o.cls === "classbox" && o.head === box.head && o.body === box.body)) out.push(box);
+    if (out.some((o) => o.cls === "classbox" && o.head === box.head && o.body === box.body)) continue;
+    out.push(box);
+    const stampSaid = stampRow && f.steelhead_stamp_during && !d.stamp_waiver && !f.steelhead_stamp_waived;
+    onClassRow.push(`${box.head}${LIC.STOP} ${stampSaid ? LIC.UNIT(String(f.unit_name || f.unit)) + LIC.STOP + (d.non_resident_note ? " " + d.non_resident_note.says : "") : box.body}`);
   }
   // (T1879) a licence the book does not ask for until steelhead fishing reopens: the page's top line, said here once
   const badge = who.age === "u16" ? null : classBadgeOf(inp);
@@ -255,11 +270,33 @@ function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: 
   const docGi = (d: string): string[] => d === "steelhead_stamp" ? gi("steelhead_stamp") : d === "classified_waters_licence" ? gi("classified_waters")
     : /conservation surcharge/i.test(DOC(d)) ? (gloss.has(`stamp_${d}`) ? [`stamp_${d}`] : gi("conservation_surcharge")) : [];
   const altsOf = (b: DocumentNeed): string[] => (b.or ?? []).map((o) => o.need.map(DOC).join(LIC.PLUS));
+  // (T2205) the card's words under the name: nothing where "You need" has said it, the class boxes, the stamp's dates
+  const shortOf = (b: DocumentNeed): Pick<NeedItemVM, "short"> => {
+    if (altsOf(b).length) return {};
+    const also = b.also_when ?? [];
+    if (b.doc === CLASSIFIED_DOC && b.when.on === "classified_period" && onClassRow.length)
+      return { short: [...onClassRow, ...also.map((w) => cap(alsoTxt(w)) + LIC.STOP)].join(" ") };
+    if (b.when.on === "steelhead_period" && stampDates)
+      return { short: [stampDates + (H.stamp_period ? LIC.IN_FORCE : "") + LIC.WHATEVER, ...also.map(alsoTxt)].join(LIC.ALSO_SEP) };
+    return whenTxt(b.when) === LIC.NEEDED_AT_ALL && !also.length ? { short: null } : {};
+  };
+  const pricedOf = (p: Prices | null | undefined): Pick<NeedItemVM, "prices"> => {
+    const prices = pricesOf(p ?? {});
+    return prices.length ? { prices } : {};
+  };
+  const fishOfNeed = (w: When): Pick<NeedItemVM, "fish"> => {
+    const code = w.act === "targeting" || w.act === "retaining" ? w.species?.[0] : undefined;
+    if (!code) return {};
+    return { fish: code === SALMON_GROUP ? "CH" : expand(sp, [code])[0] ?? code };   // the salmon group names no fish of its own: a chinook stands for it
+  };
+  const foldOf = (doc: string, book: readonly string[]): Pick<NeedItemVM, "bookFold"> =>
+    !book.length ? {} : doc === BASIC_DOC ? { bookFold: LIC.LOWER_FOLD }
+      : doc === CLASSIFIED_DOC && who.residency === "resident" ? { bookFold: LIC.BOOK_FOLD } : {};
   const itemOf = (b: DocumentNeed, A: ProfileAnswer): Item => {
-    const alts = altsOf(b);
+    const alts = altsOf(b), book = bookTerms(inp, A, b.doc, feeP, oldP, indianP);
     return { name: cap([DOC(b.doc), ...alts].join(` ${LIC.OR} `)), docs: [b.doc], terms: docGi(b.doc),
       when: [whenTxt(b.when), ...(b.also_when ?? []).map(alsoTxt)].join(LIC.ALSO_SEP) + (alts.length ? LIC.EITHER : ""),
-      price: priceTxt(b.prices ?? {}) || null, book: bookTerms(inp, A, b.doc, feeP, oldP, indianP),
+      price: priceTxt(b.prices ?? {}) || null, book, ...shortOf(b), ...pricedOf(b.prices), ...fishOfNeed(b.when), ...foldOf(b.doc, book),
       ...(whyOnRow && b.doc === CLASSIFIED_DOC ? carried!.say : {}) };
   };
   const buy: Item[] = P.documents.map((b) => itemOf(b, P));
@@ -276,10 +313,12 @@ function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: 
     const buyName = (b: (typeof U.buy)[number]): string => cap([b.name, ...(b.or ?? []).map((o) => o.names.join(LIC.PLUS))].join(` ${LIC.OR} `));
     // the adult holds ALL the fishing needs, the child's own permit too (the Creston Valley's is for every angler)
     const W = U.with_adult, adults = U.buy.map(buyName), names = toBuy.map(buyName), byBuying = U.own_limit && !U.none_needed;
-    out.push({ cls: "classbox youth", head: LIC.YOUTH_HEAD, terms: gi(LIC.YOUTH_TERM),
-      body: (LIC.YOUTH_WITH(W.who) + (adults.length ? LIC.YOUTH_DOCS(adults.join(LIC.SEP)) : "") + LIC.STOP + (W.counts ? LIC.YOUTH_COUNTS_S : "")
+    const withAdult = LIC.YOUTH_WITH(W.who) + (adults.length ? LIC.YOUTH_DOCS(adults.join(LIC.SEP)) : "") + LIC.STOP + (W.counts ? LIC.YOUTH_COUNTS_S : "");
+    // (T2205) the two rows below say both ways, so the cards leave the box out
+    out.push({ cls: "classbox youth", head: LIC.YOUTH_HEAD, terms: gi(LIC.YOUTH_TERM), onRow: true,
+      body: (withAdult
         + (byBuying ? LIC.YOUTH_BUY(names.length ? LIC.YOUTH_THE(names.join(LIC.PLUS)) : LIC.YOUTH_ADULT_NEEDS) : "")).trim() });
-    buy.push({ name: own.size ? LIC.YOUTH_NOTHING_ELSE : LIC.YOUTH_NOTHING, docs: [], terms: [], when: W.counts ? LIC.YOUTH_COUNTS : LIC.YOUTH_HOLD, price: null, book: [] });
+    buy.push({ name: own.size ? LIC.YOUTH_NOTHING_ELSE : LIC.YOUTH_NOTHING, docs: [], terms: [], when: W.counts ? LIC.YOUTH_COUNTS : LIC.YOUTH_HOLD, price: null, book: [], short: withAdult });
     // (T789 G10, owner 2026-11-17 "Yes, each its own price.") one document: its price on the price line; several: each
     // document carries its own price beside its name ("Basic angling licence ($62.87 a year · …) + Steelhead stamp
     // ($68.57 a year)"), never the first one's price under all of them
@@ -289,10 +328,10 @@ function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: 
     // draw, the 8-day licence), and each document it holds beside those ("Only if you keep salmon")
     const as = byBuying ? F.profiles[profileOf({ age: "adult", residency: who.residency }, inp.statics)] : undefined, asP = isAnswer(as) ? as : null;
     const book = asP ? [...new Set(toBuy.flatMap((b) => bookTerms(inp, asP, b.doc, null, null)))] : [];
-    if (byBuying && names.length === 1) buy.push({ name: names[0]!, docs: [], terms: [], when: LIC.YOUTH_OWN, price: prices[0] || null, book });
+    if (byBuying && names.length === 1) buy.push({ name: names[0]!, docs: [], terms: [], when: LIC.YOUTH_OWN, price: prices[0] || null, book, ...pricedOf(toBuy[0]!.prices) });
     else if (byBuying && names.length) {
       buy.push({ name: names.map((n, i) => prices[i] ? LIC.WITH_PRICE(n, prices[i]!) : n).join(LIC.PLUS), docs: [], terms: [],
-                 when: LIC.YOUTH_OWN, price: null, book });
+                 when: LIC.YOUTH_OWN, price: null, book, each: names.map((name, i) => ({ name, prices: pricesOf(toBuy[i]!.prices) })) });
       inlinePrices = prices.some(Boolean);
     }
     const bought = new Set([...own, ...toBuy.map((b) => b.doc)]);
@@ -449,7 +488,11 @@ export function buildLicence(inp: RegsInputs, who: Who, ctx: { readonly closed: 
   const notKokaneeIn = (A: unknown) => (it: Item): boolean => isAnswer(A) && it.docs.some((doc) => A.requirements.some((x) =>
     x.paths.some((p) => p.need?.includes(doc)) && lx(inp, x.req).label.includes(LIC.NOT_KOKANEE)));
   const bare = (it: NeedItemVM): NeedItemVM => ({ name: it.name, terms: it.terms, when: it.when, price: it.price, book: it.book,
-                                                   ...(it.why ? { why: it.why } : {}), ...(it.law ? { law: it.law } : {}), ...(it.buy ? { buy: it.buy } : {}) });
+                                                   ...(it.why ? { why: it.why } : {}), ...(it.law ? { law: it.law } : {}), ...(it.buy ? { buy: it.buy } : {}),
+    ...(it.short !== undefined ? { short: it.short } : {}), ...(it.prices ? { prices: it.prices } : {}), ...(it.fish ? { fish: it.fish } : {}),
+    ...(it.bookFold ? { bookFold: it.bookFold } : {}), ...(it.each ? { each: it.each } : {}) });
+  // (T2205) under "Also, only if…" the card says the rest of the sentence: "You fish for steelhead, even to release them"
+  const under = (it: NeedItemVM): NeedItemVM => /^Only if /.test(it.when) ? { ...it, short: cap(it.when.replace(/^Only if /, "")) } : it;
   const blocks = asNeeds(answerBlocks(inp, FH, who, P, ctx.glossary, carried, noStamps, ctx.anglerClosed), adult).map((b): LicenceBlockVM => {
     if (b.cls !== "needs") return b;
     const items = b.items as readonly Item[], mine = items.filter((it) => it.own);
@@ -457,7 +500,7 @@ export function buildLicence(inp: RegsInputs, who: Who, ctx: { readonly closed: 
     if (mine.length) return { ...b, items: items.filter((it) => !it.own).map(bare),
       onlyIf: { label: LIC.YOUTH_ALSO, items: withKokanee(mine, notKokaneeIn(F.profiles[profileOf({ age: "adult", residency: who.residency }, inp.statics)])).map(bare) } };
     const p = patchNeeds(items, notKokaneeIn(P));
-    return { ...b, items: p.items.map(bare), onlyIf: p.onlyIf && { label: p.onlyIf.label, items: p.onlyIf.items.map(bare) } };
+    return { ...b, items: p.items.map(bare), onlyIf: p.onlyIf && { label: p.onlyIf.label, items: p.onlyIf.items.map(bare).map(under) } };
   });
   return { ...head, blocks };
 }

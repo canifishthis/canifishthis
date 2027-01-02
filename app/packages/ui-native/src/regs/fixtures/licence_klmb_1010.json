@@ -51,6 +51,21 @@
       },
       "name": "Basic angling licence",
       "price": "$62.87 a year · $22.86 a day · $41.15 for 8 days",
+      "prices": [
+       {
+        "amount": "$62.87",
+        "per": "a year"
+       },
+       {
+        "amount": "$22.86",
+        "per": "a day"
+       },
+       {
+        "amount": "$41.15",
+        "per": "for 8 days"
+       }
+      ],
+      "short": null,
       "terms": [],
       "when": "Needed to fish at all"
      }
@@ -60,8 +75,16 @@
      "items": [
       {
        "book": [],
+       "fish": "RB",
        "name": "Conservation Surcharge Stamp for Kootenay Lake rainbow trout",
        "price": "$22.86 a year",
+       "prices": [
+        {
+         "amount": "$22.86",
+         "per": "a year"
+        }
+       ],
+       "short": "You keep rainbow trout over 50 cm",
        "terms": [
         "stamp_kootenay_rainbow_stamp"
        ],
@@ -69,8 +92,16 @@
       },
       {
        "book": [],
+       "fish": "SALMON",
        "name": "Conservation Surcharge Stamp for salmon",
        "price": "$34.29 a year",
+       "prices": [
+        {
+         "amount": "$34.29",
+         "per": "a year"
+        }
+       ],
+       "short": "You keep salmon (not kokanee)",
        "terms": [
         "stamp_salmon_stamp"
        ],
@@ -166,6 +197,21 @@
       },
       "name": "Basic angling licence",
       "price": "$91.44 a year · $22.86 a day · $57.14 for 8 days",
+      "prices": [
+       {
+        "amount": "$91.44",
+        "per": "a year"
+       },
+       {
+        "amount": "$22.86",
+        "per": "a day"
+       },
+       {
+        "amount": "$57.14",
+        "per": "for 8 days"
+       }
+      ],
+      "short": null,
       "terms": [],
       "when": "Needed to fish at all"
      }
@@ -175,8 +221,16 @@
      "items": [
       {
        "book": [],
+       "fish": "RB",
        "name": "Conservation Surcharge Stamp for Kootenay Lake rainbow trout",
        "price": "$22.86 a year",
+       "prices": [
+        {
+         "amount": "$22.86",
+         "per": "a year"
+        }
+       ],
+       "short": "You keep rainbow trout over 50 cm",
        "terms": [
         "stamp_kootenay_rainbow_stamp"
        ],
@@ -184,8 +238,16 @@
       },
       {
        "book": [],
+       "fish": "SALMON",
        "name": "Conservation Surcharge Stamp for salmon",
        "price": "$34.29 a year",
+       "prices": [
+        {
+         "amount": "$34.29",
+         "per": "a year"
+        }
+       ],
+       "short": "You keep salmon (not kokanee)",
        "terms": [
         "stamp_salmon_stamp"
        ],
@@ -279,12 +341,28 @@
        "If you are a resident of B.C. and 65 or over: You may buy the annual licence for $5.71.",
        "A person registered under the Indian Act who lives in B.C. needs no licence or stamp to fish here."
       ],
+      "bookFold": "Lower price, or no licence needed",
       "buy": {
        "label": "Get a licence or see today’s prices ↗",
        "url": "https://www.gov.bc.ca/fish-licence"
       },
       "name": "Basic angling licence",
       "price": "$41.15 a year · $11.43 a day · $22.86 for 8 days",
+      "prices": [
+       {
+        "amount": "$41.15",
+        "per": "a year"
+       },
+       {
+        "amount": "$11.43",
+        "per": "a day"
+       },
+       {
+        "amount": "$22.86",
+        "per": "for 8 days"
+       }
+      ],
+      "short": null,
       "terms": [],
       "when": "Needed to fish at all"
      }
@@ -294,8 +372,16 @@
      "items": [
       {
        "book": [],
+       "fish": "RB",
        "name": "Conservation Surcharge Stamp for Kootenay Lake rainbow trout",
        "price": "$11.43 a year",
+       "prices": [
+        {
+         "amount": "$11.43",
+         "per": "a year"
+        }
+       ],
+       "short": "You keep rainbow trout over 50 cm",
        "terms": [
         "stamp_kootenay_rainbow_stamp"
        ],
@@ -303,8 +389,16 @@
       },
       {
        "book": [],
+       "fish": "SALMON",
        "name": "Conservation Surcharge Stamp for salmon",
        "price": "$17.14 a year",
+       "prices": [
+        {
+         "amount": "$17.14",
+         "per": "a year"
+        }
+       ],
+       "short": "You keep salmon (not kokanee)",
        "terms": [
         "stamp_salmon_stamp"
        ],
@@ -393,6 +487,7 @@
     "body": "Fish with someone 16 or older who holds what this fishing needs (Basic angling licence). What you keep counts toward their limit. Or buy the Basic angling licence yourself to have your own limit.",
     "cls": "classbox youth",
     "head": "Under 16: no licence needed if you fish with a licensed adult",
+    "onRow": true,
     "terms": [
      "under_16"
     ]
@@ -404,6 +499,7 @@
       "book": [],
       "name": "Nothing, if you fish with a licensed adult (16 or older)",
       "price": null,
+      "short": "Fish with someone 16 or older who holds what this fishing needs (Basic angling licence). What you keep counts toward their limit.",
       "terms": [],
       "when": "What you keep counts toward their limit"
      },
@@ -411,6 +507,20 @@
       "book": [],
       "name": "Basic angling licence",
       "price": "$62.87 a year · $22.86 a day · $41.15 for 8 days",
+      "prices": [
+       {
+        "amount": "$62.87",
+        "per": "a year"
+       },
+       {
+        "amount": "$22.86",
+        "per": "a day"
+       },
+       {
+        "amount": "$41.15",
+        "per": "for 8 days"
+       }
+      ],
       "terms": [],
       "when": "Or, for your own limit: what a 16+ angler buys"
      }
@@ -420,8 +530,15 @@
      "items": [
       {
        "book": [],
+       "fish": "RB",
        "name": "Conservation Surcharge Stamp for Kootenay Lake rainbow trout",
        "price": "$22.86 a year",
+       "prices": [
+        {
+         "amount": "$22.86",
+         "per": "a year"
+        }
+       ],
        "terms": [
         "stamp_kootenay_rainbow_stamp"
        ],
@@ -433,8 +550,15 @@
         "label": "Get a licence or see today’s prices ↗",
         "url": "https://www.gov.bc.ca/fish-licence"
        },
+       "fish": "SALMON",
        "name": "Conservation Surcharge Stamp for salmon",
        "price": "$34.29 a year",
+       "prices": [
+        {
+         "amount": "$34.29",
+         "per": "a year"
+        }
+       ],
        "terms": [
         "stamp_salmon_stamp"
        ],
@@ -517,6 +641,7 @@
     "body": "Fish with someone 16 or older who holds what this fishing needs (Basic angling licence). What you keep counts toward their limit. Or buy the Basic angling licence yourself to have your own limit.",
     "cls": "classbox youth",
     "head": "Under 16: no licence needed if you fish with a licensed adult",
+    "onRow": true,
     "terms": [
      "under_16"
     ]
@@ -528,6 +653,7 @@
       "book": [],
       "name": "Nothing, if you fish with a licensed adult (16 or older)",
       "price": null,
+      "short": "Fish with someone 16 or older who holds what this fishing needs (Basic angling licence). What you keep counts toward their limit.",
       "terms": [],
       "when": "What you keep counts toward their limit"
      },
@@ -535,6 +661,20 @@
       "book": [],
       "name": "Basic angling licence",
       "price": "$91.44 a year · $22.86 a day · $57.14 for 8 days",
+      "prices": [
+       {
+        "amount": "$91.44",
+        "per": "a year"
+       },
+       {
+        "amount": "$22.86",
+        "per": "a day"
+       },
+       {
+        "amount": "$57.14",
+        "per": "for 8 days"
+       }
+      ],
       "terms": [],
       "when": "Or, for your own limit: what a 16+ angler buys"
      }
@@ -544,8 +684,15 @@
      "items": [
       {
        "book": [],
+       "fish": "RB",
        "name": "Conservation Surcharge Stamp for Kootenay Lake rainbow trout",
        "price": "$22.86 a year",
+       "prices": [
+        {
+         "amount": "$22.86",
+         "per": "a year"
+        }
+       ],
        "terms": [
         "stamp_kootenay_rainbow_stamp"
        ],
@@ -557,8 +704,15 @@
         "label": "Get a licence or see today’s prices ↗",
         "url": "https://www.gov.bc.ca/fish-licence"
        },
+       "fish": "SALMON",
        "name": "Conservation Surcharge Stamp for salmon",
        "price": "$34.29 a year",
+       "prices": [
+        {
+         "amount": "$34.29",
+         "per": "a year"
+        }
+       ],
        "terms": [
         "stamp_salmon_stamp"
        ],

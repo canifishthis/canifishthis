@@ -110,7 +110,7 @@ describe("words", () => {
     expect([lx(INP(), 99).key, lx(INP(), 99).label]).toEqual(["#L99", "(licensing record 99: missing from the page’s data)"]);
   });
   it("every fixed licence word is in ALL_WORDS (no-hand-facts)", () => {
-    for (const w of [LIC.YOU_NEED, LIC.ONLY_IF_HEAD, LIC.PRICE_NOTE, LIC.NOT_KOKANEE, "B.C. resident", "Under 16", " a year", "Keep ", "? ", " for 8 days"])
+    for (const w of [LIC.YOU_NEED, LIC.ONLY_IF_HEAD, LIC.PRICE_NOTE, LIC.NOT_KOKANEE, "B.C. resident", "Under 16", LIC.A_YEAR, "Keep ", "? ", LIC.FOR_8_DAYS, LIC.LOWER_FOLD, LIC.BOOK_FOLD])
       expect(ALL_WORDS.has(w), w).toBe(true);
     expect(ALL_WORDS.has("16_plus")).toBe(false);   // a dimension value is a key, never said
   });
@@ -616,5 +616,53 @@ describe("(T1343 review) nymSays: the not-yet-mapped line reads right for every 
       "Within 100 m of the dam, you need a permit to fish.",
       "At the outlet, you need a permit to fish.",
     ]);
+  });
+});
+
+describe("T2205 (owner 2027-01-02 'A: two cards'): the card's own view of each row loses nothing the whole words say", () => {
+  const DAYS = { from_month: 4, from_day: 1, to_month: 6, to_day: 30 };
+  const des = (over: Record<string, unknown> = {}, fields: Record<string, unknown> = {}) => ({ entry_id: "r2:x", record_id: "x", kind: "designation", label: "Class II", placement: "on_designation",
+    period: { says: "Classified (Class II) Apr 1-Oct 31" }, fields: { classified: "II", unit_name: "X River", ...fields }, prov: {}, ...over });
+  const CW = { doc: "classified_waters_licence", when: { act: "fishing", on: "classified_period" }, base: false, prices: { year: 17.15 } } as const;
+  const STAMP = { doc: "steelhead_stamp", when: { act: "fishing", on: "steelhead_period" }, also_when: [{ act: "targeting", species: ["ST"] }], base: false, prices: { year: 28.57 } } as const;
+  const rows = (docs: readonly unknown[], ds: readonly Record<string, unknown>[], stamp_period = false) => {
+    const f = frame({ adult: { ...ADULT, documents: docs } as ProfileAnswer }), lics = new Map(LICS);
+    ds.forEach((d, i) => lics.set(20 + i, d));
+    const vm = buildLicence(INP({ licence: { ...f, holds: { ...f.holds, stamp_period, designations: ds.map((_, i) => 20 + i) } } as LicenceValue, lics, paper: [] }), WHO.adult!, { closed: false, glossary: GLOSS })!;
+    const needs = vm.blocks.find((b) => b.cls === "needs");
+    if (needs?.cls !== "needs") throw new Error("no list");
+    return { short: Object.fromEntries(needs.items.map((i) => [i.name.split(" ")[0]!, i.short])), boxes: vm.blocks.flatMap((b) => b.cls === "classbox" ? [b.onRow ?? false] : []) };
+  };
+  const DURING = { steelhead_stamp_during: { when: { dates: [DAYS] } } };
+
+  it("the basic licence under 'You need' says no more; a conditional row goes on from 'Also, only if…'; the prices in pieces; the fish", () => {
+    const vm = buildLicence(INP(), WHO.adult!, { closed: false, glossary: GLOSS })!, b = vm.blocks[0]!;
+    if (b.cls !== "needs") throw new Error("no list first");
+    expect([b.items[0]!.short, b.items[0]!.prices]).toEqual([null, [{ amount: "$41.15", per: "a year" }, { amount: "$11.43", per: "a day" }, { amount: "$22.86", per: "for 8 days" }]]);
+    expect(b.onlyIf!.items.map((i) => [i.short, i.fish])).toEqual([["You fish for steelhead, even to release them", "ST"], ["You keep salmon (not kokanee)", "SALMON"]]);
+    const sa = { ...ADULT, documents: [BASIC, { doc: "salmon_stamp", when: { act: "retaining", species: ["SA"] }, base: false, prices: {} }] } as ProfileAnswer;
+    expect(onlyIfOf(buildLicence(INP({ licence: frame({ adult: sa }) }), WHO.adult!, { closed: false, glossary: GLOSS }))[0]!.fish).toBe("CH");   // the book's salmon group holds no fish
+  });
+  it("a class box goes to the licence's row, the stamp's dates to the stamp's row, with the day they hold", () => {
+    const r = rows([BASIC, CW, STAMP], [des({}, DURING)], true);
+    expect(r.boxes).toEqual([true]);
+    expect(r.short.Classified).toBe("Classified (Class II) Apr 1-Oct 31. Licence unit: X River.");
+    expect(r.short.Steelhead).toMatch(/^Apr 1–Jun 30 \(applies \{day\}\), whatever you fish for; at any other time only if you fish for steelhead$/);
+  });
+  it("no stamp row: the licence's row keeps the stamp's dates; no licence row: the box stays", () => {
+    expect(rows([BASIC, CW], [des({}, DURING)]).short.Classified).toBe("Classified (Class II) Apr 1-Oct 31. Licence unit: X River. Steelhead Stamp needed Apr 1–Jun 30, whatever you fish for; at any other time only to fish for steelhead.");
+    expect(rows([BASIC], [des({}, DURING)]).boxes).toEqual([false]);
+  });
+  it("a waiver and the non-residents' line stay on the row; two units are both said", () => {
+    const SAYS = "Non-residents require separate licences.";
+    expect(rows([BASIC, CW, STAMP], [des({ stamp_waiver: { says: "No stamp upstream." }, non_resident_note: { says: SAYS } }, DURING)]).short.Classified)
+      .toContain(`No stamp upstream. ${SAYS}`);
+    expect(rows([BASIC, CW], [des(), des({}, { unit_name: "Y River" })]).short.Classified)
+      .toBe("Classified (Class II) Apr 1-Oct 31. Licence unit: X River. Classified (Class II) Apr 1-Oct 31. Licence unit: Y River.");
+  });
+  it("a visiting child: both ways are on the rows, so the box is marked; the first row names what the adult holds", () => {
+    const vm = buildLicence(INP(), WHO.u16_non!, { closed: false, glossary: GLOSS })!, needs = vm.blocks.find((b) => b.cls === "needs")!;
+    expect(vm.blocks.find((b) => b.cls === "classbox youth")).toMatchObject({ onRow: true });
+    expect(needs.cls === "needs" && needs.items[0]!.short).toBe("Fish with someone 16 or older who holds what this fishing needs (Basic angling licence). What you keep counts toward their limit.");
   });
 });

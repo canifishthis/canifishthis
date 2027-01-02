@@ -473,10 +473,23 @@ export interface NeedItemVM { readonly name: string; readonly terms: readonly st
    *  does not: the words behind a closed line, the law's page under them (`tabSources.classLawSourcesOf`) */
   readonly law?: string;
   /** (T2144) the link that sells it and says today's price, on its own line: the basic licence's row (else the last priced one) */
-  readonly buy?: { readonly label: string; readonly url: string } }
+  readonly buy?: { readonly label: string; readonly url: string };
+  /** (T2205) THE CARD'S OWN VIEW OF THE ROW, beside the whole words above. `short`: what the card says under the name, without what its
+   *  heading has said ("You need", "Also, only if…"); null: nothing left to say; absent: `when` as it is */
+  readonly short?: string | null;
+  /** the price in pieces, the yearly one first; absent: none */
+  readonly prices?: readonly PriceVM[];
+  /** the fish whose picture stands beside it: a code of the fish art */
+  readonly fish?: string;
+  /** the closed line `book` stands behind; absent: `book` is drawn open (a limit on a visitor's licence is never hidden) */
+  readonly bookFold?: string;
+  /** several documents bought together, a line each; absent: the name says it */
+  readonly each?: readonly { readonly name: string; readonly prices: readonly PriceVM[] }[] }
+export interface PriceVM { readonly amount: string; readonly per: string }
+/** `onRow` (T2205): a row of the list says all of this box, so the cards leave it out */
 export type LicenceBlockVM =
-  | { cls: "classbox"; head: string; terms: readonly string[]; body: string; why?: string; law?: string }
-  | { cls: "classbox youth"; head: string; terms: readonly string[]; body: string }
+  | { cls: "classbox"; head: string; terms: readonly string[]; body: string; why?: string; law?: string; onRow?: true }
+  | { cls: "classbox youth"; head: string; terms: readonly string[]; body: string; onRow?: true }
   | { cls: "flag"; text: string } | { cls: "scopenote"; text: string }
   | { cls: "needs"; label: string; items: readonly NeedItemVM[]; onlyIf: { label: string; items: readonly NeedItemVM[] } | null; priceNote: string | null }
   | { cls: "paper"; lead: string; strong: string; tail: string }
