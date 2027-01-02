@@ -31,7 +31,7 @@ import { dayWord, hasMap, hasRules, keptTab, withKept, LAYOUTS, linkHeader, merg
 
 /** A width inside each layout class (`LAYOUT_BREAKPOINTS`): the width that class's render is drawn at. */
 export const CLASS_WIDTH: Readonly<Record<LayoutClass, number>> = { phone: 390, tablet: 1024, desktop: 1440 };
-/** the window the kept Facts tab is drawn for (`keptInfo`) */
+/** the window the kept tabs are drawn for (`kept`) */
 const PHONE_HEIGHT = 844;
 /**
  * The year bars' width at each class (measured in the app, 2026-10-29): a phone's column less its two 16 px gutters (a
@@ -47,8 +47,8 @@ export interface PaneInputs {
   readonly gaps?: boolean;
 }
 
-/** the view a version is drawn on; `info`: the Facts tab, kept in the page behind the view it opens on (`keptInfo`) */
-type PaneView = "regs" | "map" | "info";
+/** the view a version is drawn on; `info` and `conditions`: tabs kept in the page behind the view it opens on (`kept`) */
+type PaneView = "regs" | "map" | "info" | "conditions";
 
 /** react-native-web's server render goes through its app registry: one key, drawing whichever tree is being rendered */
 const APP_KEY = "cift-pane";
@@ -158,28 +158,30 @@ export class PaneRenderer {
     const failures: unknown[] = [], undo = setFailureSink((e) => { if (!expectedReport(e)) failures.push(e); });
     let html: string;
     try {
-      const info = await this.keptInfo(item);   // first: `withDays` settles which answers every water shares (`drop`), and these are among them
-      html = withKept(await this.withDays(item), info);
+      const kept = { info: await this.kept(item, "info"), conditions: await this.kept(item, "conditions") };   // first: `withDays` settles which answers every water shares (`drop`), and these are among them
+      html = withKept(await this.withDays(item), kept);
     } finally { undo(); }
     if (failures.length && !this.p.gaps) throw new Error(`seo: ${item}: the app reported a failure while its page was drawn: ${String(failures[0])}; the build stops`, { cause: failures[0] });
     return html;
   }
   /**
-   * (T1152) THE WATER'S FACTS TAB, kept in its page behind the view it opens on: a search engine reads what makes this water different from the
+   * (T1152) THE WATER'S FACTS TAB, and what stays true of its Conditions (`LastingConditions`; none without a gauge), kept in its page behind the view it opens on: a search engine reads what makes this water different from the
    * next, and the app shows this same drawing when Facts is pressed, until its own is read (ui-native `keptTab.web.tsx`). It is the app's tab
    * drawn by the app, so a new look of the tab is in the pages with the next build. It says nothing of the day (ui-native `info/`, `isPrerendering`).
    */
-  private async keptInfo(item: ItemId): Promise<string | null> {
+  private async kept(item: ItemId, view: "info" | "conditions"): Promise<string | null> {
     const was = Dimensions.get("window");
     Dimensions.set({ window: { ...was, width: CLASS_WIDTH.phone, height: PHONE_HEIGHT } });   // the tab's own rows go by the window (two figures in a row)
-    try { return await this.drawInfo(item); } finally { Dimensions.set({ window: was }); }
+    try { return await this.drawKept(item, view); } finally { Dimensions.set({ window: was }); }
   }
-  private async drawInfo(item: ItemId): Promise<string | null> {
-    const [light, dark] = [keptTab(await this.render(item, "phone", "light", "info")), keptTab(await this.render(item, "phone", "dark", "info"))];
+  private async drawKept(item: ItemId, view: "info" | "conditions"): Promise<string | null> {
+    const drawnLight = await this.render(item, "phone", "light", view), name = view === "info" ? "Facts" : "Conditions";
+    if (view === "conditions" && !drawnLight.includes('data-testid="lasting-gauge"')) return null;
+    const [light, dark] = [keptTab(drawnLight), keptTab(await this.render(item, "phone", "dark", view))];
     const one = light !== null && dark !== null ? mergeThemes(light, dark, this.vars) : null;
-    if (one === null && !this.p.gaps) throw new Error(`seo: ${item}: its Facts tab ${light === null ? "was not drawn" : "differs in light and dark beyond colour"}; the build stops`);
+    if (one === null && !this.p.gaps) throw new Error(`seo: ${item}: its ${name} tab ${light === null ? "was not drawn" : "differs in light and dark beyond colour"}; the build stops`);
     const day = one === null ? null : dayWord(one);
-    if (day !== null) throw new Error(`seo: ${item}: its Facts tab says "${day}", which is true on one day only; the build stops`);
+    if (day !== null) throw new Error(`seo: ${item}: its ${name} tab says "${day}", which is true on one day only; the build stops`);
     return one;
   }
   /** (T1739) The pane of the build's day, and beside it what is different on each later day its answers change (days.ts). */

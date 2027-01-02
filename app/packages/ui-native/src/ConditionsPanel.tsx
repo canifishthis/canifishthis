@@ -78,10 +78,12 @@ const TREND_ICON = { rise: "moveUp", steady: "moveSame", fall: "moveDown" } as c
 export function ConditionsPanel({ source, section, palette, tiles, theme, colour,
                                   parameter, onParameter, gauge = null, onGauge, from, feed, scroll = true,
                                   footer, credits, horizon = 0, onHorizon, day = null, regsDay, waterLine, lineBox, waterBox, alertWater, reportAbout = null,
-                                  noun, clarity, onGaugePage, note = null, offer = null, holding = false, lead = null, askAgain }: {
+                                  noun, clarity, onGaugePage, note = null, offer = null, holding = false, lead = null, came = null, askAgain }: {
   /** (T1568) a block drawn at the top of the scrolling body (a water view's place, parts line and access tags), not pinned over it.
    *  The panel, which owns the body's padding, gives it the full width back: these blocks carry their own gutter (the water frame's). */
   lead?: React.ReactNode;
+  /** (T1152) what the web page came with, its own head in it: shown in place of the first loading sign */
+  came?: React.ReactNode;
   source: WaterSource; section: SectionId | null; palette: Palette;
   /** The live index, for the donor panel. Absent offline — it then says so. */
   feed?: PanelFeed;
@@ -252,7 +254,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   // spinner and back. The first look at a water, with no body yet, is the spinner.
   const kept = useRef<ReactNode>(null);
   if ((vm.loading || holding) && kept.current === null)
-    return (
+    return came ? <>{came}<OfflineWait palette={palette} /></> : (
       // (T1568) the head's blocks (place, parts line, access tags) show from the first frame, as they did when pinned
       <View style={{ paddingTop: SPACE.s3, gap: SPACE.s4 }}>
         {lead}

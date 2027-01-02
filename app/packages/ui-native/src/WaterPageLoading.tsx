@@ -10,10 +10,10 @@
  */
 import { useUnits, useWater } from "@app/ui";
 import { WATER_SCREEN_WORDS } from "@app/core";
-import type { ItemId, WaterSource } from "@app/data";
+import type { ItemId, SectionId, WaterSource } from "@app/data";
 import type { ReactElement } from "react";
 import { View } from "react-native";
-import { keptInfo } from "./keptTab";
+import { useKeptTab } from "./keptTab";
 import { LoadingState } from "./LoadingState";
 import { RegsWaiting } from "./regs/NetWaiting";
 import { WaterFrame, WaterTitle } from "./WaterFrame";
@@ -35,10 +35,12 @@ export function WaterPageLoading({ palette, face = "regulations", name = null, k
 }
 
 /** (T1929) The Conditions, Facts or Map page of a water while its code comes. */
-export function WaterPartLoading({ face, source, item, palette, desk, ...wait }: { face: Face; source: WaterSource; item: ItemId | null; palette: Palette; desk?: { readonly side: "facts" | "map" } } & PartWait) {
+export function WaterPartLoading({ face, source, item, palette, desk, part, tapSid, ...wait }: { face: Face; source: WaterSource; item: ItemId | null; palette: Palette; desk?: { readonly side: "facts" | "map" };
+    /** the reach asked for: none is the one the page opens on */ part?: number | null; tapSid?: SectionId | null } & PartWait) {
   const sheet = useWater(source, item), units = useUnits();
+  const came = useKeptTab(face === "info" ? "info" : "conditions", face === "info" || face === "conditions" ? item : null, palette, units, { side: desk?.side, reach: { section: null, asked: part != null || tapSid != null } });
   return <WaterPageLoading palette={palette} face={face} name={sheet.state === "ready" ? sheet.value?.name ?? null : null}
-                           kept={face === "info" ? keptInfo(item, palette, units, desk?.side) : null} {...wait} />;
+                           kept={came} {...wait} />;
 }
 
 /** (T1929) A tab of its own (More, Spots) while its code comes. */
