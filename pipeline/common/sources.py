@@ -403,7 +403,9 @@ _C = (
     Credit("river_places", "River place names", (("bcfj", None),), "BCFJ-Copyright", "Some river place names from BC Fishing Journal",
            "https://www.bcfishingjournal.com/"),
     Credit("hydat", "Hydrometric data (HYDAT and real-time)", (("eccc", None),), "OGL-Canada-2.0", _OGL_CA_WORDS,
-           "https://wateroffice.ec.gc.ca"),
+           "https://wateroffice.ec.gc.ca",
+           # (T2192) the live readings come from the weather service's data server, which has its own licence
+           also=(("ECCC-Data", LICENCES["ECCC-Data"].attribution),)),
     Credit("forecast", "River forecasts (CLEVER, COFFEE, ELF)", (("rfc", None),), "BC-Copyright", FORECAST_WORDS,
            "https://www2.gov.bc.ca/gov/content/environment/air-land-water/water/drought-flooding-dikes-dams/"
            "river-forecast-centre",
@@ -510,6 +512,11 @@ What: ECCC hydrometric stations and HYDAT (data/source/eccc/hydrometric_stations
 {_words("OGL-Canada-2.0")}
 Note: DFO's salmon regulation pages are not under this licence: see "Fisheries and Oceans Canada -- salmon
       regulation pages" below.""", ("OGL-Canada-2.0",)),
+    NoticeSection("eccc_data", "Environment and Climate Change Canada -- live gauge readings", f"""\
+What: hourly readings of the river gauges, fetched at run time from dd.weather.gc.ca; nothing is committed.
+Licence: {LICENCES["ECCC-Data"].name},
+         {LICENCES["ECCC-Data"].url}
+Attribution: "{LICENCES["ECCC-Data"].attribution}\"""", ("ECCC-Data",)),
     NoticeSection("cities", "City open-data licences (stream layers and local names)", f"""\
 Where: data/source/abbotsford/, burnaby/, port_moody/ and squamish/ (one .geojson each) and data derived from them under data/curated/waters/.
 - City of Abbotsford: {LICENCES["OGL-Abbotsford"].name},
@@ -890,8 +897,8 @@ _D = (
     Dataset("chilliwack_nature_areas", BUILD, _CAT + "local-and-regional-greenspaces", "OGL-Chilliwack", "chilliwack", ("chilliwack",),
             "cities", shows=("the outlines of four nature areas (Chilliwack)",)),
     # ---- conditions ----
-    Dataset("hydrometric_realtime", LIVE, "https://dd.weather.gc.ca/today/hydrometric/", "OGL-Canada-2.0", "eccc",
-            ("hydat",), "canada", shows=("gauge readings",)),
+    Dataset("hydrometric_realtime", LIVE, "https://dd.weather.gc.ca/today/hydrometric/", "ECCC-Data", "eccc",
+            ("hydat",), "eccc_data", shows=("gauge readings",)),
     Dataset("hydat", FILE, _at("hydat"), "OGL-Canada-2.0", "eccc", ("hydat",), "canada", release_key="hydat",
             page="https://wateroffice.ec.gc.ca", covers="the whole archive",
             shows=("flow history",)),
