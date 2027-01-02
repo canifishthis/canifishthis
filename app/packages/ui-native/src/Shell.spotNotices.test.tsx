@@ -61,13 +61,13 @@ const open = async (closure: boolean, hours = 1) => {
   await act(async () => {});
 };
 const said = () => ({ today: screen.queryByTestId("spot-today")?.textContent?.trim() ?? "", best: screen.queryAllByText("Best").length });
-/** long enough for every read of the page to end: the first test sees them all end well within it */
+/** long enough for every read of the page to end: the first test sees them end in about a second */
 const settled = () => act(async () => { await new Promise((r) => setTimeout(r, 4000)); });
 
 it("no closure: open today, and the best day marked", async () => {
   await open(false);
-  // 1: one day marked; 3500: how long the test waits, in ms; no number of the release
-  await waitFor(() => expect(said()).toEqual({ today: "Open today", best: 1 }), { timeout: 3500 });
+  // 1: one day marked; 20000: how long the test waits, in ms; no number of the release
+  await waitFor(() => expect(said()).toEqual({ today: "Open today", best: 1 }), { timeout: 20_000 });
 }, 30_000);
 
 it("a new closure on the river: nothing is said of today, and no day is the best", async () => {

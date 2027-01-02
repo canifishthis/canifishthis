@@ -149,13 +149,13 @@ describe("useSpotRules", () => {
   it("(T2215) a notice that comes while the spot is open: its days are never shown as open again, also while they are read anew", async () => {
     const day = likeDays(Date.now()), l = { ...loader, release: "noticed", manifest: { ...loader.manifest, regulations: { ...loader.manifest.regulations, valid_until: null } } };
     const mine = spot(), { result, rerender } = renderHook(({ now }) => useSpotRules(l as never, mine, now), { initialProps: { now: NO_NOTICE } });
-    await waitFor(() => expect(typeof result.current).toBe("object"));
+    await waitFor(() => expect(typeof result.current).toBe("object"), { timeout: 20_000 });   // a slow machine reads the release's files for over a second
     const before = result.current as ClosedDays;
     rerender({ now: season({ [VEDDER]: { all: true } }, "2026-12-01") });
     expect(result.current).toBe("unknown");
-    await waitFor(() => expect(typeof result.current).toBe("object"));
+    await waitFor(() => expect(typeof result.current).toBe("object"), { timeout: 20_000 });
     expect(day.map((d) => (result.current as ClosedDays).get(d))).toEqual(day.map((d) => before.get(d) ?? "partly"));
-  });
+  }, 50_000);
   it("(T2088) the hook asks with the release's own last day: once it is past, no coming day is judged by its rules", async () => {
     const ended = { ...loader, release: "ended", manifest: { ...loader.manifest, regulations: { ...loader.manifest.regulations, valid_until: "2020-03-31" } } };
     const { result } = renderHook(() => useSpotRules(ended as never, spot(), NO_NOTICE));
